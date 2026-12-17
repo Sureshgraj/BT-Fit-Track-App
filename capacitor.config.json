@@ -1,0 +1,6 @@
+{
+  "appId": "com.btfittrack.app",
+  "appName": "BT Fit Track",
+  "webDir": "www",
+  "android": { "allowMixedContent": false }
+}
