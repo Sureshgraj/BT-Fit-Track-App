@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="en">
-<head>
+<head><script src="mock.js"></script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>BT Fit Track</title>
@@ -3516,19 +3516,28 @@ function savePersonal(u){
 /* ---------- professional ---------- */
 var SPECS = ['Weight Loss', 'Muscle Building', 'Strength Training', 'Bodybuilding', 'Yoga', 'Cardio', 'Functional Training', 'Nutrition', 'Personal Training'];
 var certDraft = [];
-function certsH(){ return certDraft.length ? certDraft.map(function(c, i){ return '<div class="tchip on" style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin:0 0 6px;border-radius:12px;padding:10px 12px"><span style="min-width:0;overflow-wrap:anywhere">🎓 ' + esc(c) + '</span><button type="button" data-p="rmcert:' + i + '" aria-label="Remove ' + esc(c) + '" style="color:#fff;font-size:16px;padding:0 4px">✕</button></div>'; }).join('') : ''; }
+function fmtSize(b){ b = +b || 0; return b >= 1048576 ? (b / 1048576).toFixed(1).replace(/\.0$/, '') + ' MB' : Math.max(1, Math.round(b / 1024)) + ' KB'; }
+function fmtDate(d){ if (!d) return ''; var x = new Date(d); return isNaN(x) ? String(d) : x.toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' }); }
+function certsLoad(p){ var items = (p.certItems || []).slice(), out = [];
+  (p.certs || []).forEach(function(n){ var j = -1; items.some(function(x, k){ if (x && x.name === n) { j = k; return true; } return false; }); if (j > -1) out.push(Object.assign({}, items.splice(j, 1)[0])); else out.push({ name: String(n) }); });
+  items.forEach(function(x){ if (x && x.name) out.push(Object.assign({}, x)); }); return out; }
+function certsH(){ return certDraft.map(function(c, i){
+  var meta = [c.file, c.size ? fmtSize(c.size) : '', fmtDate(c.date)].filter(Boolean).map(esc).join(' • ');
+  return '<div class="tchip on" style="display:block;margin:0 0 6px;border-radius:12px;padding:10px 12px;overflow-wrap:anywhere"><div>🎓 <b>' + esc(c.name) + '</b>' + (c.issuer ? ' • ' + esc(c.issuer) : '') + '</div>' + (meta ? '<div style="font-size:12px;opacity:.9;margin-top:2px">' + meta + '</div>' : '') +
+    '<div style="display:flex;gap:18px;margin-top:6px">' + (c.path ? '<button type="button" data-p="viewcert:' + i + '" style="color:#fff;font-size:13px;font-weight:600;padding:2px 0">View</button>' : '') + '<button type="button" data-p="rmcert:' + i + '" aria-label="Delete ' + esc(c.name) + '" style="color:#fff;font-size:13px;font-weight:600;padding:2px 0">Delete</button></div></div>'; }).join(''); }
+window.FT_CERT_DRAFT = { list: function(){ return certDraft; }, redraw: function(){ var e = el('pr_certs'); if (e) e.innerHTML = certsH(); } };
 function addCert(){ var c = el('pr_cert'); if (!c) return false; var val = c.value.trim(); if (!val) return false;
-  if (certDraft.some(function(x){ return String(x).toLowerCase() === val.toLowerCase(); })) { toast('Already added.', 1); c.value = ''; c.focus(); return false; }
-  certDraft.push(val); c.value = ''; el('pr_certs').innerHTML = certsH(); c.focus(); return true; }
+  if (certDraft.some(function(x){ return String(x.name).toLowerCase() === val.toLowerCase(); })) { toast('Already added.', 1); c.value = ''; c.focus(); return false; }
+  certDraft.push({ name: val }); c.value = ''; el('pr_certs').innerHTML = certsH(); c.focus(); return true; }
 function specsOf(p){ return Array.isArray(p.specs) ? p.specs : (p.spec ? [p.spec] : []); }
 function proV(){
-  var p = P(); certDraft = (p.certs || []).slice();
+  var p = P(); certDraft = certsLoad(p);
   var low = specsOf(p).map(function(x){ return String(x).toLowerCase(); });
   return page(t('pro'), '<div class="tcard"><div class="flab">Specialization <small>(select all that apply)</small></div><div class="specs" id="pr_specs">' + SPECS.map(function(s, i){ return '<label class="spc" for="sp' + i + '"><input type="checkbox" id="sp' + i + '" value="' + s + '"' + (low.indexOf(s.toLowerCase()) > -1 ? ' checked' : '') + '><span>' + s + '</span></label>'; }).join('') + '</div></div>' +
     '<div class="tcard">' + field('pr_gym', 'Gym Name / Brand Name', p.gym, 'maxlength="80" placeholder="e.g. Body Transformers" autocomplete="organization"') +
     field('pr_exp', 'Experience (years)', p.exp, 'type="number" inputmode="numeric" min="0" max="60"') +
     '<label for="pr_qual">Qualifications</label><textarea id="pr_qual" rows="3" maxlength="300" placeholder="e.g. B.P.Ed, M.Sc Sports Science">' + esc(p.qual || '') + '</textarea>' +
-    '<label for="pr_cert">Certifications</label><div id="pr_certs">' + certsH() + '</div><div class="trow"><input id="pr_cert" maxlength="80" placeholder="Add a certification, e.g. ACE CPT" enterkeyhint="done"><button type="button" class="tbtn" data-p="addcert" style="width:auto;margin:0;padding:12px 16px">Add</button></div>' +
+    '<label for="pr_cert">Certifications</label><div id="pr_certs">' + certsH() + '</div>' + (window.FT_CERT_UI ? '<button type="button" class="tbtn ghost" data-p="addcert" style="margin-top:6px">+ Add certification</button>' : '<div class="trow"><input id="pr_cert" maxlength="80" placeholder="Add a certification, e.g. ACE CPT" enterkeyhint="done"><button type="button" class="tbtn" data-p="addcert" style="width:auto;margin:0;padding:12px 16px">Add</button></div>') +
     '<label for="pr_bio">Trainer bio</label><textarea id="pr_bio" rows="6" maxlength="10000">' + esc(p.bio || '') + '</textarea><div id="pr_cnt" style="text-align:right;font-size:12px;color:var(--muted)">' + (p.bio || '').length + ' / 10000</div></div><button class="tbtn" data-p="save:pro">Save changes</button>');
 }
 document.addEventListener('keydown', function(e){ if (e.key === 'Enter' && e.target && e.target.id === 'pr_cert') { e.preventDefault(); addCert(); } });
@@ -3536,7 +3545,7 @@ function savePro(){
   addCert();
   var specs = Array.prototype.map.call(el('pr_specs').querySelectorAll('input:checked'), function(i){ return i.value; }), exp = el('pr_exp').value;
   if (exp !== '' && !(+exp >= 0 && +exp <= 60)) return toast('Experience should be 0–60 years.', 1);
-  setP({ specs: specs, spec: undefined, exp: exp, qual: el('pr_qual').value.trim(), certs: certDraft, gym: el('pr_gym').value.trim(), bio: el('pr_bio').value.trim() });
+  setP({ specs: specs, spec: undefined, exp: exp, qual: el('pr_qual').value.trim(), certs: certDraft.map(function(c){ return c.name; }), certItems: certDraft.filter(function(c){ return c.path; }).map(function(c){ return { id: c.id, name: c.name, issuer: c.issuer || '', file: c.file || '', size: c.size || 0, date: c.date || '', path: c.path, mime: c.mime || '' }; }), gym: el('pr_gym').value.trim(), bio: el('pr_bio').value.trim() });
   toast('Saved ✓');
 }
 
@@ -3750,8 +3759,11 @@ el('trainer').addEventListener('click', async function(e){
   if (k === 'rmphoto') { if (!confirm('Remove your profile photo?')) return; setP({ photo: '' }); draw(); return; }
   if (k === 'savecrop') { saveCrop(); return; }
   if (k === 'save') { if (v === 'personal') savePersonal(u); else if (v === 'pro') savePro(); else if (v === 'pw') await savePw(u); else if (v === 'email') await saveEmail(u); else if (v === 'mobile') { var m = el('ct_mob').value.trim(); if (!validMobile(m)) return toast('Enter a valid mobile number.', 1); setP({ mobile: m }); toast('Saved ✓'); } return; }
-  if (k === 'addcert') { addCert(); return; }
-  if (k === 'rmcert') { certDraft.splice(+v, 1); el('pr_certs').innerHTML = certsH(); return; }
+  if (k === 'addcert') { if (window.FT_CERT_UI) window.FT_CERT_UI.open(); else addCert(); return; }
+  if (k === 'viewcert') { if (window.FT_CERT_UI && certDraft[+v]) window.FT_CERT_UI.view(certDraft[+v]); return; }
+  if (k === 'rmcert') { var ci = certDraft[+v]; if (!ci) return;
+    if (ci.path && window.FT_CERT_UI) { if (!confirm('Delete this certificate and its file?')) return; if (!(await window.FT_CERT_UI.remove(ci))) return; }
+    certDraft.splice(certDraft.indexOf(ci), 1); el('pr_certs').innerHTML = certsH(); return; }
   if (k === 'tfastart') { var r = new Uint8Array(10); crypto.getRandomValues(r); T.tfaTmp = b32enc(r); draw(); return; }
   if (k === 'tfacancel') { T.tfaTmp = ''; draw(); return; }
   if (k === 'tfaon') { if (!(await window.tVerify(T.tfaTmp, el('tf_code').value.trim()))) return toast('That code is not valid. Check the time on your phone and try again.', 1); var us = load('fit_users', {}); us[u.email].tfa = T.tfaTmp; save('fit_users', us); T.tfaTmp = ''; draw(); return; }
@@ -4952,7 +4964,7 @@ function recOf(te, cid){
 }
 function trainerInfo(te){
   var p = (load('fit_tprofile', {}))[te] || {}, u = (load('fit_users', {}))[te] || {};
-  return { name: p.name || u.name || 'Your trainer', photo: p.photo || '', exp: p.exp, qual: p.qual || '', certs: p.certs || [], gym: p.gym || '', bio: p.bio || '', specs: Array.isArray(p.specs) ? p.specs : (p.spec ? [p.spec] : []) };
+  return { name: p.name || u.name || 'Your trainer', photo: p.photo || '', exp: p.exp, qual: p.qual || '', certs: p.certs || [], certItems: Array.isArray(p.certItems) ? p.certItems : [], gym: p.gym || '', bio: p.bio || '', specs: Array.isArray(p.specs) ? p.specs : (p.spec ? [p.spec] : []) };
 }
 function avatar(t, cls){ return '<span class="mav ' + (cls || '') + '">' + (t.photo ? '<img src="' + esc(t.photo) + '" alt="">' : esc((t.name || '?').charAt(0).toUpperCase())) + '</span>'; }
 var ROLE = 'Personal Fitness Trainer';
@@ -5038,7 +5050,10 @@ function bioV(ctx){
 }
 function certsV(ctx){
   var t = ctx.t, h = back() + '<div class="card"><h2>🎓 Certifications</h2>';
-  h += t.certs.length ? t.certs.map(function(c){ return '<div class="item" style="display:flex;gap:12px;align-items:center"><span style="font-size:26px">🏅</span><div><b>' + esc(c) + '</b><div class="sub">Certified by ' + esc(t.name) + '</div></div></div>'; }).join('') : '<div class="sub">Your trainer has not added any certifications yet.</div>';
+  var pool = t.certItems.slice(), rows = t.certs.map(function(c){ var j = -1; pool.some(function(x, k){ if (x && x.name === c) { j = k; return true; } return false; }); return j > -1 ? pool.splice(j, 1)[0] : { name: c }; });
+  pool.forEach(function(x){ if (x && x.name) rows.push(x); });
+  h += rows.length ? rows.map(function(c){ var meta = [c.file, c.size ? (c.size >= 1048576 ? (c.size / 1048576).toFixed(1).replace(/\.0$/, '') + ' MB' : Math.max(1, Math.round(c.size / 1024)) + ' KB') : '', c.date ? fd(c.date) : ''].filter(Boolean).map(esc).join(' • ');
+    return '<div class="item" style="display:flex;gap:12px;align-items:center"><span style="font-size:26px">🏅</span><div><b>' + esc(c.name) + '</b><div class="sub">' + (c.issuer ? 'Issued by ' + esc(c.issuer) : 'Certified by ' + esc(t.name)) + '</div>' + (meta ? '<div class="sub">' + meta + '</div>' : '') + '</div></div>'; }).join('') : '<div class="sub">Your trainer has not added any certifications yet.</div>';
   h += '</div>';
   if (t.qual || (t.exp !== undefined && t.exp !== '')) h += '<div class="card">' + (t.qual ? '<div class="item"><div class="meta"><span>Qualification</span></div><b>' + esc(t.qual) + '</b></div>' : '') + (t.exp !== undefined && t.exp !== '' ? '<div class="item"><div class="meta"><span>Experience</span></div><b>' + esc(t.exp) + ' year' + (+t.exp === 1 ? '' : 's') + '</b></div>' : '') + '</div>';
   return h + '<button class="btn2" data-mt="go:bio" style="width:100%">Read bio</button>';
