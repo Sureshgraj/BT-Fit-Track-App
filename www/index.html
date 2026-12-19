@@ -643,34 +643,50 @@ body.tp{background:linear-gradient(180deg,#e9edff 0%,#f5f2ff 100%) fixed}
 .wsrem{border:1.5px solid #f59e0b;background:rgba(245,158,11,.12);border-radius:14px;padding:10px 12px;margin:0 0 12px;font-size:14px}
 </style>
 <style>
-#ft_boot{position:fixed;inset:0;z-index:99999;background:#07243d;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;transition:opacity .2s ease}
+#ft_boot{position:fixed;inset:0;z-index:99999;background:linear-gradient(135deg,#dc0900 0%,#ff4b00 100%);display:flex;align-items:center;justify-content:center;overflow:hidden;transition:opacity .2s ease}
 #ft_boot.done{opacity:0;pointer-events:none}
-#ft_boot img{width:132px;height:132px;object-fit:contain;border-radius:26px}
-#ft_boot i{width:28px;height:28px;border:3px solid rgba(255,255,255,.22);border-top-color:#ff5722;border-radius:50%;animation:ftSpin .8s linear infinite}
-@keyframes ftSpin{to{transform:rotate(360deg)}}
+#ft_boot img{width:100%;height:100%;object-fit:cover;display:block}
+.ft-logo-box{display:inline-flex;align-items:center;justify-content:center;background:#fff;border-radius:18px;padding:6px 14px;box-shadow:0 4px 16px rgba(0,0,0,.1)}
+.ft-logo-box img{display:block;width:auto;max-width:100%;object-fit:contain}
 </style>
 </head>
 <body>
-<div id="ft_boot" aria-label="Loading BT Fit Track"><img src="app-icon.webp" alt="BT FitTrack"><i></i></div>
+<div id="ft_boot" aria-label="BT FitTrack"><img src="splash.webp" alt="BT FitTrack"></div>
 <script>
 (function(){
-  var done = false, timer = 0;
-  window.FT_BOOT_DONE = function(){
+  var shown = false;
+  try { shown = sessionStorage.getItem('ft_splash_shown') === '1'; } catch (e) {}
+  var el = document.getElementById('ft_boot');
+  if (shown && el && el.parentNode) {
+    el.parentNode.removeChild(el);
+    window.FT_BOOT_DONE = function(){};
+    return;
+  }
+  try { sessionStorage.setItem('ft_splash_shown', '1'); } catch (e) {}
+  var done = false, minDone = false, authDone = false, maxTimer = 0;
+  function hide(){
     if (done) return;
     done = true;
-    clearTimeout(timer);
-    var el = document.getElementById('ft_boot');
+    clearTimeout(maxTimer);
     if (!el) return;
     el.classList.add('done');
     setTimeout(function(){ if (el.parentNode) el.parentNode.removeChild(el); }, 220);
+  }
+  window.FT_BOOT_DONE = function(){
+    authDone = true;
+    if (minDone) hide();
   };
-  timer = setTimeout(function(){ window.FT_BOOT_DONE(); }, 2500);
+  setTimeout(function(){
+    minDone = true;
+    if (authDone) hide();
+  }, 2000);
+  maxTimer = setTimeout(hide, 3500);
 })();
 </script>
 <div class="wrap" id="appwrap">
 
 <section id="auth" class="hidden">
-  <div style="text-align:center;margin:4px 0 12px"><img src="app-icon.webp" alt="BT FitTrack" style="width:96px;height:96px;border-radius:20px;display:inline-block;object-fit:contain;box-shadow:0 6px 20px rgba(0,0,0,.22)"></div>
+  <div style="text-align:center;margin:4px 0 12px"><div class="ft-logo-box"><img src="logo-light.webp" alt="BT FitTrack" style="height:144px"></div></div>
   <h1 id="authTitle">Create account</h1>
   <p class="sub">Track your fitness progress.</p>
   <div class="card">
@@ -2427,7 +2443,7 @@ function spNews(){
 }
 function spAbout(){
   var a = SUP.about, sec = function(h, t){ return t ? '<div class="card"><h2>' + h + '</h2><p class="doc">' + esc(t) + '</p></div>' : ''; };
-  var o = '<div class="card" style="text-align:center"><div style="width:72px;height:72px;border-radius:20px;background:linear-gradient(135deg,#0b1f4d,#4f46e5);color:#fff;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:26px;margin:0 auto 8px">BT</div><b style="font-size:20px">BT FIT TRACK</b><div class="mut">Version ' + esc(SUP.appVersion) + '</div></div>' + sec('Introduction', a.intro) + sec('Our mission', a.mission) + sec('Our vision', a.vision);
+  var o = '<div class="card" style="text-align:center"><div class="ft-logo-box" style="margin:0 auto 10px"><img src="logo-light.webp" alt="BT FitTrack" style="height:124px"></div><div style="font-weight:700;font-size:18px">BT FitTrack</div><div class="mut">Version ' + esc(SUP.appVersion) + '</div></div>' + sec('Introduction', a.intro) + sec('Our mission', a.mission) + sec('Our vision', a.vision);
   if (a.services && a.services.length) o += '<div class="card"><h2>Our services</h2><ul class="rl">' + a.services.map(function(s){ return '<li>' + esc(s) + '</li>'; }).join('') + '</ul></div>';
   o += '<div class="card"><h2>Credits</h2><p class="doc">Exercise names, images, muscle groups, equipment and instructions are provided by RepDB.</p>' + window.tRdb.credit('') + '</div>';
   o += '<div class="card"><h2>Contact</h2>' + (a.website ? '<p class="doc">Website: ' + esc(a.website) + '</p>' : '') + (a.social || []).map(function(s){ return '<p class="doc">' + esc(s) + '</p>'; }).join('') + '<button data-go="contact">Contact support</button></div>';
