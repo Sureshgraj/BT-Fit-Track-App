@@ -115,7 +115,7 @@ export function mockCloud(port, { confirm = false } = {}) {
       if (p === '/rest/v1/shared_items') {
         const live = (c, t) => { const l = links.find(x => x.client === c && x.trainer === t && !x.ended), tp = trainers.get(t); return !!l && profiles.get(c)?.account_status === 'active' && profiles.get(t)?.account_status === 'active' && tp?.status === 'verified' && tp.is_active; };
         const mineRow = (r) => (r.client_id === me.id || r.trainer_id === me.id) && live(r.client_id, r.trainer_id);
-        const TO = ['plan', 'assign', 'goals', 'remind', 'clientrec', 'tprofile'], KINDS = ['plan', 'assign', 'goals', 'remind', 'session', 'clientrec', 'comp', 'wlog', 'wprog', 'wchk', 'prog', 'tprofile'];
+        const TO = ['plan', 'assign', 'goals', 'remind', 'clientrec', 'tprofile', 'wsch', 'ds', 'dsset', 'wimg'], KINDS = ['plan', 'assign', 'goals', 'remind', 'session', 'clientrec', 'comp', 'wlog', 'wprog', 'wchk', 'prog', 'tprofile', 'wsch', 'ds', 'dslog', 'dsset', 'wimg'];
         if (req.method === 'GET') {
           let rows = [...items.values()].filter(mineRow); const q = url.searchParams;
           if (q.get('updated_at')) rows = rows.filter(r => r.updated_at >= q.get('updated_at').replace('gte.', ''));

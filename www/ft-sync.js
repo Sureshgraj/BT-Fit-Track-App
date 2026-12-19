@@ -6,9 +6,9 @@
   'use strict';
   if (!window.FT_CLOUD_ON || !window.FT_CLOUD_API) return;
   var API = window.FT_CLOUD_API, lc = API.lc;
-  var TRAINER_ONLY = { plan: 1, assign: 1, goals: 1, remind: 1, clientrec: 1, tprofile: 1 };
-  var ORDER = ['clientrec', 'tprofile', 'plan', 'assign', 'goals', 'remind', 'session', 'comp', 'wlog', 'wprog', 'wchk', 'prog'];
-  var TRACKED = {}; ['fit_tclients', 'fit_wplans', 'fit_wassign', 'fit_wgoals', 'fit_treminders', 'fit_tsessions', 'fit_wacomp', 'fit_wlog', 'fit_wprog', 'fit_wprog_t', 'fit_wchk', 'fit_tprog', 'fit_tprofile'].forEach(function (k) { TRACKED[k] = 1; });
+  var TRAINER_ONLY = { plan: 1, assign: 1, goals: 1, remind: 1, clientrec: 1, tprofile: 1, wsch: 1, ds: 1, dsset: 1, wimg: 1 };
+  var ORDER = ['clientrec', 'tprofile', 'dsset', 'wsch', 'ds', 'wimg', 'dslog', 'plan', 'assign', 'goals', 'remind', 'session', 'comp', 'wlog', 'wprog', 'wchk', 'prog'];
+  var TRACKED = {}; ['fit_tclients', 'fit_wplans', 'fit_wassign', 'fit_wgoals', 'fit_treminders', 'fit_tsessions', 'fit_wacomp', 'fit_wlog', 'fit_wprog', 'fit_wprog_t', 'fit_wchk', 'fit_tprog', 'fit_tprofile', 'fit_wsch', 'fit_ds', 'fit_dslog', 'fit_dsset', 'fit_wimg'].forEach(function (k) { TRACKED[k] = 1; });
   var MAXITEM = 200000, applying = false, running = false, again = false, timer = null, poll = null, wantRender = false, info = { last: null, error: null, skipped: 0, applied: 0, pushed: 0 };
 
   // ---------- small helpers ----------
@@ -53,6 +53,26 @@
         if (del) return; var a = jget('fit_tprofile'); a[c.te] = Object.assign({}, a[c.te] || {}, d); jset('fit_tprofile', a);
         if (d.name) { var u = jget('fit_users'); if (u[c.te]) { u[c.te].name = d.name; jset('fit_users', u); } }
       }
+    },
+    dsset: {  // trainer's Daily Workout display/feature settings
+      read: function (c) { var p = jget('fit_dsset')[c.te]; return p && Object.keys(p).length ? { s: p } : {}; },
+      write: function (c, id, d, del) { if (del) return; var a = jget('fit_dsset'); a[c.te] = d; jset('fit_dsset', a); }
+    },
+    wsch: listKind('fit_wsch', cidIs),   // V2 weekly schedules (trainer -> client)
+    ds: listKind('fit_ds', cidIs),       // V2 date-wise daily workouts (trainer -> client)
+    wimg: {   // V2 custom exercise photos referenced by this client's weekly schedules / daily workouts
+      read: function (c) {
+        var imgs = jget('fit_wimg')[c.te] || {}, m = {};
+        var add = function (nm) { var k = String(nm || '').trim().toLowerCase(); if (k && k.length <= 200 && imgs[k]) m[k] = { img: imgs[k] }; };
+        arrGet('fit_wsch', c.te).forEach(function (s) { if (s.cid !== c.cid()) return; (s.days || []).forEach(function (day) { (day || []).forEach(function (it) { add(it && it.name); }); }); });
+        arrGet('fit_ds', c.te).forEach(function (s) { if (s.cid !== c.cid()) return; (s.items || []).forEach(function (it) { add(it && it.name); }); });
+        return m;
+      },
+      write: function (c, id, d, del) { var a = jget('fit_wimg'); a[c.te] = a[c.te] || {}; if (del) delete a[c.te][id]; else if (d && d.img) a[c.te][id] = d.img; jset('fit_wimg', a); }
+    },
+    dslog: {  // V2 client workout logs for daily sessions (keyed by session id in fit_ds)
+      read: function (c) { var m = {}, a = jget('fit_dslog'); Object.keys(KINDS.ds.read(c)).forEach(function (sid) { if (a[sid]) m[sid] = a[sid]; }); return m; },
+      write: function (c, id, d, del) { var a = jget('fit_dslog'); if (del) delete a[id]; else a[id] = d; jset('fit_dslog', a); }
     },
     plan: listKind('fit_wplans', cidIs),
     assign: listKind('fit_wassign', cidIs),
