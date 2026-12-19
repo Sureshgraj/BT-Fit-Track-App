@@ -2816,13 +2816,91 @@ function bcCardHtml(s, ro){
 function bcHtml(){
   return '<div class="ash"><b>BODY COMPOSITION</b><span>BMI \u00b7 Body fat \u00b7 Lean body mass \u00b7 Fat mass \u00b7 Waist-to-hip ratio \u00b7 BMR \u00b7 TDEE</span></div><div class="tabs" id="bc_tabs" style="margin-bottom:8px"><button data-bcv="assess">Assessment</button><button data-bcv="history">History</button><button data-bcv="compare">Compare</button></div><div id="bc_main"></div>';
 }
+function bcRestoreFromSynced(u){
+  if (!u || !u.email) return;
+  try {
+    var tc = load('fit_tclients', {}), em = String(u.email).trim().toLowerCase(), te = '', cid = '';
+    Object.keys(tc).some(function(k){
+      var hit = (tc[k] || []).filter(function(c){ return c && c.email && String(c.email).trim().toLowerCase() === em; })[0];
+      if (hit) { te = k; cid = hit.id; return true; } return false;
+    });
+    if (!te || !cid) return;
+    var items = (((load('fit_tprog', {})[te]) || {})[cid] || {}).comp || [];
+    if (!items.length) return;
+    var all = load('fit_comp2', {}), a = (all[u.email] || []).slice(), have = {}, changed = false;
+    a.forEach(function(r){ if (r && r.id != null) have[String(r.id)] = 1; });
+    var fromX = function(xl, re){ if (!Array.isArray(xl)) return null; for (var i = 0; i < xl.length; i++) if (xl[i] && re.test(String(xl[i].l || ''))) return xl[i].v; return null; };
+    var numX = function(v){ var n = parseFloat(String(v == null ? '' : v).replace(/,/g, '')); return isFinite(n) ? n : null; };
+    items.forEach(function(it){
+      if (!it || typeof it.id !== 'string' || it.id.indexOf('n_comp2_') !== 0) return;
+      var rid = it.id.slice(8); if (!rid || have[rid]) return;
+      var d = it.data || {}, xl = it.x || [];
+      var inp = {
+        age: d.age != null ? d.age : (numX(fromX(xl, /^age$/i)) || ''),
+        gender: d.gender || fromX(xl, /^gender$/i) || '',
+        h: d.height != null ? d.height : (numX(fromX(xl, /^height/i)) || ''),
+        w: d.weight != null ? d.weight : (numX(fromX(xl, /^weight$/i)) || ''),
+        waist: d.waist != null ? d.waist : (numX(fromX(xl, /^waist$/i)) || ''),
+        neck: d.neck != null ? d.neck : (numX(fromX(xl, /^neck$/i)) || ''),
+        hip: d.hip != null ? d.hip : (numX(fromX(xl, /^hip$/i)) || ''),
+        thigh: d.thigh != null ? d.thigh : (numX(fromX(xl, /^proximal thigh$/i)) || '')
+      };
+      var res = {};
+      var bmi = d.bmi != null ? +d.bmi : numX(fromX(xl, /^bmi$/i)); if (bmi != null) res.bmi = bmi;
+      var bf = d.bodyFat != null ? +d.bodyFat : numX(fromX(xl, /^body\s*fat/i)); if (bf != null) res.bf = bf;
+      var lbm = d.lbm != null ? +d.lbm : numX(fromX(xl, /^lean\s*body\s*mass$/i)); if (lbm != null) res.lbm = lbm;
+      var fm = d.fm != null ? +d.fm : numX(fromX(xl, /^fat\s*mass$/i)); if (fm != null) res.fm = fm;
+      var whr = d.whr != null ? +d.whr : numX(fromX(xl, /^waist[- ]to[- ]hip/i)); if (whr != null) res.whr = whr;
+      var bmr = d.bmr != null ? Math.round(+d.bmr) : numX(fromX(xl, /^bmr$/i)); if (bmr != null) res.bmr = bmr;
+      var tdee = d.tdee != null ? Math.round(+d.tdee) : numX(fromX(xl, /^tdee$/i)); if (tdee != null) res.tdee = Math.round(tdee);
+      if (res.bmi == null && !(inp.h > 0 && inp.w > 0)) return;
+      var numId = /^\d+$/.test(rid) ? +rid : rid;
+      a.push({
+        id: numId, d: it.d || dkey(), at: it.t || (typeof numId === 'number' ? numId : Date.now()),
+        client: u.name || '', trainer: d.trainer || fromX(xl, /^trainer$/i) || '', note: d.note || fromX(xl, /^note$/i) || '',
+        unit: d.unit || 'metric', ver: d.ver || 'bc-1', sel: d.sel || 'boer',
+        act: typeof d.act === 'number' ? d.act : -1, mult: typeof d.mult === 'number' ? d.mult : null,
+        in: inp, res: res
+      });
+      have[rid] = 1; changed = true;
+    });
+    if (changed) {
+      a.sort(function(x, y){ return x.d < y.d ? -1 : x.d > y.d ? 1 : (x.at || x.id) - (y.at || y.id); });
+      all[u.email] = a;
+      try { localStorage.setItem('fit_comp2', JSON.stringify(all)); } catch (e) {}
+    }
+  } catch (e) {}
+}
 function bcPrefill(u){
   var p = (load('fit_profiles', {}))[u.email] || {}, ms = (load('fit_trk_meas', {}))[u.email] || [], last = ms[ms.length - 1] || {};
-  return { age: p.dob ? getAge(p.dob) : '', gender: p.gender === 'Male' || p.gender === 'Female' ? p.gender : '', h: +p.height || '', w: +p.weight || '', waist: last.waist || '', neck: last.neck || '', hip: last.hips || '', thigh: '' };
+  var recs = bcRecs(u), prevR = recs.length ? recs[recs.length - 1] : null, sv = (prevR && prevR.in) || {};
+  var pickV = function(saved, fb){ return saved !== undefined && saved !== null && saved !== '' ? saved : (fb !== undefined && fb !== null && fb !== '' ? fb : ''); };
+  return {
+    age: pickV(sv.age, p.dob ? getAge(p.dob) : ''),
+    gender: pickV(sv.gender, p.gender === 'Male' || p.gender === 'Female' ? p.gender : ''),
+    h: pickV(sv.h, +p.height || ''),
+    w: pickV(sv.w, +p.weight || ''),
+    waist: pickV(sv.waist, last.waist || ''),
+    neck: pickV(sv.neck, last.neck || ''),
+    hip: pickV(sv.hip, last.hips || ''),
+    thigh: pickV(sv.thigh, '')
+  };
 }
 function bcInit(){
   var u = load('fit_session', null); if (!u) return;
-  BC = { view: 'assess', unit: 'metric', v: bcPrefill(u), client: u.name, trainer: '', date: dkey(), note: '', sel: 'boer', rid: '', a: '', b: '', errs: {}, det: '', S: [], tun: 'metric', ro: false };
+  bcRestoreFromSynced(u);
+  var recs = bcRecs(u), prevR = recs.length ? recs[recs.length - 1] : null;
+  BC = {
+    view: 'assess',
+    unit: (prevR && prevR.unit) || 'metric',
+    v: bcPrefill(u),
+    client: (prevR && prevR.client) || u.name,
+    trainer: (prevR && prevR.trainer) || '',
+    date: dkey(),
+    note: (prevR && prevR.note) || '',
+    sel: (prevR && prevR.sel) || 'boer',
+    rid: '', a: '', b: '', errs: {}, det: '', S: [], tun: (prevR && prevR.unit) || 'metric', ro: false, openRec: null
+  };
   BCG = {};
   bcShow();
 }
@@ -2881,6 +2959,10 @@ function bcTdeeTile(){
   BC.tnote = (bm != null && isFinite(w) ? 'Last calculated: ' + fd + ' \u2022 Based on weight ' + (Math.round(w * 10) / 10) + ' kg' : '') + (bm != null && a < 0 ? (isFinite(w) ? ' \u00b7 ' : '') + 'Select your activity level to see your TDEE.' : '');
   return '<div class="bct"><div class="bctl">TDEE</div><div class="bctv">' + (td != null ? td.toLocaleString('en-US') + ' <small>kcal/day</small>' : '--') + '</div><span class="bctc" style="visibility:hidden">-</span><span class="bcti">\u26a1</span></div>';
 }
+function bcSavedTdeeTile(r){
+  var td = r && r.res && typeof r.res.tdee === 'number' && isFinite(r.res.tdee) ? Math.round(r.res.tdee) : null;
+  return '<div class="bct"><div class="bctl">TDEE</div><div class="bctv">' + (td != null ? td.toLocaleString('en-US') + ' <small>kcal/day</small>' : '--') + '</div><span class="bctc" style="visibility:hidden">-</span><span class="bcti">\u26a1</span></div>';
+}
 function bcTilesHtml(extra){
   return '<div class="bcg">' + BC.S.map(function(s){ return bcTile(s, BC.tun, BC.det === s.key); }).join('') + (extra || '') + '</div><div class="mut" style="font-size:12px;margin:8px 4px">Tap a result to see its gauge, reference ranges and calculation details.</div>' + (extra && BC.tnote ? '<div class="mut" style="font-size:12px;margin:0 4px 8px">' + BC.tnote + '</div>' : '') + '<div id="bc_det"></div>';
 }
@@ -2891,7 +2973,7 @@ function bcDet(){
   if (s) bcAnim();
 }
 function bcRefresh(){
-  if (BC.view === 'open') { $('bc_res').innerHTML = bcTilesHtml(); bcDet(); } else bcRes();
+  if (BC.view === 'open') { $('bc_res').innerHTML = bcTilesHtml(bcSavedTdeeTile(BC.openRec)); bcDet(); } else bcRes();
   if (BC.det) { var el = $('bc_det'); if (el && el.scrollIntoView) el.scrollIntoView({ behavior: 'smooth', block: 'start' }); }
 }
 function bcRes(){
@@ -2913,28 +2995,38 @@ function bcSave(){
   if (R.fm && R.fm.val != null) res.fm = rd(R.fm.val);
   if (R.whr.val != null) res.whr = rd(R.whr.val);
   if (R.bmr.val != null) res.bmr = rd(R.bmr.val);
-  var now = Date.now(), rec = { id: now, d: BC.date, at: now, client: BC.client.trim() || u.name, trainer: BC.trainer.trim(), note: BC.note.trim(), unit: BC.unit, ver: 'bc-1', sel: BC.sel, in: JSON.parse(JSON.stringify(v)), res: res };
+  var actIdx = window.tdeeAct ? window.tdeeAct() : -1, ML = [1.2, 1.375, 1.55, 1.725, 1.9];
+  var mult = (actIdx >= 0 && actIdx < 5) ? ML[actIdx] : null;
+  if (R.bmr.val != null && mult != null) res.tdee = Math.round(Math.round(R.bmr.val) * mult);
+  var now = Date.now(), rec = { id: now, d: BC.date, at: now, client: BC.client.trim() || u.name, trainer: BC.trainer.trim(), note: BC.note.trim(), unit: BC.unit, ver: 'bc-1', sel: BC.sel, act: actIdx, mult: mult, in: JSON.parse(JSON.stringify(v)), res: res };
   var all = load('fit_comp2', {}), a = all[u.email] || [];
   a.push(rec); all[u.email] = a;
   try { save('fit_comp2', all); if (JSON.stringify(load('fit_comp2', {})).indexOf('"id":' + rec.id) < 0) throw new Error('quota'); } catch (e) { m.textContent = 'Could not save because device storage is full.'; return; }
   try { var pf = load('fit_profiles', {}), p = pf[u.email] || {}; p.bc = { d: rec.d, res: res }; pf[u.email] = p; localStorage.setItem('fit_profiles', JSON.stringify(pf)); } catch (e) {}
+  try { if (window.FT_SYNC && window.FT_SYNC.now) window.FT_SYNC.now(); } catch (e) {}
   m.style.color = 'var(--good)';
   m.innerHTML = 'Assessment saved \u2713 It is now in History.<div class="grid"><button class="trbo" data-bc="pdf" data-id="' + rec.id + '">Download PDF</button><button class="trbo" data-bc="spdf" data-id="' + rec.id + '">Share PDF</button></div>';
 }
 function bcHist(){
   var u = load('fit_session', null), a = bcRecs(u).reverse();
   if (!a.length) { $('bc_main').innerHTML = '<div class="card"><span class="mut">No saved assessments yet. Fill in the measurements and tap Save assessment.</span></div>'; return; }
-  var n = function(x, d, s){ return typeof x === 'number' ? bcF(x, d) + (s || '') : '-'; };
-  $('bc_main').innerHTML = '<div class="card"><h2>Saved assessments</h2>' + a.map(function(r){ return '<div class="hrow2" data-bcid="' + r.id + '"><div style="flex:1;min-width:0"><b>' + mFmt(r.d) + '</b><div class="mut" style="font-size:12px">' + esc(r.client) + (r.trainer ? ' \u00b7 ' + esc(r.trainer) : '') + '</div><div style="font-size:12px">BMI ' + n(r.res.bmi, 1) + ' \u00b7 Body fat ' + n(r.res.bf, 1, '%') + ' \u00b7 LBM ' + n(r.res.lbm, 1, ' kg') + ' \u00b7 BMR ' + n(r.res.bmr, 0) + '</div></div><span class="mut" style="font-size:22px">\u203a</span></div>'; }).join('') + '</div>';
+  var n = function(x, d, s){ return typeof x === 'number' && isFinite(x) ? bcF(x, d) + (s || '') : '-'; };
+  $('bc_main').innerHTML = '<div class="card"><h2>Saved assessments</h2>' + a.map(function(r){
+    var v = r.in || {}, q = r.res || {};
+    return '<div class="hrow2" data-bcid="' + r.id + '"><div style="flex:1;min-width:0"><b>' + mFmt(r.d) + '</b><div class="mut" style="font-size:12px">' + esc(r.client) + (r.trainer ? ' \u00b7 ' + esc(r.trainer) : '') + '</div>' +
+      '<div style="font-size:12px">Wt ' + n(v.w, 1, ' kg') + ' \u00b7 Ht ' + n(v.h, 1, ' cm') + ' \u00b7 BMI ' + n(q.bmi, 1) + ' \u00b7 Body fat ' + n(q.bf, 1, '%') + '</div>' +
+      '<div style="font-size:12px">LBM ' + n(q.lbm, 1, ' kg') + ' \u00b7 FM ' + n(q.fm, 1, ' kg') + ' \u00b7 WHR ' + n(q.whr, 2) + ' \u00b7 BMR ' + n(q.bmr, 0) + ' \u00b7 TDEE ' + n(q.tdee, 0) + '</div></div><span class="mut" style="font-size:22px">\u203a</span></div>';
+  }).join('') + '</div>';
 }
 function bcOpen(){
   var u = load('fit_session', null), recs = bcRecs(u), i = -1;
   recs.forEach(function(r, k){ if (String(r.id) === String(BC.rid)) i = k; });
   if (i < 0) { BC.view = 'history'; bcHist(); return; }
   var r = recs[i];
+  BC.openRec = r; BC.tnote = '';
   BC.S = bcSpecs(bcCalc(r.in, r.sel), r.unit, i > 0 ? recs[i - 1] : null, false); BC.tun = r.unit; BC.ro = true;
   $('bc_main').innerHTML = '<button class="link" data-bcv="history" style="width:auto;margin:0 0 8px">\u2039 Back to history</button><div class="card"><b>' + mFmt(r.d) + '</b><div class="mut">Client: ' + esc(r.client) + (r.trainer ? ' \u00b7 Trainer: ' + esc(r.trainer) : '') + ' \u00b7 Formula version ' + esc(r.ver) + '</div>' + (r.note ? '<p class="doc">' + esc(r.note) + '</p>' : '') + '<div class="grid"><button class="trbo" data-bc="pdf" data-id="' + r.id + '">Download PDF</button><button class="trbo" data-bc="spdf" data-id="' + r.id + '">Share PDF</button></div><div class="err" id="bc_msg"></div></div><div id="bc_res"></div>';
-  $('bc_res').innerHTML = bcTilesHtml(); bcDet();
+  $('bc_res').innerHTML = bcTilesHtml(bcSavedTdeeTile(r)); bcDet();
 }
 function bcTrend(recs, key){
   var pts = recs.filter(function(r){ return typeof r.res[key] === 'number'; }).slice(-12);
@@ -2951,7 +3043,7 @@ function bcCompare(){
   var find = function(id, dflt){ var r = null; recs.forEach(function(x){ if (String(x.id) === String(id)) r = x; }); return r || dflt; };
   var a = find(BC.a, recs[recs.length - 2]), b = find(BC.b, recs[recs.length - 1]);
   var opt = function(sel){ return recs.map(function(r){ return '<option value="' + r.id + '"' + (r.id === sel.id ? ' selected' : '') + '>' + mFmt(r.d) + ' (' + esc(r.client) + ')</option>'; }).join(''); };
-  var M = [['BMI', 'bmi', ' kg/m\u00b2', 1], ['Body fat', 'bf', ' %', 1], ['Lean body mass', 'lbm', ' kg', 1], ['Fat mass', 'fm', ' kg', 1], ['Waist-to-hip ratio', 'whr', '', 2], ['BMR', 'bmr', ' kcal/day', 0]];
+  var M = [['BMI', 'bmi', ' kg/m\u00b2', 1], ['Body fat', 'bf', ' %', 1], ['Lean body mass', 'lbm', ' kg', 1], ['Fat mass', 'fm', ' kg', 1], ['Waist-to-hip ratio', 'whr', '', 2], ['BMR', 'bmr', ' kcal/day', 0], ['TDEE', 'tdee', ' kcal/day', 0]];
   var o = '<div class="card"><div class="grid"><div><label for="bc_a" style="margin-top:0">Previous</label><select id="bc_a">' + opt(a) + '</select></div><div><label for="bc_b" style="margin-top:0">Current</label><select id="bc_b">' + opt(b) + '</select></div></div><div class="mut" style="font-size:12px;margin-top:6px">Changes are shown neutrally. A higher or lower number is not automatically better.</div></div>';
   M.forEach(function(x){
     var pv = a.res[x[1]], cv = b.res[x[1]], ok = typeof pv === 'number' && typeof cv === 'number', df = ok ? cv - pv : 0, pc = ok && pv !== 0 ? df / pv * 100 : null;
@@ -4141,11 +4233,21 @@ function nativeItems(email){
     if (nv(v.w)) data.weight = +v.w; if (nv(v.h)) data.height = +v.h; if (nv(q.bmi)) data.bmi = +(+q.bmi).toFixed(1); if (nv(q.bf)) data.bodyFat = +(+q.bf).toFixed(1);
     if (nv(q.lbm)) data.lbm = +(+q.lbm).toFixed(1); if (nv(q.fm)) data.fm = +(+q.fm).toFixed(1); if (whrVal != null && isFinite(whrVal)) data.whr = whrVal;
     if (nv(q.bmr)) data.bmr = Math.round(+q.bmr);
-    var lf0 = (load('fit_life', {})[email]) || {}, td0 = (load('fit_tdee', {})[email]) || {}, ML0 = [1.2, 1.375, 1.55, 1.725, 1.9];
-    var mult0 = (typeof lf0.act === 'number' && lf0.act >= 0 && lf0.act < 5) ? ML0[lf0.act] : (td0.mult > 0 ? td0.mult : null);
-    if (data.bmr && mult0) data.tdee = Math.round(data.bmr * mult0);
+    // Preserve snapshot inputs & metadata so clients can restore full assessments across devices from Supabase shared_items.
+    ['waist', 'neck', 'hip', 'thigh', 'age'].forEach(function(k){ if (nv(v[k])) data[k] = +v[k]; });
+    if (v.gender) data.gender = v.gender;
+    if (typeof r.act === 'number') data.act = r.act;
+    if (typeof r.mult === 'number') data.mult = r.mult;
+    if (r.unit) data.unit = r.unit;
+    if (r.sel) data.sel = r.sel;
+    if (r.ver) data.ver = r.ver;
+    if (r.trainer) data.trainer = r.trainer;
+    if (r.note) data.note = r.note;
+    // Use the exact TDEE saved at assessment time; only fall back to multiplying by stored mult (never latest profile for records that already saved TDEE).
+    if (nv(q.tdee) && isFinite(+q.tdee)) data.tdee = Math.round(+q.tdee);
+    else if (data.bmr && typeof r.mult === 'number' && r.mult > 0) data.tdee = Math.round(data.bmr * r.mult);
     var f1 = function(n, d){ return nv(n) && isFinite(+n) ? String(+(+n).toFixed(d == null ? 1 : d)) : ''; };
-    var x = xs([['Weight', f1(v.w), 'kg'], ['Height', f1(v.h), 'cm'], ['Age', v.age, 'years'], ['Gender', v.gender], ['BMI', f1(q.bmi)], ['Body fat', f1(q.bf), '%'], ['Lean body mass', f1(q.lbm), 'kg'], ['Fat mass', f1(q.fm), 'kg'], ['Waist-to-hip ratio', nv(q.whr) ? f1(q.whr, 2) : (v.waist && v.hip ? f1(v.waist / v.hip, 2) : '')], ['BMR', f1(q.bmr, 0), 'kcal/day'], ['Waist', f1(v.waist), 'cm'], ['Neck', f1(v.neck), 'cm'], ['Hip', f1(v.hip), 'cm'], ['Proximal thigh', f1(v.thigh), 'cm'], ['Trainer', r.trainer], ['Note', r.note]]);
+    var x = xs([['Weight', f1(v.w), 'kg'], ['Height', f1(v.h), 'cm'], ['Age', v.age, 'years'], ['Gender', v.gender], ['BMI', f1(q.bmi)], ['Body fat', f1(q.bf), '%'], ['Lean body mass', f1(q.lbm), 'kg'], ['Fat mass', f1(q.fm), 'kg'], ['Waist-to-hip ratio', nv(q.whr) ? f1(q.whr, 2) : (v.waist && v.hip ? f1(v.waist / v.hip, 2) : '')], ['BMR', f1(q.bmr, 0), 'kcal/day'], ['TDEE', nv(data.tdee) ? f1(data.tdee, 0) : '', 'kcal/day'], ['Waist', f1(v.waist), 'cm'], ['Neck', f1(v.neck), 'cm'], ['Hip', f1(v.hip), 'cm'], ['Proximal thigh', f1(v.thigh), 'cm'], ['Trainer', r.trainer], ['Note', r.note]]);
     if (x.length) out.push({ sec: 'comp', id: 'n_comp2_' + r.id, d: r.d, t: r.at || r.id, data: data, x: x });
   });
   (load('fit_trk_meas', {})[email] || []).forEach(function(r){
@@ -4239,11 +4341,8 @@ function compVals(item, email){
     tdee: num(d.tdee) != null ? num(d.tdee) : compFromX(xl, /^tdee$/i)
   };
   if (o.bmi == null && o.weight > 0 && o.height > 0) o.bmi = +(o.weight / Math.pow(o.height / 100, 2)).toFixed(1);
-  if (o.tdee == null && o.bmr > 0 && email) {
-    var lf = (load('fit_life', {})[email]) || {}, td = (load('fit_tdee', {})[email]) || {}, ML = [1.2, 1.375, 1.55, 1.725, 1.9];
-    var mult = (typeof lf.act === 'number' && lf.act >= 0 && lf.act < 5) ? ML[lf.act] : (td.mult > 0 ? td.mult : null);
-    if (mult) o.tdee = Math.round(o.bmr * mult);
-  }
+  // Only compute TDEE from current activity for legacy records that never saved TDEE or a multiplier.
+  if (o.tdee == null && o.bmr > 0 && typeof d.mult === 'number' && d.mult > 0) o.tdee = Math.round(o.bmr * d.mult);
   return o;
 }
 function compFmt(val, unit, dec){
