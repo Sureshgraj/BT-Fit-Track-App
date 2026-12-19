@@ -3320,12 +3320,10 @@ function clientsV(u){
 function detailV(u){
   var c = getC().filter(function(x){ return x.id === T.cid; })[0];
   if (!c) { T.cid = null; return clientsV(u); }
-  var p = prog(c), hist = c.logs.slice(-6).reverse();
   return '<button class="back2" data-a="back">‹ Clients</button>' +
     '<div class="tcard"><div class="thead" style="margin:0">' + cav(c, 56) + '<div class="tt"><b>' + esc(c.name) + '</b><small>' + esc(c.goal) + (c.email ? ' • ' + esc(c.email) : '') + '</small></div></div>' +
     '</div>' + (window.tMGCard ? window.tMGCard(c.id) : '') +
-    (window.tTrackMenu ? window.tTrackMenu(c.id) : '') + (window.tSessionCard ? window.tSessionCard(c.id) : '') + (window.tWGCard ? window.tWGCard(c.id) : '') + '<div class="tcard"><h3 style="margin:0 0 4px">Quick weight log</h3><label for="l_w">Today’s weight (kg)</label><input id="l_w" type="number" inputmode="decimal" step="0.1"><div class="tmsg" id="l_msg" role="alert"></div><button class="tbtn" data-a="logw">Save entry</button>' +
-    (hist.length ? '<div style="margin-top:12px">' + hist.map(function(l){ return '<div class="trw" style="padding:8px 0"><span class="rt">' + fmt(l.t) + '</span><b>' + l.w + ' kg</b></div>'; }).join('') + '</div>' : '') + '</div>' +
+    (window.tTrackMenu ? window.tTrackMenu(c.id) : '') + (window.tSessionCard ? window.tSessionCard(c.id) : '') + (window.tWGCard ? window.tWGCard(c.id) : '') +
     '<button class="tbtn danger" data-a="delc">Remove client</button>';
 }
 function analyticsV(u){
@@ -3365,7 +3363,7 @@ function reportsV(u){
   var cl = getC(), te = u.email, plans = (load('fit_wgoals', {})[te] || []).slice().sort(function(a, b){ return a.start < b.start ? 1 : -1; });
   var h = head(u) + '<h3 style="font-size:22px;margin:0 0 10px">Reports</h3>';
   if (!cl.length) return h + '<div class="tcard tempty">Add clients to generate reports.<button class="tbtn" data-a="add">+ Add Client</button></div>';
-  h += '<div class="tcard"><div class="tsec"><h3>🎯 Weekly goal reports</h3><button class="va" data-wg="new">+ Assign</button></div>' + (plans.length ? plans.slice(0, 12).map(function(p){
+  h += '<div class="tcard"><div class="tsec"><h3>🎯 Weekly goal reports</h3></div>' + (plans.length ? plans.slice(0, 12).map(function(p){
     var c = cl.filter(function(x){ return x.id === p.cid; })[0], ov = 0; try { ov = window.__wg.calc(p).overall; } catch (e) {}
     return '<div class="trw">' + (c ? cav(c, 40) : av('?', 40)) + '<span class="rt"><b>' + esc(c ? c.name : 'Removed client') + '</b><small>' + esc(p.label) + ' · ' + ov + '% complete</small></span><button class="tchip on" data-wg="rep:' + esc(p.id) + '" style="margin:0">View</button></div>';
   }).join('') : '<div class="tempty">No weekly goals assigned yet.</div>') + '</div>';
@@ -5039,7 +5037,7 @@ function goalRowsH(cl){
 }
 
 /* ================= TRAINER UI ================= */
-var WG = { mode: 'list', id: null, cid: '', log: null, day: null, flash: '', f: null };
+var WG = { mode: 'list', id: null, cid: '', log: null, day: null, flash: '', f: null, exp: {} };
 function T_(){ return window.__T; }
 function cname(te, cid){ var c = clientsOf(te).filter(function(x){ return x.id === cid; })[0]; return c ? c.name : 'Removed client'; }
 function avatar(name, s){ return window.__av ? window.__av(name, s) : ''; }
@@ -5052,9 +5050,31 @@ window.tWGHome = function(){
 };
 window.tWGCard = function(cid){
   var u = tr(); if (!u) return '';
-  var l = plansOf(u.email).filter(function(p){ return p.cid === cid; }).sort(function(a, b){ return a.start < b.start ? 1 : -1; }).slice(0, 3);
-  return '<div class="tcard"><h3 style="margin:0 0 4px">🎯 Weekly Fitness Goals</h3>' + (l.length ? l.map(function(p){ var cl = calc(p); return '<div class="trw" style="padding:8px 0;gap:8px"><button class="rt" data-wg="rep:' + esc(p.id) + '" style="text-align:left;flex:1;min-width:0" aria-label="View report for ' + esc(p.label) + '"><b>' + esc(p.label) + ' • ' + fD(p.start) + ' - ' + fD(p.end) + ' • ' + cl.overall + '%</b><small>' + phase(p) + ' · View Report ›</small></button><button class="tchip" data-wg="edit:' + esc(p.id) + '">Edit</button></div>'; }).join('') : '<div class="tempty" style="padding:8px 0">No weekly goals for this client yet.</div>') +
-    '<button class="tbtn" data-wg="new:' + esc(cid) + '">+ Assign weekly goals</button></div>';
+  var l = plansOf(u.email).filter(function(p){ return p.cid === cid; }).sort(function(a, b){ return a.start < b.start ? 1 : -1; });
+  var body = l.length ? l.map(function(p){
+    var cl = calc(p), ek = cid + ':' + p.id, open = !!WG.exp[ek];
+    var head = '<button type="button" data-wg="exp:' + esc(p.id) + ':' + esc(cid) + '" aria-expanded="' + open + '" style="display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;margin:0;padding:10px 0;background:none;border:0;color:var(--text);text-align:left;box-shadow:none">' +
+      '<span class="rt" style="flex:1;min-width:0"><b>' + (open ? '▾ ' : '▸ ') + esc(p.label) + '</b><small>' + fD(p.start) + ' – ' + fD(p.end) + ' · ' + esc(phase(p)) + '</small>' +
+      '<div class="tbar" style="height:6px;margin-top:6px"><i style="width:' + Math.min(cl.overall, 100) + '%;background:' + barCol(cl.status) + '"></i></div></span>' +
+      '<span style="text-align:right;flex:none"><b style="font-size:15px">' + cl.overall + '%</b><div>' + chip(cl.status) + '</div></span></button>';
+    var det = '';
+    if (open) {
+      var pr = progOf(p.id), st = stampWG(p), by = ((load('fit_wprog_t', {}))[p.id] || {}).by;
+      var days = Object.keys(pr).filter(function(d){ return d >= p.start && d <= p.end && p.goals.some(function(g){ return pr[d][g.k] != null && pr[d][g.k] !== ''; }); }).sort().reverse();
+      det = '<div style="padding:0 0 12px;border-top:1px solid var(--line)">' +
+        '<div style="color:var(--muted);font-size:12px;margin:8px 0">Last updated: ' + (st ? esc(st) + (by === 'client' ? ' · by client' : '') : 'Not updated yet') + '</div>' +
+        cl.rows.map(function(r){
+          return '<div style="padding:8px 0;border-top:1px solid var(--line)">' +
+            '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><b>' + esc(r.g.name) + '</b>' + chip(r.st) + '</div>' +
+            '<div style="display:flex;justify-content:space-between;gap:10px;color:var(--muted);font-size:13px;margin-top:4px"><span>Target: <b style="color:var(--text)">' + num(r.g.target) + (unitTxt(r.g.unit) ? ' ' + esc(unitTxt(r.g.unit)) : '') + '</b></span><span>Achieved: <b style="color:var(--text)">' + esc(fmtAT(r)) + '</b></span></div>' +
+            '<div style="display:flex;align-items:center;gap:8px;margin-top:5px"><div class="tbar" style="height:6px;flex:1;margin:0"><i style="width:' + Math.min(r.pct, 100) + '%;background:' + barCol(r.st) + '"></i></div><b style="font-size:12px">' + r.pct + '%</b></div></div>';
+        }).join('') +
+        (days.length ? '<div style="margin-top:8px;padding-top:8px;border-top:1px solid var(--line)"><b style="font-size:13px">Daily updates</b>' + days.slice(0, 7).map(function(d){ return '<div style="padding:5px 0;font-size:12px;color:var(--muted)"><b style="color:var(--text)">' + fDY(d) + ':</b> ' + p.goals.filter(function(g){ return pr[d][g.k] != null && pr[d][g.k] !== ''; }).map(function(g){ return esc(g.name) + ' ' + num(+pr[d][g.k]) + (unitTxt(g.unit) ? ' ' + esc(unitTxt(g.unit)) : ''); }).join(' · ') + '</div>'; }).join('') + '</div>' : '<div style="color:var(--muted);font-size:12px;margin-top:8px">No client updates yet.</div>') +
+        '</div>';
+    }
+    return '<div style="border-top:1px solid var(--line)">' + head + det + '</div>';
+  }).join('') : '<div class="tempty" style="padding:8px 0">No weekly goals assigned for this client yet. Assign them from the Home page.</div>';
+  return '<div class="tcard"><h3 style="margin:0 0 6px">🎯 Weekly Fitness Goals</h3>' + body + '</div>';
 };
 function listH(u){
   var l = plansOf(u.email).slice().sort(function(a, b){ return a.start < b.start ? 1 : a.start > b.start ? -1 : 0; });
@@ -5154,6 +5174,7 @@ el('trainer').addEventListener('click', function(e){
   var a = b.dataset.wg.split(':'), k = a[0], id = a[1], T = T_(), p = id ? plansOf(u.email).filter(function(x){ return x.id === id; })[0] : null;
   e.stopPropagation();
   if (k === 'detail' && p) { WG.mode = 'detail'; WG.pid = p.id; T.tab = 'wgoals'; T.cid = null; T.csec = ''; window.__draw(); window.scrollTo(0, 0); }
+  else if (k === 'exp' && p) { var ek = (a[2] || p.cid) + ':' + p.id; WG.exp[ek] = !WG.exp[ek]; window.__draw(); }
   else if (k === 'open') { WG.mode = 'list'; WG.log = null; T.tab = 'wgoals'; T.cid = null; T.csec = ''; window.__draw(); window.scrollTo(0, 0); }
   else if (k === 'back') { T.tab = 'home'; window.__draw(); window.scrollTo(0, 0); }
   else if (k === 'new') { WG.id = null; WG.f = seedForm(u, null, id); WG.mode = 'edit'; T.tab = 'wgoals'; T.cid = null; T.csec = ''; window.__draw(); window.scrollTo(0, 0); }
