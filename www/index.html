@@ -706,21 +706,19 @@ body.tp{background:linear-gradient(180deg,#e9edff 0%,#f5f2ff 100%) fixed}
       <div><label for="hr">Heart rate (bpm)</label><input id="hr" type="number" inputmode="numeric"></div>
       <div><label for="dia">Diabetes</label><select id="dia"></select></div>
       <div><label for="chol">Cholesterol</label><select id="chol"></select></div>
-      <div><label>BMI</label><div class="bmi" id="bmi">—</div></div>
+      <div><label for="vitBtn">Vitamin Deficiency</label><button type="button" id="vitBtn" aria-expanded="false" aria-controls="vitList" style="width:100%;margin:0;padding:12px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--text);font-size:15px;font-weight:400;text-align:left;box-shadow:none;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">Select</button></div>
+    </div>
+    <div id="vitTags" style="display:flex;flex-wrap:wrap;gap:6px;margin-top:10px"></div>
+    <div id="vitList" class="hidden" style="margin-top:10px;border:1px solid var(--line);border-radius:12px;padding:10px 12px;background:var(--bg)">
+      <div id="vitOpts" style="display:grid;grid-template-columns:1fr 1fr;gap:8px"></div>
+      <button type="button" id="vitDone" style="margin-top:10px;padding:10px">Done</button>
     </div>
   </div>
-  <div class="card"><h2>Health Problems</h2>
-    <div class="prow phead"><span></span><span>Self</span><span>Family</span></div>
-    <div id="probs"></div>
-  </div>
-  <div class="card"><h2>Additional Information</h2>
+  <div class="card"><h2>My Health Information</h2>
     <label for="alg" style="margin-top:0">Allergies</label><input id="alg" placeholder="None">
-    <label for="med">Current medications</label><input id="med" placeholder="None">
-    <label for="inj">Previous injuries</label><input id="inj" placeholder="None">
-    <label for="cond">Medical conditions</label><input id="cond" placeholder="None">
-    <label for="ecn">Emergency contact</label>
-    <input id="ecn" placeholder="Name">
-    <div class="grid" style="margin-top:8px"><input id="ecr" placeholder="Relationship"><input id="ecp" type="tel" placeholder="Phone"></div>
+    <label for="med">Current Medications</label><input id="med" placeholder="None">
+    <label for="inj">Previous Injuries</label><input id="inj" placeholder="None">
+    <label for="cond">Medical Conditions</label><input id="cond" placeholder="None">
   </div>
   <div class="card"><h2>Explanation (optional)</h2>
     <textarea id="expl" maxlength="300" rows="3" placeholder="Add any additional information about your health…"></textarea>
@@ -946,11 +944,43 @@ function opts(id, list){ $(id).innerHTML = '<option value="">Select</option>' + 
 opts('bg', ['O+','O−','A+','A−','B+','B−','AB+','AB−','Unknown']);
 opts('dia', ['No','Pre-diabetic','Type 1','Type 2']);
 opts('chol', ['Normal','Borderline','High','Unknown']);
-var PR = ['Joint Problem','Bone Problem','Respiratory Problem','Diabetes','Blood Pressure','Heart Problem','Cancer','Thyroid','Allergy','Gastric Problem','Gynecological Problem','Surgery','Medication'];
-$('probs').innerHTML = PR.map(function(n, i){ return '<div class="prow"><span>' + (i + 1) + '. ' + n + '</span><input type="checkbox" id="ps' + i + '" aria-label="' + n + ' (self)"><input type="checkbox" id="pf' + i + '" aria-label="' + n + ' (family)"></div>'; }).join('');
-var HF = ['bg','bp','hr','dia','chol','alg','med','inj','cond','ecn','ecr','ecp','expl'];
+var VIT_OPTS = ['Vitamin A','Vitamin B1','Vitamin B2','Vitamin B3','Vitamin B6','Vitamin B9 (Folate)','Vitamin B12','Vitamin C','Vitamin D','Vitamin E','Vitamin K','Other','None'];
+var vitSel = [];
+function vitRender(){
+  var optsEl = $('vitOpts'), tagsEl = $('vitTags'), btn = $('vitBtn');
+  if (optsEl) {
+    optsEl.innerHTML = VIT_OPTS.map(function(v, i){
+      var on = vitSel.indexOf(v) >= 0;
+      return '<label for="vit_' + i + '" style="display:flex;align-items:center;gap:8px;margin:0;padding:8px 10px;border:1px solid ' + (on ? 'var(--accent)' : 'var(--line)') + ';border-radius:10px;background:' + (on ? 'var(--lo)' : 'var(--card)') + ';font-size:13px;cursor:pointer"><input type="checkbox" id="vit_' + i + '" data-vit="' + esc(v) + '"' + (on ? ' checked' : '') + ' style="width:16px;height:16px;margin:0;flex:none;accent-color:var(--accent)"><span>' + esc(v) + '</span></label>';
+    }).join('');
+  }
+  if (btn) btn.textContent = vitSel.length ? vitSel.join(', ') : 'Select';
+  if (tagsEl) tagsEl.innerHTML = vitSel.map(function(v){ return '<span style="display:inline-flex;align-items:center;padding:5px 10px;border-radius:999px;background:var(--lo);color:var(--accent);font-size:12px;font-weight:600">' + esc(v) + '</span>'; }).join('');
+}
+$('vitBtn').onclick = function(){
+  var list = $('vitList'), open = list.classList.contains('hidden');
+  list.classList.toggle('hidden', !open);
+  this.setAttribute('aria-expanded', String(open));
+};
+$('vitDone').onclick = function(){
+  $('vitList').classList.add('hidden');
+  $('vitBtn').setAttribute('aria-expanded', 'false');
+};
+$('vitOpts').onchange = function(e){
+  var v = e.target && e.target.getAttribute('data-vit'); if (!v) return;
+  if (v === 'None') {
+    vitSel = e.target.checked ? ['None'] : [];
+  } else {
+    vitSel = vitSel.filter(function(x){ return x !== 'None'; });
+    if (e.target.checked) { if (vitSel.indexOf(v) < 0) vitSel.push(v); }
+    else vitSel = vitSel.filter(function(x){ return x !== v; });
+  }
+  vitRender();
+};
+var HF = ['bg','bp','hr','dia','chol','alg','med','inj','cond','expl'];
 function updateBMI(p){
-  var h = p && +p.height, w = p && +p.weight, el = $('bmi');
+  var el = $('bmi'); if (!el) return;
+  var h = p && +p.height, w = p && +p.weight;
   if (!h || !w) { el.textContent = '—'; return; }
   var b = w / Math.pow(h / 100, 2);
   var c = b < 18.5 ? 'Underweight' : b < 25 ? 'Normal' : b < 30 ? 'Overweight' : 'Obese';
@@ -959,19 +989,22 @@ function updateBMI(p){
 function fillHealth(user){
   var p = (load('fit_health', {}))[user.email] || {};
   HF.forEach(function(k){ $(k).value = p[k] || ''; });
-  PR.forEach(function(n, i){ $('ps' + i).checked = !!(p.ps && p.ps[i]); $('pf' + i).checked = !!(p.pf && p.pf[i]); });
+  vitSel = Array.isArray(p.vit) ? p.vit.filter(function(v){ return VIT_OPTS.indexOf(v) >= 0; }) : [];
+  if (vitSel.indexOf('None') >= 0) vitSel = ['None'];
+  vitRender();
+  if ($('vitList')) { $('vitList').classList.add('hidden'); $('vitBtn').setAttribute('aria-expanded', 'false'); }
   $('cnt').textContent = $('expl').value.length + '/300';
-  updateBMI((load('fit_profiles', {}))[user.email]);
 }
 $('expl').oninput = function(){ $('cnt').textContent = this.value.length + '/300'; };
 $('saveHealth').onclick = function(){
   var user = load('fit_session', null); if (!user) return;
-  var p = { ps: [], pf: [] };
+  var all = load('fit_health', {});
+  var p = Object.assign({}, all[user.email] || {});
   HF.forEach(function(k){ p[k] = $(k).value.trim(); });
-  PR.forEach(function(n, i){ p.ps.push($('ps' + i).checked); p.pf.push($('pf' + i).checked); });
+  p.vit = vitSel.slice();
   var m = $('hmsg');
   if (p.hr && (p.hr < 30 || p.hr > 220)) { m.style.color = ''; m.textContent = 'Heart rate should be 30–220 bpm.'; return; }
-  var all = load('fit_health', {}); all[user.email] = p; save('fit_health', all);
+  all[user.email] = p; save('fit_health', all);
   m.style.color = 'var(--accent)'; m.textContent = 'Saved ✓';
   setTimeout(function(){ m.textContent = ''; m.style.color = ''; }, 2000);
 };
@@ -4094,9 +4127,8 @@ function nativeItems(email){
   }
   var hl = load('fit_health', {})[email];
   if (hl) {
-    var PRN = ['Joint Problem', 'Bone Problem', 'Respiratory Problem', 'Diabetes', 'Blood Pressure', 'Heart Problem', 'Cancer', 'Thyroid', 'Allergy', 'Gastric Problem', 'Gynecological Problem', 'Surgery', 'Medication'];
-    var self = PRN.filter(function(n, i){ return hl.ps && hl.ps[i]; }).join(', '), fam = PRN.filter(function(n, i){ return hl.pf && hl.pf[i]; }).join(', ');
-    var xh = xs([['Blood group', hl.bg], ['Blood pressure', hl.bp], ['Heart rate', hl.hr, 'bpm'], ['Diabetes', hl.dia], ['Cholesterol', hl.chol], ['Health problems (self)', self], ['Health problems (family)', fam], ['Allergies', hl.alg], ['Current medications', hl.med], ['Previous injuries', hl.inj], ['Medical conditions', hl.cond], ['Emergency contact', hl.ecn], ['Relationship', hl.ecr], ['Emergency phone', hl.ecp], ['Explanation', hl.expl]]);
+    var vitTxt = Array.isArray(hl.vit) && hl.vit.length ? hl.vit.join(', ') : '';
+    var xh = xs([['Blood group', hl.bg], ['Blood pressure', hl.bp], ['Heart rate', hl.hr, 'bpm'], ['Diabetes', hl.dia], ['Cholesterol', hl.chol], ['Vitamin deficiency', vitTxt], ['Allergies', hl.alg], ['Current medications', hl.med], ['Previous injuries', hl.inj], ['Medical conditions', hl.cond], ['Explanation', hl.expl]]);
     if (xh.length) out.push({ sec: 'health', id: 'n_health_' + sig(xh), d: null, data: {}, x: xh });
   }
   (load('fit_trk_comp', {})[email] || []).forEach(function(r){
