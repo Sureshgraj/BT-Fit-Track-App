@@ -3479,6 +3479,7 @@ var el = function(i){ return document.getElementById(i); };
 function esc(s){ return String(s == null ? '' : s).replace(/[&<>"']/g, function(c){ return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
 function me(){ var u = load('fit_session', null); return u && u.role === 'trainer' ? u : null; }
 function getC(){ var a = load('fit_tclients', {}); return (me() && a[me().email]) || []; }
+function getLiveC(){ return getC().filter(function(c){ return !c.disconnected; }); }
 function setC(l){ var a = load('fit_tclients', {}); a[me().email] = l; save('fit_tclients', a); }
 function getR(){ var a = load('fit_treminders', {}); return (me() && a[me().email]) || []; }
 function setR(l){ var a = load('fit_treminders', {}); a[me().email] = l; save('fit_treminders', a); }
@@ -3606,7 +3607,7 @@ function chart(cl){
     '<rect x="' + (bx - 20) + '" y="' + (ly - 26) + '" width="40" height="18" rx="9" fill="var(--tacc)"/><text x="' + bx + '" y="' + (ly - 13) + '" text-anchor="middle" font-size="11" font-weight="700" fill="#fff">' + last + '%</text>' + lab + '</svg>';
 }
 function homeV(u){
-  var cl = getC(), n = cl.length;
+  var cl = getLiveC(), n = cl.length;
   var avg = n ? Math.round(cl.reduce(function(s, c){ return s + prog(c); }, 0) / n) : 0;
   var wk = cl.filter(function(c){ return Date.now() - c.joined < 7 * DAY; }).length;
   var goals = cl.filter(function(c){ return prog(c) >= 100; }).length;
@@ -3626,10 +3627,13 @@ function homeV(u){
 }
 function listH(){
   var q = T.q.toLowerCase();
-  var cl = getC().filter(function(c){ return (!q || (c.name + ' ' + (c.email || '')).toLowerCase().indexOf(q) > -1) && (T.f !== 'inactive' || inactive(c)); });
+  var cl = getC().filter(function(c){ return (!q || (c.name + ' ' + (c.email || '')).toLowerCase().indexOf(q) > -1) && (T.f !== 'inactive' || (!c.disconnected && inactive(c))); });
   var pr = window.tReq && me() ? window.tReq.rowsH(me().email, T.q, T.f) : '';
   if (!cl.length) return pr || '<div class="tempty">' + (getC().length ? 'No matching clients.' : 'No clients yet. Tap “Add client” to start.') + '</div>';
   return pr + cl.map(function(c){
+    if (c.disconnected) {
+      return '<button class="trw" data-open="' + c.id + '">' + cav(c, 44) + '<span class="rt"><b>' + esc(c.name) + '</b><small>' + esc(c.email || '') + ' · Removed trainer connection</small></span><span class="rqbadge dec">Removed</span></button>';
+    }
     var p = prog(c);
     return '<button class="trw" data-open="' + c.id + '">' + cav(c, 44) + '<span class="rt"><b>' + esc(c.name) + '</b><small>' + esc(c.goal) + ' · Active ' + ago(lastAct(c)).toLowerCase() + '</small><div class="tbar"><i style="width:' + p + '%;background:var(--tacc)"></i></div></span>' + (window.tPending && window.tPending(c.id) ? '<span class="tchip on" style="margin:0 6px 0 0">' + window.tPending(c.id) + ' new</span>' : '') + '<b style="font-size:14px">' + p + '%</b></button>';
   }).join('');
@@ -3649,12 +3653,14 @@ function clientsV(u){
   if (T.reqMsg) { h += '<div class="rqflash" role="status">' + esc(T.reqMsg) + '</div>'; T.reqMsg = ''; }
   if (T.reqErr) { h += '<div class="rqwarn" role="alert">' + esc(T.reqErr) + '</div>'; T.reqErr = ''; }
   if (T.adding) {
-    h += '<div class="tcard"><h3 style="margin:0 0 4px">Request a client</h3><div style="font-size:13px;color:var(--muted);margin-bottom:6px">The client must Allow your request before they appear in your list or any of their data is shared.</div>' +
-      '<label for="c_srch">Search client by email, phone or name</label><input id="c_srch" autocomplete="off" placeholder="🔍 Search registered clients"><div id="c_res"></div>' +
-      '<label for="c_name">Name</label><input id="c_name" maxlength="60" autocomplete="off">' +
-      '<label for="c_email">Client email (must match their sign-in email)</label><input id="c_email" type="email" autocomplete="off" inputmode="email" placeholder="client@example.com">' +
-      '<div class="tmsg" id="c_acct" style="min-height:18px" aria-live="polite"></div>' +
-      '<div class="tmsg" id="c_msg" role="alert"></div><button class="tbtn" data-a="savec">Send Request</button><button class="tbtn ghost" data-a="cancel">Cancel</button></div>';
+    h += '<div class="tcard"><h3 style="margin:0 0 4px">Add Client</h3><div style="font-size:13px;color:var(--muted);margin-bottom:8px">Search for a registered client by name or email and send a connection request. Only clients who approve your request will appear in your active list.</div>' +
+      '<label for="c_srch">Search registered client (name or email)</label><input id="c_srch" autocomplete="off" placeholder="🔍 Type client name or email..."><div id="c_res"></div>' +
+      (window.FT_CLOUD_ON
+        ? '<div class="tmsg" id="c_msg" role="alert"></div><button class="tbtn ghost" data-a="cancel" style="margin-top:8px">Close</button></div>'
+        : '<label for="c_name">Name</label><input id="c_name" maxlength="60" autocomplete="off">' +
+          '<label for="c_email">Client email (must match their sign-in email)</label><input id="c_email" type="email" autocomplete="off" inputmode="email" placeholder="client@example.com">' +
+          '<div class="tmsg" id="c_acct" style="min-height:18px" aria-live="polite"></div>' +
+          '<div class="tmsg" id="c_msg" role="alert"></div><button class="tbtn" data-a="savec">Send Request</button><button class="tbtn ghost" data-a="cancel">Cancel</button></div>');
   }
   h += '<input id="c_q" placeholder="🔍 Search clients" value="' + esc(T.q) + '" aria-label="Search clients" style="margin-bottom:10px">' +
     '<div style="margin-bottom:10px"><button class="tchip' + (T.f === 'all' ? ' on' : '') + '" data-f="all">All</button><button class="tchip' + (T.f === 'inactive' ? ' on' : '') + '" data-f="inactive">Inactive 7d+</button></div>' +
@@ -3664,6 +3670,21 @@ function clientsV(u){
 function detailV(u){
   var c = getC().filter(function(x){ return x.id === T.cid; })[0];
   if (!c) { T.cid = null; return clientsV(u); }
+  if (c.disconnected) {
+    var hasPend = (load('fit_treq', [])).some(function(r){ return r.te === u.email && String(r.email || '').toLowerCase() === String(c.email || '').toLowerCase() && r.st === 'pending'; });
+    var rFlash = T.reqMsg ? '<div class="rqflash" role="status">' + esc(T.reqMsg) + '</div>' : '';
+    var rErr = T.reqErr ? '<div class="rqwarn" role="alert">' + esc(T.reqErr) + '</div>' : '';
+    T.reqMsg = ''; T.reqErr = '';
+    return '<button class="back2" data-a="back">‹ Clients</button>' +
+      '<div class="tcard"><div class="thead" style="margin:0">' + cav(c, 56) + '<div class="tt"><b>' + esc(c.name) + '</b><small>' + esc(c.email || '') + '</small></div><span class="rqbadge dec">Removed</span></div></div>' +
+      rFlash + rErr +
+      '<div class="tcard"><h3 style="margin:0 0 6px">Connection Removed</h3>' +
+      '<div style="color:var(--muted);font-size:14px;line-height:1.5;margin-bottom:12px">This client has removed the trainer connection. Their private progress, measurements, health profile, and body composition data are no longer accessible.</div>' +
+      (hasPend
+        ? '<div class="rqflash" style="margin:0">Connection request is Pending. Waiting for the client’s approval.</div>'
+        : '<button type="button" class="tbtn" data-rq="reconn:' + esc(String(c.email || '').toLowerCase()) + '|' + encodeURIComponent(c.name || '') + '">Send Connection Request</button>') +
+      '</div>';
+  }
   return '<button class="back2" data-a="back">‹ Clients</button>' +
     '<div class="tcard"><div class="thead" style="margin:0">' + cav(c, 56) + '<div class="tt"><b>' + esc(c.name) + '</b><small>' + esc(c.goal) + (c.email ? ' • ' + esc(c.email) : '') + '</small></div></div>' +
     '</div>' + (window.tMGCard ? window.tMGCard(c.id) : '') +
@@ -3671,7 +3692,7 @@ function detailV(u){
     '<button class="tbtn danger" data-a="delc">Remove client</button>';
 }
 function analyticsV(u){
-  var cl = getC().slice().sort(function(a, b){ return prog(b) - prog(a); });
+  var cl = getLiveC().slice().sort(function(a, b){ return prog(b) - prog(a); });
   var n = cl.length, lost = cl.reduce(function(s, c){ return s + (c.start - curW(c)); }, 0);
   var h = head(u) + '<h3 style="font-size:22px;margin:0 0 10px">Analytics</h3>';
   if (!n) return h + '<div class="tcard tempty">Add clients to see analytics.</div>';
@@ -3685,11 +3706,11 @@ function analyticsV(u){
 }
 function profileV(u){
   return head(u) + '<div class="tcard" style="text-align:center">' + av(u.name, 80) + '<div style="font-size:22px;font-weight:700;margin-top:10px">' + esc(u.name) + '</div><div style="color:var(--muted)">' + esc(u.email) + '</div><div style="margin-top:6px">🏅 Trainer account</div></div>' +
-    '<div class="tcard"><div style="display:flex;justify-content:space-between"><span>Clients</span><b>' + getC().length + '</b></div></div>' +
+    '<div class="tcard"><div style="display:flex;justify-content:space-between"><span>Clients</span><b>' + getLiveC().length + '</b></div></div>' +
     '<button class="tbtn danger" data-a="logout">Log out</button>';
 }
 function remindV(u){
-  var cl = getC(), rem = getR().slice(-8).reverse();
+  var cl = getLiveC(), rem = getR().slice(-8).reverse();
   var h = '<button class="back2" data-a="gohome">‹ Home</button><h3 style="font-size:22px;margin:0 0 10px">Send reminder</h3>';
   if (!cl.length) return h + '<div class="tcard tempty">Add a client first, then you can send reminders.<button class="tbtn" data-a="add">+ Add Client</button></div>';
   h += '<div class="tcard"><label>To</label>' + window.tPick.html('rm', cl) + '' +
@@ -3704,7 +3725,7 @@ function remindV(u){
   return h;
 }
 function reportsV(u){
-  var cl = getC(), te = u.email, plans = (load('fit_wgoals', {})[te] || []).slice().sort(function(a, b){ return a.start < b.start ? 1 : -1; });
+  var cl = getLiveC(), te = u.email, plans = (load('fit_wgoals', {})[te] || []).slice().sort(function(a, b){ return a.start < b.start ? 1 : -1; });
   var h = head(u) + '<h3 style="font-size:22px;margin:0 0 10px">Reports</h3>';
   if (!cl.length) return h + '<div class="tcard tempty">Add clients to generate reports.<button class="tbtn" data-a="add">+ Add Client</button></div>';
   h += '<div class="tcard"><div class="tsec"><h3>🎯 Weekly goal reports</h3></div>' + (plans.length ? plans.slice(0, 12).map(function(p){
@@ -3759,7 +3780,7 @@ el('trainer').addEventListener('click', function(e){
       var rm = el('r_msg').value.trim(), er = el('r_err'), pk = window.tPick.get('rm');
       if (!pk.length) { er.textContent = 'Select at least one client.'; return; }
       if (!rm) { er.textContent = 'Write a message first.'; return; }
-      var allc = getC().length > 1 && pk.length === getC().length;
+      var allc = getLiveC().length > 1 && pk.length === getLiveC().length;
       setR(getR().concat(allc ? [{ id: uid(), t: Date.now(), to: 'all', msg: rm }] : pk.map(function(cid){ return { id: uid(), t: Date.now(), to: cid, msg: rm }; }))); window.tPick.clear('rm'); T.flash = 'Reminder sent ✓'; if (window.tPref && window.tPref('remind') === false) T.flash = ''; if (window.tNotify) window.tNotify('Reminder sent', rm); draw(); break;
     }
     case 'insights': go('reports'); break;
@@ -4844,6 +4865,7 @@ function notifH(ctx){
 window.tNotifView = function(){ var ctx = ctxOf('trainer'); return ctx ? notifH(ctx) : ''; };
 window.tTrackView = function(u, cid, sec){
   var ctx = ctxOf('trainer'); if (!ctx) return '';
+  var c0 = clientOf(ctx, cid); if (!c0 || c0.disconnected) return '<button class="back2" data-a="back">‹ Clients</button><div class="tcard tempty">This client has removed the trainer connection. Their private data is no longer accessible.</div>';
   return viewFor(ctx, cid, sec);
 };
 function viewFor(ctx, cid, sec){
@@ -5646,7 +5668,7 @@ function fdt(t){ return new Date(t).toLocaleString(undefined, { day: 'numeric', 
 function r1(n){ return Math.round(n * 10) / 10; }
 function findC(email){
   var all = load('fit_tclients', {});
-  for (var te in all) { var l = all[te] || []; for (var i = 0; i < l.length; i++) if (l[i].email && String(l[i].email).trim().toLowerCase() === String(email || '').trim().toLowerCase()) return { te: te, c: l[i] }; }
+  for (var te in all) { var l = all[te] || []; for (var i = 0; i < l.length; i++) if (!l[i].disconnected && l[i].email && String(l[i].email).trim().toLowerCase() === String(email || '').trim().toLowerCase()) return { te: te, c: l[i] }; }
   return null;
 }
 function recOf(te, cid){
@@ -5717,7 +5739,7 @@ function wrap(h){ return '<div class="mtp">' + h + '</div>'; }
 function flash(){ var f = MT.flash; MT.flash = ''; return f ? '<div class="sub" style="color:var(--good);margin:0 0 8px" role="status">' + esc(f) + '</div>' : ''; }
 function homeV(ctx){
   var t = ctx.t, c = ctx.c, rec = ctx.rec, msgs = messages(ctx.te, c, rec), op = openReqs(rec), ck = streaks(rec), w = weightOf(rec, c);
-  var h = '<div class="card"><div class="hero">' + avatar(t) + '<div style="min-width:0"><b>' + esc(t.name) + '</b><span class="mtrole">' + ROLE + '</span>' + (t.gym ? '<small>🏢 ' + esc(t.gym) + '</small>' : '') + (t.exp !== undefined && t.exp !== '' ? '<small>' + esc(t.exp) + ' yr' + (+t.exp === 1 ? '' : 's') + ' experience</small>' : '') + '</div></div>' +
+  var h = flash() + '<div class="card"><div class="hero">' + avatar(t) + '<div style="min-width:0;flex:1"><div style="display:flex;align-items:center;justify-content:space-between;gap:8px"><b>' + esc(t.name) + '</b><span class="rqbadge ok">Connected</span></div><span class="mtrole">' + ROLE + '</span>' + (ctx.te ? '<small style="word-break:break-all">✉ ' + esc(ctx.te) + '</small>' : '') + (t.gym ? '<small>🏢 ' + esc(t.gym) + '</small>' : '') + (t.exp !== undefined && t.exp !== '' ? '<small>' + esc(t.exp) + ' yr' + (+t.exp === 1 ? '' : 's') + ' experience</small>' : '') + '</div></div>' +
     (t.specs.length ? '<div class="chips">' + t.specs.map(function(s){ return '<span class="mtchip">' + esc(s) + '</span>'; }).join('') + '</div>' : '') + '</div>';
   h += '<div class="card" style="padding-top:6px;padding-bottom:6px"><button class="row" data-mt="go:bio"><span class="mtic">📖</span><span>Bio<small>' + (t.bio ? esc(t.bio.length > 70 ? t.bio.slice(0, 70) + '…' : t.bio) : 'Tap to read about your trainer') + '</small></span><span class="ch">›</span></button>' +
     '<button class="row" data-mt="go:certs"><span class="mtic">🎓</span><span>Certifications<small>' + (t.certs.length ? t.certs.length + ' certification' + (t.certs.length === 1 ? '' : 's') + (t.qual ? ' · ' + esc(t.qual) : '') : 'Tap to view qualifications') + '</small></span><span class="ch">›</span></button></div>';
@@ -5727,6 +5749,7 @@ function homeV(ctx){
     '<button class="mttile" data-mt="go:reports"><span class="mtic">📊</span>Reports<small>Assessments &amp; progress</small></button>' +
     '<button class="mttile" data-mt="go:progress"><span class="mtic">📈</span>Progress<small>' + w.pct + '% of goal</small></button></div>';
   if (window.tSessionsFor) { var s = window.tSessionsFor(ctx.te, c.id); if (s) h += '<div class="card" style="margin-top:12px">' + s + '</div>'; }
+  h += '<div class="card" style="margin-top:12px"><button type="button" data-mt="rmtrainer" style="width:100%;margin:0;padding:12px;border-radius:12px;border:1px solid #ef4444;background:rgba(239,68,68,.12);color:#ef4444;font-weight:700;font-size:15px;box-shadow:none">Remove Trainer</button><div class="sub" style="margin-top:6px;text-align:center">Removing your trainer immediately revokes their access to your progress and health data. Your records stay safe.</div></div>';
   return h;
 }
 function bioV(ctx){
@@ -5835,7 +5858,7 @@ function ctxNow(){
 function page(){
   var x = ctxNow(); if (!x) return;
   el('mtTitle').textContent = x.none ? 'My Trainer' : (TITLES[MT.view] || 'My Trainer');
-  if (x.none) { el('mtBody').innerHTML = wrap((window.tReqCards ? window.tReqCards(x.u) : '') + '<div class="card"><h2>🧑‍🏫 My Trainer</h2><div class="sub">You are not linked to a trainer yet. Your trainer can send you a request using <b>' + esc(x.u.email) + '</b> — you will see it here and on your home screen. Your trainer profile, messages, requests, reports, progress and check-ins will appear here.</div></div>'); return; }
+  if (x.none) { el('mtBody').innerHTML = wrap(flash() + (window.tReqCards ? window.tReqCards(x.u) : '') + '<div class="card"><h2>🧑‍🏫 Add Trainer</h2><div class="sub" style="line-height:1.5;margin-bottom:10px">You are not connected to a trainer right now. To connect or reconnect with a trainer, share your registered email <b>' + esc(x.u.email) + '</b> so they can send you a connection request. Fresh approval is always required before any trainer can view your progress.</div><button type="button" class="btn2" data-rq="chkreq" style="width:100%;margin-top:0">Refresh Trainer Requests</button></div>'); return; }
   var V = { home: homeV, bio: bioV, certs: certsV, msgs: msgsV, reqs: reqsV, reports: reportsV, progress: progressV, checks: checksV };
   el('mtBody').innerHTML = wrap((V[MT.view] || homeV)(x));
   if (MT.view === 'certs' && window.FT_CERT_UI && window.FT_CERT_UI.hydrate) window.FT_CERT_UI.hydrate(el('mtBody'));
@@ -5890,6 +5913,36 @@ el('mtBody').addEventListener('click', function(e){
   var b = e.target.closest('[data-mt]'); if (!b) return;
   var a = b.dataset.mt, k = a.split(':')[0], v = a.slice(k.length + 1), x = ctxNow(); if (!x || x.none) return;
   if (k === 'home') { MT.view = 'home'; page(); window.scrollTo(0, 0); }
+  else if (k === 'rmtrainer') {
+    if (!confirm('Remove ' + x.t.name + ' as your trainer?\n\nTheir access to your Body Composition, Body Measurements, Health Profile, and progress will be revoked immediately. Your own account and fitness records will stay safe.')) return;
+    b.disabled = true; b.textContent = 'Removing…';
+    var doneRm = function(errMsg){
+      if (errMsg) { b.disabled = false; b.textContent = 'Remove Trainer'; alert(errMsg); return; }
+      MT.view = 'home'; MT.flash = 'Trainer removed ✓ Access revoked immediately.';
+      if (window.tNfPoll) try { window.tNfPoll(); } catch (er) {}
+      try { paintBadge(); } catch (er) {}
+      page(); window.scrollTo(0, 0);
+    };
+    if (window.FT_CLOUD_ON && window.FT_CLOUD_API && window.FT_CLOUD_API.removeMyTrainer) {
+      window.FT_CLOUD_API.removeMyTrainer().then(async function(res){
+        if (!res.ok || (res.json && res.json.ok === false)) return doneRm((res.json && res.json.error) || 'Could not remove trainer. Check your internet connection.');
+        try { await window.FT_CLOUD_API.refreshLinksNow(); } catch (er) {}
+        doneRm('');
+      }).catch(function(){ doneRm('Could not reach the server. Check your internet connection.'); });
+    } else {
+      var allC = load('fit_tclients', {});
+      Object.keys(allC).forEach(function(te){
+        allC[te] = (allC[te] || []).filter(function(c){ return String(c.email || '').toLowerCase() !== String(x.u.email || '').toLowerCase(); });
+      });
+      save('fit_tclients', allC);
+      var rqL = load('fit_treq', []);
+      if (Array.isArray(rqL)) {
+        rqL.forEach(function(r){ if (r.te === x.te && String(r.email || '').toLowerCase() === String(x.u.email || '').toLowerCase() && r.st === 'accepted') { r.st = 'removed'; r.rt = Date.now(); } });
+        save('fit_treq', rqL);
+      }
+      doneRm('');
+    }
+  }
   else if (k === 'go') { if (TITLES[v]) { MT.view = v; page(); window.scrollTo(0, 0); } }
   else if (k === 'viewcert') { var ci = (MT.certRows || [])[+v]; if (ci && window.FT_CERT_UI) window.FT_CERT_UI.view(ci); }
   else if (k === 'panel') { if (window.tOpenClientPanel) window.tOpenClientPanel(v); }
@@ -9522,11 +9575,20 @@ function sess(){ return load('fit_session', null); }
 function L(){ var a = load(KEY, []); return Array.isArray(a) ? a : []; }
 function S(l){ save(KEY, l); }
 function mailOk(e){ return /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(e); }
-function linkedTo(email){ var all = load('fit_tclients', {}), f = null; Object.keys(all).forEach(function(te){ (all[te] || []).forEach(function(c){ if (!f && c.email === email) f = { te: te, c: c }; }); }); return f; }
-function tInfo(te){ var p = (load('fit_tprofile', {}))[te] || {}, u = (load('fit_users', {}))[te] || {}; return { name: p.name || u.name || 'Your trainer', photo: p.photo || '' }; }
+function linkedTo(email){ var lc = String(email || '').trim().toLowerCase(), all = load('fit_tclients', {}), f = null; Object.keys(all).forEach(function(te){ (all[te] || []).forEach(function(c){ if (!f && !c.disconnected && String(c.email || '').trim().toLowerCase() === lc) f = { te: te, c: c }; }); }); return f; }
+function tInfo(te){ var p = (load('fit_tprofile', {}))[te] || {}, u = (load('fit_users', {}))[te] || {}; return { name: p.name || u.name || te || 'Your trainer', email: te || '', photo: p.photo || '' }; }
+function clientAv(email, name){
+  var all = load('fit_avatar', {}), lc = String(email || '').trim().toLowerCase();
+  var p = all[email] || all[lc] || '';
+  if (typeof p === 'string' && /^(data:image\/|https?:|blob:)/.test(p)) {
+    return '<span class="rqav" style="overflow:hidden"><img src="' + esc(p) + '" alt="" onerror="this.remove()" style="width:100%;height:100%;object-fit:cover;border-radius:50%;display:block"></span>';
+  }
+  return '<span class="rqav">' + initial(name) + '</span>';
+}
 function initial(n){ return esc(String(n || '?').trim().charAt(0).toUpperCase() || '?'); }
 function leftH(r){ var ms = H24 - (Date.now() - (r.rt || 0)); return ms <= 0 ? 0 : Math.max(1, Math.ceil(ms / 36e5)); }
 function mine(te){ return L().filter(function(r){ return r.te === te; }); }
+function cloudOn(){ return !!(window.FT_CLOUD_ON && window.FT_CLOUD_API); }
 /* ---- trainer side ---- */
 function find(te, email){ return L().filter(function(r){ return r.te === te && r.email === email; })[0]; }
 function send(te, name, email){
@@ -9539,36 +9601,66 @@ function send(te, name, email){
   if (u && u.role === 'trainer') return { err: 'That email belongs to a trainer account, not a client.' };
   var lk = linkedTo(email);
   if (lk) return { err: lk.te === te ? 'You already have a client with that email.' : 'This client already has a trainer. They must remove current trainer first.' };
-  var l = L(), r = l.filter(function(x){ return x.te === te && x.email === email; })[0];
-  if (r && r.st === 'pending') return { err: 'A request is already pending for this client.' };
-  if (r && r.st === 'declined' && Date.now() - r.rt < H24) return { err: 'Request Declined. You can send a new request in about ' + leftH(r) + ' hour' + (leftH(r) === 1 ? '' : 's') + '.' };
-  if (r) { r.st = 'pending'; r.t = Date.now(); r.name = name; delete r.rt; delete r.cid; r.n = (r.n || 1) + 1; }
-  else l.push({ id: uid(), te: te, email: email, name: name, t: Date.now(), st: 'pending', n: 1 });
+  var l = L(), r = l.filter(function(x){ return x.te === te && x.email === email && x.st === 'pending'; })[0];
+  if (r) return { err: 'A request is already pending for this client.' };
+  var prev = l.filter(function(x){ return x.te === te && x.email === email && x.st === 'declined'; }).sort(function(a, b){ return (b.rt || 0) - (a.rt || 0); })[0];
+  if (prev && Date.now() - (prev.rt || 0) < H24) return { err: 'Request Declined. You can send a new request in about ' + leftH(prev) + ' hour' + (leftH(prev) === 1 ? '' : 's') + '.' };
+  l.push({ id: uid(), te: te, email: email, name: name, t: Date.now(), st: 'pending', n: 1 });
   S(l); return { ok: 1 };
 }
 function search(te, q){
   q = String(q || '').trim().toLowerCase(); if (q.length < 2) return [];
   var dq = q.replace(/\D/g, ''), us = load('fit_users', {}), pr = load('fit_profiles', {}), out = [];
   Object.keys(us).forEach(function(e){
-    var x = us[e]; if (!x || x.role === 'trainer' || e === te) return;
+    var x = us[e]; if (!x || x.role === 'trainer' || x.role === 'admin' || e === te) return;
     var p = pr[e] || {}, ph = String((p.cc || '') + (p.mobile || '')).replace(/\D/g, ''), nm = String(x.name || '').toLowerCase();
-    if (nm.indexOf(q) > -1 || e.toLowerCase().indexOf(q) > -1 || (dq.length >= 4 && ph.indexOf(dq) > -1)) out.push({ name: x.name || e, email: e, has: !!linkedTo(e) });
+    var lk = linkedTo(e);
+    var pend = mine(te).some(function(r){ return String(r.email || '').toLowerCase() === String(e).toLowerCase() && r.st === 'pending'; });
+    if (nm.indexOf(q) > -1 || e.toLowerCase().indexOf(q) > -1 || (dq.length >= 4 && ph.indexOf(dq) > -1)) out.push({ name: x.name || e, email: e, has: !!lk, mine: !!(lk && lk.te === te), pend: pend });
   });
-  return out.slice(0, 5);
+  return out.slice(0, 10);
 }
-function badge(r){ return r.st === 'pending' ? '<span class="rqbadge pend">Pending</span>' : '<span class="rqbadge dec">Request Declined</span>'; }
+function badge(r){
+  if (r.st === 'pending') return '<span class="rqbadge pend">Pending</span>';
+  if (r.st === 'removed') return '<span class="rqbadge dec">Removed</span>';
+  return '<span class="rqbadge dec">Rejected</span>';
+}
 function rowsH(te, q, f){
   if (f === 'inactive') return '';
   q = String(q || '').toLowerCase();
-  return mine(te).filter(function(r){ return (r.st === 'pending' || r.st === 'declined') && (!q || (r.name + ' ' + r.email).toLowerCase().indexOf(q) > -1); }).sort(function(a, b){ return (b.rt || b.t) - (a.rt || a.t); }).map(function(r){
-    var can = r.st === 'declined' && Date.now() - r.rt >= H24;
-    return '<div class="trw rqrow" data-rqrow="' + esc(r.id) + '"><span class="rqav">' + initial(r.name) + '</span><span class="rt"><b>' + esc(r.name) + '</b><small>' + esc(r.email) + ' · ' + (r.st === 'pending' ? 'Waiting for response' : can ? 'You can resend now' : 'Resend in ' + leftH(r) + 'h') + '</small></span>' + badge(r) +
-      (r.st === 'pending' ? '<button class="rqmini" data-rq="cancel:' + esc(r.id) + '">Cancel</button>' : can ? '<button class="rqmini on" data-rq="resend:' + esc(r.id) + '">Resend</button>' : '<button class="rqmini" data-rq="cancel:' + esc(r.id) + '" aria-label="Dismiss">✕</button>') + '</span></div>';
+  var clients = (load('fit_tclients', {})[te] || []);
+  var seenClient = {};
+  clients.forEach(function(c){ if (c.email) seenClient[String(c.email).toLowerCase()] = c; });
+  var pendSet = {};
+  mine(te).forEach(function(r){ if (r.st === 'pending' && r.email) pendSet[String(r.email).toLowerCase()] = 1; });
+  var seenReq = {};
+  return mine(te).filter(function(r){
+    if (r.st !== 'pending' && r.st !== 'declined' && r.st !== 'removed') return false;
+    var em = String(r.email || '').toLowerCase();
+    if (r.st === 'removed') {
+      if (seenClient[em] || pendSet[em]) return false;
+    }
+    if (r.st === 'declined' && pendSet[em]) return false;
+    if (r.st !== 'pending') {
+      var rk = r.st + ':' + em;
+      if (seenReq[rk]) return false;
+      seenReq[rk] = 1;
+    }
+    return (!q || (r.name + ' ' + r.email).toLowerCase().indexOf(q) > -1);
+  }).sort(function(a, b){ return (b.rt || b.t) - (a.rt || a.t); }).map(function(r){
+    var can = r.st === 'removed' || (r.st === 'declined' && (cloudOn() || Date.now() - (r.rt || 0) >= H24));
+    var sub = r.st === 'pending' ? 'Waiting for client approval' : r.st === 'removed' ? 'Client removed trainer connection' : can ? 'Request rejected · tap to resend' : 'Resend in ' + leftH(r) + 'h';
+    var act = r.st === 'pending'
+      ? '<button type="button" class="rqmini" data-rq="cancel:' + esc(r.id) + '">Cancel</button>'
+      : (can
+          ? '<button type="button" class="rqmini on" data-rq="reconn:' + esc(String(r.email || '').toLowerCase()) + '|' + encodeURIComponent(r.name || '') + '">' + (r.st === 'removed' ? 'Send Request' : 'Resend') + '</button>'
+          : '<button type="button" class="rqmini" data-rq="cancel:' + esc(r.id) + '" aria-label="Dismiss">✕</button>');
+    return '<div class="trw rqrow" data-rqrow="' + esc(r.id) + '">' + clientAv(r.email, r.name) + '<span class="rt"><b>' + esc(r.name) + '</b><small>' + esc(r.email) + ' · ' + sub + '</small></span>' + badge(r) + act + '</div>';
   }).join('');
 }
 function pendingCount(te){ return mine(te).filter(function(r){ return r.st === 'pending'; }).length; }
 /* ---- client side ---- */
-function pendingFor(email){ return L().filter(function(r){ return r.email === email && r.st === 'pending'; }).sort(function(a, b){ return b.t - a.t; }); }
+function pendingFor(email){ var lc = String(email || '').trim().toLowerCase(); return L().filter(function(r){ return String(r.email || '').trim().toLowerCase() === lc && r.st === 'pending'; }).sort(function(a, b){ return b.t - a.t; }); }
 function accept(id){
   var l = L(), r = l.filter(function(x){ return x.id === id; })[0]; if (!r || r.st !== 'pending') return { err: 'This request is no longer available.' };
   if (linkedTo(r.email)) return { err: 'You already have a trainer. Remove your current trainer before accepting another request.' };
@@ -9581,10 +9673,10 @@ function decline(id){ var l = L(), r = l.filter(function(x){ return x.id === id;
 function cardsH(u){
   if (!u || u.role === 'trainer') return '';
   var l = pendingFor(u.email); if (!l.length) return '';
-  return l.map(function(r){ var t = tInfo(r.te);
-    return '<div class="card rqcard" data-rqcard="' + esc(r.id) + '"><div class="rqh"><span class="rqph">' + (t.photo ? '<img src="' + esc(t.photo) + '" alt="">' : initial(t.name)) + '</span><div class="rqwho"><b>' + esc(t.name) + '</b><small>Personal Fitness Trainer</small></div><span class="rqbadge pend">Pending</span></div>' +
-      '<p class="rqmsg"><b>' + esc(t.name) + '</b> has requested to add you in his client list</p><div class="rqnote">🔒 Your weight, progress and logs are shared with this trainer only if you allow.</div>' +
-      '<div class="rqbtns"><button class="rqyes" data-rq="acc:' + esc(r.id) + '">✓ Allow / Accept</button><button class="rqno" data-rq="dec:' + esc(r.id) + '">✕ Not Allow / Decline</button></div><div class="rqerr" role="alert"></div></div>';
+  return l.map(function(r){ var t = tInfo(r.te), tName = r.tname || t.name, tMail = t.email || r.te || '';
+    return '<div class="card rqcard" data-rqcard="' + esc(r.id) + '"><div class="rqh"><span class="rqph">' + (t.photo ? '<img src="' + esc(t.photo) + '" alt="">' : initial(tName)) + '</span><div class="rqwho"><b>' + esc(tName) + '</b>' + (tMail ? '<small style="word-break:break-all">' + esc(tMail) + '</small>' : '<small>Personal Fitness Trainer</small>') + '</div><span class="rqbadge pend">Pending</span></div>' +
+      '<p class="rqmsg"><b>' + esc(tName) + '</b> wants to connect with you as your trainer.</p><div class="rqnote">🔒 Your Body Composition, Measurements, Health Profile, and progress are shared with this trainer only if you approve.</div>' +
+      '<div class="rqbtns"><button type="button" class="rqyes" data-rq="acc:' + esc(r.id) + '">✓ Approve</button><button type="button" class="rqno" data-rq="dec:' + esc(r.id) + '">✕ Reject</button></div><div class="rqerr" role="alert"></div></div>';
   }).join('');
 }
 function paintHome(u){
@@ -9598,17 +9690,21 @@ window.tReq = { send: send, search: search, rowsH: rowsH, cardsH: cardsH, accept
 window.tReqCards = function(u){ return cardsH(u); };
 /* notifications */
 window.tReqNotes = function(u){
-  var out = []; L().forEach(function(r){
-    if (r.email !== u.email) return; var t = tInfo(r.te);
-    out.push({ key: 'rqs:' + r.id + ':' + r.t, t: r.t, title: 'Trainer request · Pending', body: t.name + ' has requested to add you in his client list', by: t.name });
-    if (r.st === 'accepted' && r.rt) out.push({ key: 'rqr:' + r.id + ':' + r.rt, t: r.rt, title: 'Trainer request · Accepted', body: 'You allowed ' + t.name + ' to add you as a client.', by: t.name });
-    if (r.st === 'declined' && r.rt) out.push({ key: 'rqr:' + r.id + ':' + r.rt, t: r.rt, title: 'Trainer request · Declined', body: 'You declined ' + t.name + '’s request.', by: t.name });
+  var out = [], lc = String(u.email || '').trim().toLowerCase();
+  L().forEach(function(r){
+    if (String(r.email || '').trim().toLowerCase() !== lc) return;
+    var t = tInfo(r.te), tName = r.tname || t.name;
+    if (r.st !== 'cancelled') out.push({ key: 'rqs:' + r.id + ':' + r.t, t: r.t, title: 'New trainer connection request', body: tName + ' wants to connect with you as your trainer.', by: tName });
+    if (r.st === 'accepted' && r.rt) out.push({ key: 'rqr:' + r.id + ':' + r.rt, t: r.rt, title: 'Trainer connection · Approved', body: 'You approved ' + tName + '’s trainer connection request.', by: tName });
+    if (r.st === 'declined' && r.rt) out.push({ key: 'rqr:' + r.id + ':' + r.rt, t: r.rt, title: 'Trainer connection · Rejected', body: 'You rejected ' + tName + '’s trainer connection request.', by: tName });
+    if (r.st === 'removed' && r.rt) out.push({ key: 'rqm:' + r.id + ':' + r.rt, t: r.rt, title: 'Trainer removed', body: 'You removed ' + tName + '. Their access to your data has been revoked.', by: tName });
   }); return out;
 };
 window.tReqTrainerNotes = function(te){
   var out = []; mine(te).forEach(function(r){
-    if (r.st === 'accepted' && r.rt) out.push({ key: 'rqa:' + r.id + ':' + r.rt, t: r.rt, title: 'Request accepted', body: r.name + ' accepted your request.', cn: r.name, ref: { cid: r.cid } });
-    if (r.st === 'declined' && r.rt) out.push({ key: 'rqd:' + r.id + ':' + r.rt, t: r.rt, title: 'Request declined', body: r.name + ' declined your request.', cn: r.name, ref: { cl: 'all' } });
+    if (r.st === 'accepted' && r.rt) out.push({ key: 'rqa:' + r.id + ':' + r.rt, t: r.rt, title: 'Client accepted request', body: r.name + ' accepted your trainer connection request.', cn: r.name, ref: { cid: r.cid } });
+    if (r.st === 'declined' && r.rt) out.push({ key: 'rqd:' + r.id + ':' + r.rt, t: r.rt, title: 'Client rejected request', body: r.name + ' rejected your trainer connection request.', cn: r.name, ref: { cl: 'all' } });
+    if (r.st === 'removed' && r.rt) out.push({ key: 'rqrm:' + r.id + ':' + r.rt, t: r.rt, title: 'Client removed connection', body: r.name + ' removed the trainer connection.', cn: r.name, ref: { cl: 'all' } });
   }); return out;
 };
 /* ---- events ---- */
@@ -9618,13 +9714,88 @@ function refresh(){
   if (u.role === 'trainer') { if (window.__draw) { try { window.__draw(); } catch (e) {} } }
   else { try { if (typeof render === 'function') render(); } catch (e) {} paintHome(sess()); }
 }
+var srchTimer = null;
+function renderCloudSearch(bx, q, rows){
+  if (!q || q.trim().length < 2) { bx.innerHTML = ''; return; }
+  if (!rows || !rows.length) {
+    bx.innerHTML = '<div class="rqnone">No registered client found. Ask the client to register in BT FitTrack first.</div>';
+    return;
+  }
+  bx.innerHTML = rows.map(function(x){
+    var statusBtn = '';
+    if (x.connected_to_me) statusBtn = '<span class="rqbadge ok">Connected</span>';
+    else if (x.pending_from_me) statusBtn = '<span class="rqbadge pend">Pending</span>';
+    else if (x.has_active_trainer) statusBtn = '<span class="rqbadge dec">Has Trainer</span>';
+    else statusBtn = '<button type="button" class="rqmini on" data-rq="sendcid:' + esc(x.client_id) + '|' + encodeURIComponent(x.full_name || x.email) + '|' + encodeURIComponent(x.email || '') + '">Send Request</button>';
+    return '<div class="rqres" style="cursor:default">' + clientAv(x.email, x.full_name || x.email) +
+      '<span class="rt"><b>' + esc(x.full_name || x.email) + '</b><small style="word-break:break-all">' + esc(x.email) + '</small></span>' + statusBtn + '</div>';
+  }).join('');
+}
+function renderLocalSearch(bx, te, q){
+  var r = search(te, q);
+  if (q.trim().length < 2) { bx.innerHTML = ''; return; }
+  bx.innerHTML = r.length ? r.map(function(x){
+    var stBtn = x.mine ? '<span class="rqbadge ok">Connected</span>'
+      : x.pend ? '<span class="rqbadge pend">Pending</span>'
+      : x.has ? '<span class="rqbadge dec">Has Trainer</span>'
+      : '<button type="button" class="rqmini on" data-rq="reconn:' + esc(x.email) + '|' + encodeURIComponent(x.name) + '">Send Request</button>';
+    return '<div class="rqres" style="cursor:default">' + clientAv(x.email, x.name) + '<span class="rt"><b>' + esc(x.name) + '</b><small style="word-break:break-all">' + esc(x.email) + '</small></span>' + stBtn + '</div>';
+  }).join('') : '<div class="rqnone">No registered client found. Ask the client to register in BT FitTrack first.</div>';
+}
+async function sendByEmail(u, email, name, done){
+  var T = window.__T;
+  if (!cloudOn()) {
+    var rs = send(u.email, name || email, email);
+    if (rs.err) { T.reqErr = rs.err; } else T.reqMsg = 'Request sent to ' + (name || email) + '. Waiting for approval.';
+    return done();
+  }
+  try {
+    var sr = await window.FT_CLOUD_API.searchClients(email);
+    if (!sr.ok || !Array.isArray(sr.json)) { T.reqErr = 'Could not reach the server. Check your internet connection.'; return done(); }
+    var match = sr.json.filter(function(x){ return String(x.email || '').toLowerCase() === String(email || '').toLowerCase(); })[0];
+    if (!match) { T.reqErr = 'No registered client found with that email. Ask the client to register in BT FitTrack first.'; return done(); }
+    var res = await window.FT_CLOUD_API.sendClientRequest(match.client_id);
+    if (!res.ok || (res.json && res.json.ok === false)) { T.reqErr = (res.json && res.json.error) || 'Could not send request. Try again.'; return done(); }
+    await window.FT_CLOUD_API.refreshLinksNow();
+    if (window.tNfPoll) try { window.tNfPoll(); } catch (er) {}
+    T.reqMsg = 'Request sent to ' + (match.full_name || name || email) + '. Status is Pending until they approve.';
+    done();
+  } catch (er) { T.reqErr = 'Could not reach the server. Check your internet connection.'; done(); }
+}
 document.addEventListener('click', function(e){
   var b = e.target.closest && e.target.closest('[data-rq]'); if (!b) return; var u = sess(); if (!u) return;
   var a = b.dataset.rq.split(':'), k = a[0], v = a.slice(1).join(':');
   if (u.role !== 'trainer') {
+    if (k === 'chkreq' && cloudOn()) {
+      b.disabled = true; b.textContent = 'Checking…';
+      window.FT_CLOUD_API.refreshLinksNow().then(function(){
+        if (window.tNfPoll) try { window.tNfPoll(); } catch (x) {}
+        refresh();
+      }).catch(function(){ b.disabled = false; b.textContent = 'Refresh Trainer Requests'; });
+      return;
+    }
     if (k === 'acc' || k === 'dec') {
+      var cd = b.closest('.rqcard'), er = cd && cd.querySelector('.rqerr');
+      if (cloudOn()) {
+        var btns = cd ? cd.querySelectorAll('button') : [];
+        btns.forEach(function(bt){ bt.disabled = true; });
+        window.FT_CLOUD_API.respondClientRequest(v, k === 'acc').then(async function(res){
+          if (!res.ok || (res.json && res.json.ok === false)) {
+            btns.forEach(function(bt){ bt.disabled = false; });
+            if (er) er.textContent = (res.json && res.json.error) || 'Could not update request. Check your internet connection.';
+            return;
+          }
+          try { await window.FT_CLOUD_API.refreshLinksNow(); } catch (x) {}
+          if (window.tNfPoll) try { window.tNfPoll(); } catch (x) {}
+          refresh();
+        }).catch(function(){
+          btns.forEach(function(bt){ bt.disabled = false; });
+          if (er) er.textContent = 'Could not reach the server. Check your internet connection.';
+        });
+        return;
+      }
       var r = k === 'acc' ? accept(v) : decline(v);
-      if (r.err) { var cd = b.closest('.rqcard'), er = cd && cd.querySelector('.rqerr'); if (er) er.textContent = r.err; return; }
+      if (r.err) { if (er) er.textContent = r.err; return; }
       if (window.tNfPoll) try { window.tNfPoll(); } catch (x) {}
       refresh(); return;
     }
@@ -9632,14 +9803,77 @@ document.addEventListener('click', function(e){
   }
   if (!b.closest('#trainer')) return;
   var T = window.__T;
-  if (k === 'cancel') { var l = L().filter(function(x){ return x.id !== v; }); S(l); window.__draw(); return; }
-  if (k === 'resend') { var q = L().filter(function(x){ return x.id === v; })[0]; if (!q) return; var rs = send(u.email, q.name, q.email); if (rs.err) { T.reqErr = rs.err; } else T.reqMsg = 'Request sent to ' + q.name + '.'; window.__draw(); return; }
-  if (k === 'pick') { var p = v.split('|'); var nm = document.getElementById('c_name'), em = document.getElementById('c_email'); if (nm) nm.value = decodeURIComponent(p[1] || ''); if (em) { em.value = decodeURIComponent(p[0] || ''); em.dispatchEvent(new Event('input', { bubbles: true })); } var rb = document.getElementById('c_res'); if (rb) rb.innerHTML = ''; var sq = document.getElementById('c_srch'); if (sq) sq.value = ''; return; }
+  if (k === 'cancel') {
+    var tgt = L().filter(function(x){ return x.id === v; })[0];
+    if (cloudOn() && tgt && tgt.cloud && tgt.st === 'pending') {
+      b.disabled = true;
+      window.FT_CLOUD_API.cancelClientRequest(tgt.cloudId || v).then(async function(res){
+        if (!res.ok || (res.json && res.json.ok === false)) { T.reqErr = (res.json && res.json.error) || 'Could not cancel request.'; }
+        else { await window.FT_CLOUD_API.refreshLinksNow(); T.reqMsg = 'Request cancelled.'; }
+        window.__draw();
+      }).catch(function(){ T.reqErr = 'Could not reach the server.'; window.__draw(); });
+      return;
+    }
+    var l = L().filter(function(x){ return x.id !== v; }); S(l); window.__draw(); return;
+  }
+  if (k === 'sendcid') {
+    var parts = v.split('|'), cid = parts[0], nm = decodeURIComponent(parts[1] || ''), em = decodeURIComponent(parts[2] || '');
+    b.disabled = true; b.textContent = 'Sending…';
+    window.FT_CLOUD_API.sendClientRequest(cid).then(async function(res){
+      if (!res.ok || (res.json && res.json.ok === false)) {
+        b.disabled = false; b.textContent = 'Send Request';
+        var msgBox = document.getElementById('c_msg');
+        if (msgBox) msgBox.textContent = (res.json && res.json.error) || 'Could not send request.';
+        else { T.reqErr = (res.json && res.json.error) || 'Could not send request.'; window.__draw(); }
+        return;
+      }
+      await window.FT_CLOUD_API.refreshLinksNow();
+      if (window.tNfPoll) try { window.tNfPoll(); } catch (er) {}
+      T.adding = false; T.cid = null;
+      T.reqMsg = 'Request sent to ' + (nm || em) + '. Status is Pending until they approve.';
+      window.__draw();
+    }).catch(function(){
+      b.disabled = false; b.textContent = 'Send Request';
+      var msgBox = document.getElementById('c_msg');
+      if (msgBox) msgBox.textContent = 'Could not reach the server. Check your internet connection.';
+    });
+    return;
+  }
+  if (k === 'reconn') {
+    var rp = v.split('|'), remail = rp[0], rname = decodeURIComponent(rp[1] || remail);
+    b.disabled = true; b.textContent = 'Sending…';
+    sendByEmail(u, remail, rname, function(){ T.adding = false; window.__draw(); });
+    return;
+  }
+  if (k === 'resend') {
+    var q = L().filter(function(x){ return x.id === v; })[0]; if (!q) return;
+    b.disabled = true;
+    sendByEmail(u, q.email, q.name, function(){ window.__draw(); });
+    return;
+  }
+  if (k === 'pick') { var p = v.split('|'); var nm2 = document.getElementById('c_name'), em2 = document.getElementById('c_email'); if (nm2) nm2.value = decodeURIComponent(p[1] || ''); if (em2) { em2.value = decodeURIComponent(p[0] || ''); em2.dispatchEvent(new Event('input', { bubbles: true })); } var rb = document.getElementById('c_res'); if (rb) rb.innerHTML = ''; var sq = document.getElementById('c_srch'); if (sq) sq.value = ''; return; }
 });
 document.addEventListener('input', function(e){
   var t = e.target; if (!t || t.id !== 'c_srch') return; var u = sess(); if (!u || u.role !== 'trainer') return;
-  var r = search(u.email, t.value), bx = document.getElementById('c_res'); if (!bx) return;
-  bx.innerHTML = t.value.trim().length < 2 ? '' : r.length ? r.map(function(x){ return '<button type="button" class="rqres" data-rq="pick:' + esc(x.email) + '|' + encodeURIComponent(x.name) + '"' + (x.has ? ' disabled' : '') + '><span class="rqav">' + initial(x.name) + '</span><span class="rt"><b>' + esc(x.name) + '</b><small>' + esc(x.email) + (x.has ? ' · already has a trainer' : '') + '</small></span></button>'; }).join('') : '<div class="rqnone">No registered client found. You can still enter their email below to send a request.</div>';
+  var bx = document.getElementById('c_res'); if (!bx) return;
+  var q = t.value;
+  if (q.trim().length < 2) { clearTimeout(srchTimer); bx.innerHTML = ''; return; }
+  if (!cloudOn()) { renderLocalSearch(bx, u.email, q); return; }
+  clearTimeout(srchTimer);
+  bx.innerHTML = '<div class="rqnone">Searching registered clients…</div>';
+  srchTimer = setTimeout(function(){
+    var qNow = (document.getElementById('c_srch') || {}).value || '';
+    if (qNow.trim().length < 2) { if (document.getElementById('c_res')) document.getElementById('c_res').innerHTML = ''; return; }
+    window.FT_CLOUD_API.searchClients(qNow).then(function(res){
+      var box = document.getElementById('c_res'); if (!box) return;
+      if (((document.getElementById('c_srch') || {}).value || '') !== qNow) return;
+      if (!res.ok) { box.innerHTML = '<div class="rqnone">Could not search clients right now. Check your internet connection.</div>'; return; }
+      renderCloudSearch(box, qNow, res.json || []);
+    }).catch(function(){
+      var box = document.getElementById('c_res');
+      if (box) box.innerHTML = '<div class="rqnone">Could not reach the server. Check your internet connection.</div>';
+    });
+  }, 300);
 });
 var last = JSON.stringify(L());
 setInterval(function(){ var c = JSON.stringify(L()); if (c === last) return; last = c; var u = sess(); if (u && u.role !== 'trainer') paintHome(u); }, 1500);
@@ -9648,10 +9882,10 @@ var _rh = window.renderHome; if (typeof _rh === 'function') window.renderHome = 
 setTimeout(function(){ paintHome(sess()); }, 300);
 var st = document.createElement('style');
 st.textContent = '.rqcard{border:1px solid var(--accent)}.rqh{display:flex;align-items:center;gap:12px}.rqph{flex:none;width:52px;height:52px;border-radius:50%;overflow:hidden;background:var(--accent);color:#fff;font-weight:700;font-size:22px;display:flex;align-items:center;justify-content:center}.rqph img{width:100%;height:100%;object-fit:cover}.rqwho{flex:1;min-width:0;display:flex;flex-direction:column}.rqwho small{color:var(--muted)}.rqmsg{margin:12px 0 6px;font-size:15px}.rqnote{font-size:12px;color:var(--muted);margin-bottom:10px}' +
-'.rqbadge{flex:none;font-size:11px;font-weight:700;padding:3px 9px;border-radius:10px;white-space:nowrap}.rqbadge.pend{background:rgba(128,128,128,.22);color:#8b93a1}.rqbadge.dec{background:rgba(239,68,68,.15);color:#ef4444}' +
+'.rqbadge{flex:none;font-size:11px;font-weight:700;padding:3px 9px;border-radius:10px;white-space:nowrap}.rqbadge.pend{background:rgba(245,158,11,.18);color:#d97706}.rqbadge.dec{background:rgba(239,68,68,.15);color:#ef4444}.rqbadge.ok{background:rgba(16,185,129,.16);color:#10b981}' +
 '.rqbtns{display:flex;gap:8px}.rqbtns button{flex:1;width:auto;margin:0;padding:12px 6px;border-radius:12px;font-weight:700;font-size:14px;box-shadow:none}.rqbtns .rqno{background:rgba(128,128,128,.18);color:inherit}.rqerr{color:#ef4444;font-size:13px;margin-top:6px;min-height:0}' +
-'#trainer .rqrow{display:flex;align-items:center;gap:8px;flex-wrap:wrap;opacity:.95}#trainer .rqrow .rt{flex:1;min-width:130px}#trainer .rqav,.rqres .rqav{flex:none;width:44px;height:44px;border-radius:50%;background:rgba(128,128,128,.25);color:inherit;font-weight:700;display:flex;align-items:center;justify-content:center}#trainer .rqmini{width:auto;margin:0;padding:6px 10px;border-radius:10px;background:rgba(128,128,128,.18);color:inherit;font-size:12px;box-shadow:none}#trainer .rqmini.on{background:var(--tacc);color:#fff}' +
-'#trainer .rqres{display:flex;align-items:center;gap:10px;width:100%;text-align:left;margin:4px 0;padding:8px;border-radius:12px;background:rgba(128,128,128,.12);color:inherit;box-shadow:none}#trainer .rqres:disabled{opacity:.5}#trainer .rqres small{color:var(--muted);display:block}#trainer .rqnone{font-size:13px;color:var(--muted);padding:6px 0}#trainer .rqflash{background:rgba(16,185,129,.15);border:1px solid #10b981;color:#10b981;border-radius:12px;padding:10px 12px;margin:0 0 10px;font-size:14px}#trainer .rqwarn{background:rgba(239,68,68,.12);border:1px solid #ef4444;color:#ef4444;border-radius:12px;padding:10px 12px;margin:0 0 10px;font-size:14px}';
+'#trainer .rqrow{display:flex;align-items:center;gap:8px;flex-wrap:wrap;opacity:.95}#trainer .rqrow .rt{flex:1;min-width:130px}#trainer .rqav,.rqres .rqav{flex:none;width:44px;height:44px;border-radius:50%;background:rgba(128,128,128,.25);color:inherit;font-weight:700;display:flex;align-items:center;justify-content:center}#trainer .rqmini{width:auto;margin:0;padding:6px 10px;border-radius:10px;background:rgba(128,128,128,.18);color:inherit;font-size:12px;font-weight:600;box-shadow:none;white-space:nowrap}#trainer .rqmini.on{background:var(--tacc);color:#fff}#trainer .rqmini:disabled{opacity:.6}' +
+'#trainer .rqres{display:flex;align-items:center;gap:10px;width:100%;text-align:left;margin:6px 0;padding:10px;border-radius:12px;background:rgba(128,128,128,.12);color:inherit;box-shadow:none}#trainer .rqres .rt{flex:1;min-width:0}#trainer .rqres b{display:block;font-size:14px}#trainer .rqres small{color:var(--muted);display:block;font-size:12px}#trainer .rqnone{font-size:13px;color:var(--muted);padding:8px 0}#trainer .rqflash{background:rgba(16,185,129,.15);border:1px solid #10b981;color:#10b981;border-radius:12px;padding:10px 12px;margin:0 0 10px;font-size:14px}#trainer .rqwarn{background:rgba(239,68,68,.12);border:1px solid #ef4444;color:#ef4444;border-radius:12px;padding:10px 12px;margin:0 0 10px;font-size:14px}';
 document.head.appendChild(st);
 })();
 

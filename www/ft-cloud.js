@@ -37,7 +37,7 @@
     var tx = await r.text(), j = null; try { j = tx ? JSON.parse(tx) : null; } catch (e) { }
     return { ok: r.ok, status: r.status, json: j };
   }
-  var rpc = function (name) { return call('/rest/v1/rpc/' + name, 'POST', {}); };
+  var rpc = function (name, args) { return call('/rest/v1/rpc/' + name, 'POST', args || {}); };
   var first = function (r) { return r.ok && Array.isArray(r.json) ? r.json[0] || null : null; };
 
   function setErr(m) { var e = g('err'); if (e) e.textContent = m || ''; }
@@ -65,29 +65,137 @@
     return '';
   }
 
-  // Trainer <-> client link. The admin creates links; each phone mirrors them into the app's existing client list.
+  // Trainer <-> client link + direct connection requests. Each phone mirrors active links and request history into localStorage.
+  var REQ_ST = { pending: 'pending', approved: 'accepted', rejected: 'declined', removed: 'removed', cancelled: 'cancelled' };
   function stub(id, name, email) { return { id: String(id).replace(/-/g, '').slice(0, 8), name: name || email, email: email, goal: 'Goal not set', start: 0, target: 0, joined: Date.now(), logs: [], planW: '', planD: '', cloud: true }; }
+  function shortId(id) { return String(id || '').replace(/-/g, '').slice(0, 8); }
+  async function syncRequests(s) {
+    try {
+      var r = await rpc('list_my_connection_requests');
+      if (!r.ok || !Array.isArray(r.json)) return false;
+      var oldArr = load('fit_treq', []); if (!Array.isArray(oldArr)) oldArr = [];
+      var users = load('fit_users', {}), uChanged = false;
+      var mapped = r.json.map(function (row) {
+        var te = lc(row.trainer_email), ce = lc(row.client_email);
+        if (s.role !== 'trainer' && te && row.trainer_name) {
+          if (!users[te] || users[te].name !== row.trainer_name) {
+            users[te] = Object.assign({}, users[te] || { role: 'trainer', pw: 'cloud' }, { name: row.trainer_name, role: 'trainer' });
+            uChanged = true;
+          }
+        }
+        return {
+          id: row.id,
+          cloudId: row.id,
+          cloud: true,
+          trainerId: row.trainer_id,
+          clientId: row.client_id,
+          cid: shortId(row.client_id),
+          te: te,
+          tname: row.trainer_name || te,
+          email: ce,
+          name: row.client_name || ce,
+          st: REQ_ST[row.status] || row.status,
+          t: Date.parse(row.created_at) || Date.now(),
+          rt: row.responded_at ? Date.parse(row.responded_at) : (row.updated_at ? Date.parse(row.updated_at) : undefined),
+          updatedAt: row.updated_at || row.created_at
+        };
+      });
+      if (uChanged) save('fit_users', users);
+      var keepLocal = oldArr.filter(function (x) { return x && !x.cloud; });
+      var next = mapped.concat(keepLocal);
+      var changed = JSON.stringify(next) !== JSON.stringify(oldArr);
+      if (changed) save('fit_treq', next);
+      return changed;
+    } catch (e) { return false; }
+  }
   async function syncLinks(s) {
+    var reqChanged = await syncRequests(s);
     var all = load('fit_tclients', {}), users = load('fit_users', {}), changed = false;
+    var reqs = load('fit_treq', []); if (!Array.isArray(reqs)) reqs = [];
     if (s.role === 'client') {
-      var tr = first(await rpc('my_trainer')); if (!tr && !(await token())) return false;
-      Object.keys(all).forEach(function (te) { all[te] = (all[te] || []).filter(function (c) { var drop = c.cloud && lc(c.email) === s.email && !(tr && lc(tr.email) === te) && !c.logs.length && !c.planW && !c.planD; if (drop) changed = true; return !drop; }); });
+      var tr = first(await rpc('my_trainer')); if (!tr && !(await token())) return reqChanged;
+      Object.keys(all).forEach(function (te) {
+        all[te] = (all[te] || []).filter(function (c) {
+          var isMe = lc(c.email) === s.email;
+          var keep = !isMe || (tr && lc(tr.email) === te);
+          if (!keep) changed = true;
+          return keep;
+        });
+      });
       if (tr) {
         var te = lc(tr.email); all[te] = all[te] || [];
-        if (!all[te].some(function (c) { return lc(c.email) === s.email; })) { all[te].push(stub(authGet().uid, s.name, s.email)); changed = true; }
-        if (!users[te]) { users[te] = { name: tr.full_name || 'Your trainer', role: 'trainer', pw: 'cloud' }; save('fit_users', users); changed = true; }
+        var ex = all[te].filter(function (c) { return lc(c.email) === s.email; })[0];
+        if (!ex) { all[te].push(stub(authGet().uid, s.name, s.email)); changed = true; }
+        else if (ex.disconnected) { delete ex.disconnected; delete ex.removedAt; ex.cloud = true; changed = true; }
+        if (!users[te] || users[te].name !== (tr.full_name || 'Your trainer')) {
+          users[te] = Object.assign({}, users[te] || { role: 'trainer', pw: 'cloud' }, { name: tr.full_name || 'Your trainer', role: 'trainer' });
+          save('fit_users', users); changed = true;
+        }
       }
     } else if (s.role === 'trainer') {
-      var r = await rpc('my_clients'); if (!r.ok) return false;
+      var r = await rpc('my_clients'); if (!r.ok) return reqChanged;
       var list = r.json || [], mine = (all[s.email] = all[s.email] || []);
-      list.forEach(function (c) { if (!mine.some(function (m) { return lc(m.email) === lc(c.email); })) { mine.push(stub(c.client_id, c.full_name, lc(c.email))); changed = true; } });
-      all[s.email] = mine.filter(function (m) { var drop = m.cloud && !list.some(function (c) { return lc(c.email) === lc(m.email); }) && !m.logs.length && !m.planW && !m.planD; if (drop) changed = true; return !drop; });
+      var liveMap = {}; list.forEach(function (c) { liveMap[lc(c.email)] = c; });
+      var removedMap = {};
+      reqs.forEach(function (rq) { if (rq.te === s.email && rq.st === 'removed' && rq.email && !liveMap[lc(rq.email)]) removedMap[lc(rq.email)] = rq; });
+      list.forEach(function (c) {
+        var ce = lc(c.email), ex = mine.filter(function (m) { return lc(m.email) === ce; })[0];
+        if (!ex) { mine.push(stub(c.client_id, c.full_name, ce)); changed = true; }
+        else {
+          if (ex.disconnected) { delete ex.disconnected; delete ex.removedAt; if (ex.goal === 'Disconnected') ex.goal = 'Goal not set'; changed = true; }
+          if (!ex.cloud) { ex.cloud = true; changed = true; }
+          if (c.full_name && ex.name !== c.full_name) { ex.name = c.full_name; changed = true; }
+        }
+      });
+      var tprogChanged = false, tprog = null;
+      all[s.email] = mine.map(function (m) {
+        var me2 = lc(m.email);
+        if (liveMap[me2]) return m;
+        if (m.cloud || removedMap[me2]) {
+          if (!m.disconnected || (m.logs && m.logs.length) || m.planW || m.planD) {
+            m.disconnected = true;
+            m.removedAt = (removedMap[me2] && removedMap[me2].rt) || m.removedAt || Date.now();
+            m.goal = 'Disconnected';
+            m.logs = [];
+            m.planW = '';
+            m.planD = '';
+            changed = true;
+          }
+          if (!tprog) tprog = load('fit_tprog', {});
+          if (tprog[s.email] && tprog[s.email][m.id]) { delete tprog[s.email][m.id]; tprogChanged = true; }
+        }
+        return m;
+      });
+      if (tprogChanged) save('fit_tprog', tprog);
     }
     if (changed) save('fit_tclients', all);
-    return changed;
+    return changed || reqChanged;
   }
 
-  window.FT_CLOUD_API = { call: call, rpc: rpc, authGet: authGet, lc: lc, first: first, URL: URLX, KEY: KEY, token: token };
+  async function searchClients(q) { return rpc('search_registered_clients', { p_query: String(q || '').trim() }); }
+  async function sendClientRequest(clientId) { return rpc('send_client_connection_request', { p_client_id: clientId }); }
+  async function cancelClientRequest(requestId) { return rpc('cancel_client_connection_request', { p_request_id: requestId }); }
+  async function respondClientRequest(requestId, accept) { return rpc('respond_client_connection_request', { p_request_id: requestId, p_accept: !!accept }); }
+  async function removeMyTrainer() { return rpc('remove_my_trainer'); }
+  async function listConnectionRequests() { return rpc('list_my_connection_requests'); }
+  async function refreshLinksNow() {
+    var s = load('fit_session', null); if (!s) return false;
+    var ch = await syncLinks(s);
+    if (window.FT_SYNC && window.FT_SYNC.now) try { await window.FT_SYNC.now(); } catch (e) {}
+    return ch;
+  }
+
+  window.FT_CLOUD_API = {
+    call: call, rpc: rpc, authGet: authGet, lc: lc, first: first, URL: URLX, KEY: KEY, token: token,
+    searchClients: searchClients,
+    sendClientRequest: sendClientRequest,
+    cancelClientRequest: cancelClientRequest,
+    respondClientRequest: respondClientRequest,
+    removeMyTrainer: removeMyTrainer,
+    listConnectionRequests: listConnectionRequests,
+    refreshLinksNow: refreshLinksNow
+  };
+  window.FT_CONN = window.FT_CLOUD_API;
   var busy = false;
   async function go() {
     if (busy) return; busy = true; var btn = g('go'); btn.disabled = true;
@@ -167,6 +275,7 @@
         roleChanged = true;
       }
       var linksChanged = await syncLinks(s);
+      if (linksChanged && window.tNfPoll) try { window.tNfPoll(); } catch (e) {}
       if (roleChanged || linksChanged) render();
       if (window.FT_SYNC) window.FT_SYNC.start();
     } catch (e) { }
