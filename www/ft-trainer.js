@@ -1,6 +1,6 @@
 // BT Fit Track: trainer profile saved in the cloud + certificate file uploads for admin verification (step 3a).
 // - The trainer's profile (name, specialisations, experience, certifications, bio...) is copied to Supabase so the admin sees it and a new phone restores it.
-// - Profile > Professional details > Certifications > Add: name + issuer + file(s) in one sheet. Files go to the PRIVATE bucket "trainer-certificates"; only the trainer and admins can open them.
+// - Profile > Professional details > Certifications > Add: name + issuer + file(s) in one sheet. Files go to the PRIVATE bucket "trainer-certificates"; the trainer, admins, and (after phase13) the trainer's actively linked clients can open them.
 (function () {
   'use strict';
   if (!window.FT_CLOUD_ON || !window.FT_CLOUD_API || !window.FT_SYNC_UTIL) return;
@@ -144,20 +144,70 @@
       return true;
     } catch (e) { alert('Could not reach the server. Check your connection.'); return false; }
   }
+  var urlCache = {};
+  var encPath = function (p) { return String(p || '').split('/').map(encodeURIComponent).join('/'); };
+  var isImgCert = function (c) { return /^image\//.test((c && c.mime) || '') || /\.(jpe?g|png|webp)$/i.test((c && (c.file || c.path)) || ''); };
+  async function signCert(path) {
+    if (!path) return { ok: false, status: 400 };
+    var hit = urlCache[path];
+    if (hit && hit.exp > Date.now()) return { ok: true, url: hit.url };
+    var t = await API.token(); if (!t) return { ok: false, status: 401 };
+    var r = await fetch(API.URL + '/storage/v1/object/sign/trainer-certificates/' + encPath(path), { method: 'POST', headers: { apikey: API.KEY, Authorization: 'Bearer ' + t, 'Content-Type': 'application/json' }, body: JSON.stringify({ expiresIn: 300 }) });
+    var j = await r.json().catch(function () { return null; });
+    if (!r.ok || !j || !j.signedURL) return { ok: false, status: r.status };
+    var url = API.URL + '/storage/v1' + j.signedURL;
+    urlCache[path] = { url: url, exp: Date.now() + 240000 };
+    return { ok: true, url: url };
+  }
   async function viewCert(c) {
-    var t = await API.token(); if (!t || !c.path) return alert('Please log in again.');
+    if (!c || !c.path) return alert('Certificate file is not available yet.');
     try {
-      var r = await fetch(API.URL + '/storage/v1/object/sign/trainer-certificates/' + c.path, { method: 'POST', headers: { apikey: API.KEY, Authorization: 'Bearer ' + t, 'Content-Type': 'application/json' }, body: JSON.stringify({ expiresIn: 300 }) });
-      var j = await r.json().catch(function () { return null; }); if (!r.ok || !j || !j.signedURL) return alert('Could not open this file (' + r.status + ').');
-      var url = API.URL + '/storage/v1' + j.signedURL;
-      if (/^image\//.test(c.mime || '') || /\.(jpe?g|png|webp)$/i.test(c.file || '')) {
-        var ov = document.createElement('div'); ov.id = 'ftc_view'; ov.style.cssText = 'position:fixed;inset:0;z-index:310;background:rgba(0,0,0,.85);display:flex;flex-direction:column;align-items:center;justify-content:center;padding:16px';
-        ov.innerHTML = '<img src="' + esc(url) + '" alt="' + esc(c.name) + '" style="max-width:100%;max-height:80vh;border-radius:8px"><button type="button" data-ftc="vclose" style="margin-top:14px;color:#fff;font-size:16px;font-weight:600;padding:8px 20px">Close</button>';
-        ($('trainer') || document.body).appendChild(ov);
-      } else window.open(url, '_blank');
+      var s = await signCert(c.path);
+      if (!s.ok) return alert(s.status === 401 ? 'Please log in again.' : 'Could not open this file (' + s.status + ').');
+      if (isImgCert(c)) {
+        var old = $('ftc_view'); if (old) old.remove();
+        var ov = document.createElement('div'); ov.id = 'ftc_view'; ov.style.cssText = 'position:fixed;inset:0;z-index:310;background:rgba(0,0,0,.9);display:flex;flex-direction:column;align-items:center;justify-content:center;padding:16px';
+        ov.innerHTML = '<div style="color:#fff;font-weight:600;margin-bottom:10px;text-align:center;max-width:100%;overflow-wrap:anywhere">' + esc(c.name || 'Certificate') + '</div>' +
+          '<img src="' + esc(s.url) + '" alt="' + esc(c.name || 'Certificate') + '" style="max-width:100%;max-height:76vh;border-radius:8px;object-fit:contain;background:#111">' +
+          '<button type="button" data-ftc="vclose" style="margin-top:14px;width:auto;min-width:120px;color:#fff;font-size:16px;font-weight:600;padding:10px 24px">Close</button>';
+        ov.addEventListener('click', function (ev) { if (ev.target === ov) ov.remove(); });
+        document.body.appendChild(ov);
+      } else window.open(s.url, '_blank');
     } catch (e) { alert('Could not reach the server. Check your connection.'); }
   }
-  window.FT_CERT_UI = { open: openAdd, view: viewCert, remove: removeCert };
+  function hydratePreviews(root) {
+    if (!root) return;
+    Array.prototype.forEach.call(root.querySelectorAll('[data-ftc-img]'), function (box) {
+      if (box.dataset.ftcState) return;
+      var path = box.dataset.ftcImg; if (!path) return;
+      box.dataset.ftcState = 'loading';
+      signCert(path).then(function (s) {
+        if (!box.isConnected) return;
+        if (!s.ok) {
+          box.dataset.ftcState = 'err';
+          box.innerHTML = '<div class="sub" style="padding:18px 12px;text-align:center">' + (s.status === 403 || s.status === 400 ? 'Preview not enabled yet (ask admin to apply phase13 storage policy).' : 'Could not load image (' + s.status + ').') + '</div>';
+          return;
+        }
+        var img = document.createElement('img');
+        img.src = s.url;
+        img.alt = box.dataset.ftcAlt || 'Certificate';
+        img.style.cssText = 'display:block;width:100%;max-height:220px;object-fit:cover;border-radius:10px;background:#111';
+        img.onerror = function () {
+          delete urlCache[path];
+          box.dataset.ftcState = 'err';
+          box.innerHTML = '<div class="sub" style="padding:18px 12px;text-align:center">Could not display image.</div>';
+        };
+        box.innerHTML = '';
+        box.appendChild(img);
+        box.dataset.ftcState = 'done';
+      }).catch(function () {
+        if (!box.isConnected) return;
+        box.dataset.ftcState = 'err';
+        box.innerHTML = '<div class="sub" style="padding:18px 12px;text-align:center">Offline — could not load preview.</div>';
+      });
+    });
+  }
+  window.FT_CERT_UI = { open: openAdd, view: viewCert, remove: removeCert, hydrate: hydratePreviews, isImg: isImgCert };
   document.addEventListener('click', function (e) {
     var b = e.target.closest && e.target.closest('[data-ftc]'); if (!b) return; var k = b.dataset.ftc; e.preventDefault();
     if (k === 'up') upload(); else if (k === 'close') closeAdd(); else if (k === 'vclose') { var v = $('ftc_view'); if (v) v.remove(); }

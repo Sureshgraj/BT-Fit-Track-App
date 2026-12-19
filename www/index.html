@@ -5052,8 +5052,22 @@ function certsV(ctx){
   var t = ctx.t, h = back() + '<div class="card"><h2>🎓 Certifications</h2>';
   var pool = t.certItems.slice(), rows = t.certs.map(function(c){ var j = -1; pool.some(function(x, k){ if (x && x.name === c) { j = k; return true; } return false; }); return j > -1 ? pool.splice(j, 1)[0] : { name: c }; });
   pool.forEach(function(x){ if (x && x.name) rows.push(x); });
-  h += rows.length ? rows.map(function(c){ var meta = [c.file, c.size ? (c.size >= 1048576 ? (c.size / 1048576).toFixed(1).replace(/\.0$/, '') + ' MB' : Math.max(1, Math.round(c.size / 1024)) + ' KB') : '', c.date ? fd(c.date) : ''].filter(Boolean).map(esc).join(' • ');
-    return '<div class="item" style="display:flex;gap:12px;align-items:center"><span style="font-size:26px">🏅</span><div><b>' + esc(c.name) + '</b><div class="sub">' + (c.issuer ? 'Issued by ' + esc(c.issuer) : 'Certified by ' + esc(t.name)) + '</div>' + (meta ? '<div class="sub">' + meta + '</div>' : '') + '</div></div>'; }).join('') : '<div class="sub">Your trainer has not added any certifications yet.</div>';
+  MT.certRows = rows;
+  h += rows.length ? rows.map(function(c, i){
+    var isImg = /^image\//.test(c.mime || '') || /\.(jpe?g|png|webp)$/i.test(c.file || c.path || '');
+    var sz = c.size ? (c.size >= 1048576 ? (c.size / 1048576).toFixed(1).replace(/\.0$/, '') + ' MB' : Math.max(1, Math.round(c.size / 1024)) + ' KB') : '';
+    var dt = c.date ? fd(c.date) : '';
+    var meta = (c.path && isImg ? [sz, dt] : [c.file, sz, dt]).filter(Boolean).map(esc).join(' • ');
+    var body = '<div style="display:flex;gap:12px;align-items:center"><span style="font-size:26px">🏅</span><div style="min-width:0;flex:1"><b>' + esc(c.name) + '</b><div class="sub">' + (c.issuer ? 'Issued by ' + esc(c.issuer) : 'Certified by ' + esc(t.name)) + '</div>' + (meta ? '<div class="sub">' + meta + '</div>' : '') + '</div></div>';
+    if (c.path && isImg) {
+      body += '<button type="button" data-mt="viewcert:' + i + '" aria-label="Preview ' + esc(c.name) + '" style="display:block;width:100%;margin-top:10px;padding:0;background:var(--bg);color:var(--muted);border:1px solid var(--line);border-radius:12px;overflow:hidden;box-shadow:none">' +
+        '<div data-ftc-img="' + esc(c.path) + '" data-ftc-alt="' + esc(c.name) + '" style="min-height:110px;display:flex;align-items:center;justify-content:center"><span class="sub">Loading image…</span></div></button>' +
+        '<div class="sub" style="margin-top:6px;text-align:center">Tap image to view full screen</div>';
+    } else if (c.path) {
+      body += '<button type="button" class="btn2" data-mt="viewcert:' + i + '" style="margin-top:10px;width:100%">📄 View PDF</button>';
+    }
+    return '<div class="item">' + body + '</div>';
+  }).join('') : '<div class="sub">Your trainer has not added any certifications yet.</div>';
   h += '</div>';
   if (t.qual || (t.exp !== undefined && t.exp !== '')) h += '<div class="card">' + (t.qual ? '<div class="item"><div class="meta"><span>Qualification</span></div><b>' + esc(t.qual) + '</b></div>' : '') + (t.exp !== undefined && t.exp !== '' ? '<div class="item"><div class="meta"><span>Experience</span></div><b>' + esc(t.exp) + ' year' + (+t.exp === 1 ? '' : 's') + '</b></div>' : '') + '</div>';
   return h + '<button class="btn2" data-mt="go:bio" style="width:100%">Read bio</button>';
@@ -5132,6 +5146,7 @@ function page(){
   if (x.none) { el('mtBody').innerHTML = wrap((window.tReqCards ? window.tReqCards(x.u) : '') + '<div class="card"><h2>🧑‍🏫 My Trainer</h2><div class="sub">You are not linked to a trainer yet. Your trainer can send you a request using <b>' + esc(x.u.email) + '</b> — you will see it here and on your home screen. Your trainer profile, messages, requests, reports, progress and check-ins will appear here.</div></div>'); return; }
   var V = { home: homeV, bio: bioV, certs: certsV, msgs: msgsV, reqs: reqsV, reports: reportsV, progress: progressV, checks: checksV };
   el('mtBody').innerHTML = wrap((V[MT.view] || homeV)(x));
+  if (MT.view === 'certs' && window.FT_CERT_UI && window.FT_CERT_UI.hydrate) window.FT_CERT_UI.hydrate(el('mtBody'));
 }
 
 /* ---------- separate My Trainer tab ---------- */
@@ -5184,6 +5199,7 @@ el('mtBody').addEventListener('click', function(e){
   var a = b.dataset.mt, k = a.split(':')[0], v = a.slice(k.length + 1), x = ctxNow(); if (!x || x.none) return;
   if (k === 'home') { MT.view = 'home'; page(); window.scrollTo(0, 0); }
   else if (k === 'go') { if (TITLES[v]) { MT.view = v; page(); window.scrollTo(0, 0); } }
+  else if (k === 'viewcert') { var ci = (MT.certRows || [])[+v]; if (ci && window.FT_CERT_UI) window.FT_CERT_UI.view(ci); }
   else if (k === 'panel') { if (window.tOpenClientPanel) window.tOpenClientPanel(v); }
   else if (k === 'respond') {
     var rq0 = (x.rec.reqs || []).filter(function(r){ return r.id === v; })[0]; if (!rq0 || rq0.status !== 'open') return;

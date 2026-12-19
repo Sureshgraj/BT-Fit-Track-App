@@ -48,7 +48,7 @@
       }
     },
     tprofile: {   // the trainer's public profile as the client sees it (name, specialisations, experience, certifications, bio; photo only if small)
-      read: function (c) { var p = jget('fit_tprofile')[c.te]; if (!p) return {}; var o = {}; ['name', 'specs', 'exp', 'qual', 'certs', 'gym', 'bio'].forEach(function (k) { if (p[k] !== undefined && p[k] !== '') o[k] = p[k]; }); if (Array.isArray(p.certItems)) o.certItems = p.certItems.map(function (x) { return { name: x.name, issuer: x.issuer || '', file: x.file || '', size: x.size || 0, date: x.date || '' }; }); if (p.photo && p.photo.length < 80000) o.photo = p.photo; return Object.keys(o).length ? { tp: o } : {}; },
+      read: function (c) { var p = jget('fit_tprofile')[c.te]; if (!p) return {}; var o = {}; ['name', 'specs', 'exp', 'qual', 'certs', 'gym', 'bio'].forEach(function (k) { if (p[k] !== undefined && p[k] !== '') o[k] = p[k]; }); if (Array.isArray(p.certItems)) o.certItems = p.certItems.map(function (x) { return { name: x.name, issuer: x.issuer || '', file: x.file || '', size: x.size || 0, date: x.date || '', path: x.path || '', mime: x.mime || '' }; }); if (p.photo && p.photo.length < 80000) o.photo = p.photo; return Object.keys(o).length ? { tp: o } : {}; },
       write: function (c, id, d, del) {
         if (del) return; var a = jget('fit_tprofile'); a[c.te] = Object.assign({}, a[c.te] || {}, d); jset('fit_tprofile', a);
         if (d.name) { var u = jget('fit_users'); if (u[c.te]) { u[c.te].name = d.name; jset('fit_users', u); } }
