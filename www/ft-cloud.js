@@ -136,19 +136,42 @@
   g('out').onclick = async function () { await signOutQuiet(); if (origOut) origOut.call(this); };
 
   // On start and every minute: a suspended or removed account is signed out; links are refreshed.
+  var booted = false;
+  function finishBoot() {
+    if (booted) return;
+    booted = true;
+    if (typeof window.FT_BOOT_DONE === 'function') window.FT_BOOT_DONE();
+  }
   async function forceOut(msg) { await signOutQuiet(); try { localStorage.removeItem('fit_session'); } catch (e) { } mode = 'login'; render(); setErr(msg); }
-  async function watch() {
-    var s = load('fit_session', null); if (!s) return;
-    if (!authGet()) return forceOut('Please log in again.');
+  async function watch(isBoot) {
+    var s = load('fit_session', null);
+    if (!s) {
+      if (isBoot) { render(); finishBoot(); }
+      return;
+    }
+    if (!authGet()) {
+      await forceOut('Please log in again.');
+      if (isBoot) finishBoot();
+      return;
+    }
     try {
       var r = await rpc('my_account_state');
-      if (r.status === 401 || r.status === 403) return forceOut('Please log in again.');
+      if (r.status === 401 || r.status === 403) { await forceOut('Please log in again.'); return; }
       if (!r.ok) return;                                    // offline / server hiccup: keep working
-      var why = blocked(first(r)); if (why && first(r)) return forceOut(why);
-      if (await syncLinks(s)) render();
+      var st = first(r), why = blocked(st);
+      if (why && st) { await forceOut(why); return; }
+      var roleChanged = false;
+      if (st && st.role && s.role !== st.role) {
+        s.role = st.role;
+        save('fit_session', s);
+        roleChanged = true;
+      }
+      var linksChanged = await syncLinks(s);
+      if (roleChanged || linksChanged) render();
       if (window.FT_SYNC) window.FT_SYNC.start();
     } catch (e) { }
+    finally { if (isBoot) finishBoot(); }
   }
-  watch(); setInterval(watch, 60000);
-  document.addEventListener('visibilitychange', function () { if (!document.hidden) watch(); });
+  watch(true); setInterval(function () { watch(false); }, 60000);
+  document.addEventListener('visibilitychange', function () { if (!document.hidden) watch(false); });
 })();

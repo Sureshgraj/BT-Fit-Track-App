@@ -642,11 +642,34 @@ body.tp{background:linear-gradient(180deg,#e9edff 0%,#f5f2ff 100%) fixed}
 .wmsub{display:flex;gap:6px;margin:0 0 12px;overflow-x:auto}.wmsub .tchip{flex:none;margin:0}
 .wsrem{border:1.5px solid #f59e0b;background:rgba(245,158,11,.12);border-radius:14px;padding:10px 12px;margin:0 0 12px;font-size:14px}
 </style>
+<style>
+#ft_boot{position:fixed;inset:0;z-index:99999;background:#07243d;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;transition:opacity .2s ease}
+#ft_boot.done{opacity:0;pointer-events:none}
+#ft_boot img{width:132px;height:132px;object-fit:contain;border-radius:26px}
+#ft_boot i{width:28px;height:28px;border:3px solid rgba(255,255,255,.22);border-top-color:#ff5722;border-radius:50%;animation:ftSpin .8s linear infinite}
+@keyframes ftSpin{to{transform:rotate(360deg)}}
+</style>
 </head>
 <body>
+<div id="ft_boot" aria-label="Loading BT Fit Track"><img src="app-icon.webp" alt="BT FitTrack"><i></i></div>
+<script>
+(function(){
+  var done = false, timer = 0;
+  window.FT_BOOT_DONE = function(){
+    if (done) return;
+    done = true;
+    clearTimeout(timer);
+    var el = document.getElementById('ft_boot');
+    if (!el) return;
+    el.classList.add('done');
+    setTimeout(function(){ if (el.parentNode) el.parentNode.removeChild(el); }, 220);
+  };
+  timer = setTimeout(function(){ window.FT_BOOT_DONE(); }, 2500);
+})();
+</script>
 <div class="wrap" id="appwrap">
 
-<section id="auth">
+<section id="auth" class="hidden">
   <div style="text-align:center;margin:4px 0 12px"><img src="app-icon.webp" alt="BT FitTrack" style="width:96px;height:96px;border-radius:20px;display:inline-block;object-fit:contain;box-shadow:0 6px 20px rgba(0,0,0,.22)"></div>
   <h1 id="authTitle">Create account</h1>
   <p class="sub">Track your fitness progress.</p>
@@ -9967,5 +9990,6 @@ function bulk(btn){
 <script src="ft-sync.js"></script>
 <script src="ft-trainer.js"></script>
 <script src="ft-community.js"></script>
+<script>if (!window.FT_CLOUD_ON && window.FT_BOOT_DONE) window.FT_BOOT_DONE();</script>
 </body>
 </html>
