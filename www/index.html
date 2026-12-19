@@ -4011,7 +4011,7 @@ var SEC = {
     { k: 'weight', l: 'Weight', u: 'kg', ty: 'number', min: 20, max: 400, step: .1 }, { k: 'bodyFat', l: 'Body fat', u: '%', ty: 'number', min: 2, max: 70, step: .1 },
     { k: 'muscle', l: 'Muscle mass', u: 'kg', ty: 'number', min: 5, max: 150, step: .1 }, { k: 'height', l: 'Height (for BMI)', u: 'cm', ty: 'number', min: 100, max: 250, step: .1 },
     { k: 'bmi', l: 'BMI', ty: 'calc' }],
-    ch: [['weight', 'Weight', 'kg'], ['bodyFat', 'Body fat', '%'], ['muscle', 'Muscle', 'kg'], ['bmi', 'BMI', '']] },
+    ch: [['weight', 'Weight', 'kg'], ['height', 'Height', 'cm'], ['bmi', 'BMI', ''], ['bodyFat', 'Body Fat %', '%'], ['lbm', 'Lean Body Mass', 'kg'], ['fm', 'Fat Mass', 'kg'], ['whr', 'Waist-to-Hip Ratio', ''], ['bmr', 'BMR', 'kcal/day'], ['tdee', 'TDEE', 'kcal/day']] },
   meas: { t: 'Body Measurements', i: '📏', daily: 1, f: [
     { k: 'chest', l: 'Chest', u: 'cm', ty: 'number', min: 20, max: 250, step: .1 }, { k: 'arms', l: 'Arms', u: 'cm', ty: 'number', min: 10, max: 100, step: .1 },
     { k: 'waist', l: 'Waist', u: 'cm', ty: 'number', min: 20, max: 250, step: .1 }, { k: 'hips', l: 'Hips', u: 'cm', ty: 'number', min: 20, max: 250, step: .1 },
@@ -4107,8 +4107,13 @@ function nativeItems(email){
     if (x.length) out.push({ sec: 'comp', id: 'n_comp_' + r.d + '_' + sig(r), d: r.d, data: data, x: x });
   });
   (load('fit_comp2', {})[email] || []).forEach(function(r){
-    var v = r.in || {}, q = r.res || {}, data = {};
-    if (nv(v.w)) data.weight = v.w; if (nv(v.h)) data.height = v.h; if (nv(q.bmi)) data.bmi = +(+q.bmi).toFixed(1); if (nv(q.bf)) data.bodyFat = +(+q.bf).toFixed(1);
+    var v = r.in || {}, q = r.res || {}, data = {}, whrVal = nv(q.whr) ? +(+q.whr).toFixed(2) : (v.waist && v.hip ? +(v.waist / v.hip).toFixed(2) : null);
+    if (nv(v.w)) data.weight = +v.w; if (nv(v.h)) data.height = +v.h; if (nv(q.bmi)) data.bmi = +(+q.bmi).toFixed(1); if (nv(q.bf)) data.bodyFat = +(+q.bf).toFixed(1);
+    if (nv(q.lbm)) data.lbm = +(+q.lbm).toFixed(1); if (nv(q.fm)) data.fm = +(+q.fm).toFixed(1); if (whrVal != null && isFinite(whrVal)) data.whr = whrVal;
+    if (nv(q.bmr)) data.bmr = Math.round(+q.bmr);
+    var lf0 = (load('fit_life', {})[email]) || {}, td0 = (load('fit_tdee', {})[email]) || {}, ML0 = [1.2, 1.375, 1.55, 1.725, 1.9];
+    var mult0 = (typeof lf0.act === 'number' && lf0.act >= 0 && lf0.act < 5) ? ML0[lf0.act] : (td0.mult > 0 ? td0.mult : null);
+    if (data.bmr && mult0) data.tdee = Math.round(data.bmr * mult0);
     var f1 = function(n, d){ return nv(n) && isFinite(+n) ? String(+(+n).toFixed(d == null ? 1 : d)) : ''; };
     var x = xs([['Weight', f1(v.w), 'kg'], ['Height', f1(v.h), 'cm'], ['Age', v.age, 'years'], ['Gender', v.gender], ['BMI', f1(q.bmi)], ['Body fat', f1(q.bf), '%'], ['Lean body mass', f1(q.lbm), 'kg'], ['Fat mass', f1(q.fm), 'kg'], ['Waist-to-hip ratio', nv(q.whr) ? f1(q.whr, 2) : (v.waist && v.hip ? f1(v.waist / v.hip, 2) : '')], ['BMR', f1(q.bmr, 0), 'kcal/day'], ['Waist', f1(v.waist), 'cm'], ['Neck', f1(v.neck), 'cm'], ['Hip', f1(v.hip), 'cm'], ['Proximal thigh', f1(v.thigh), 'cm'], ['Trainer', r.trainer], ['Note', r.note]]);
     if (x.length) out.push({ sec: 'comp', id: 'n_comp2_' + r.id, d: r.d, t: r.at || r.id, data: data, x: x });
@@ -4132,16 +4137,125 @@ function mirror(te, c, rec, live){
   nativeItems(c.email).forEach(function(it){
     var arr = rec[it.sec]; if (!arr) return;
     var ex = arr.filter(function(e){ return e.id === it.id; })[0], sj = JSON.stringify(it.x);
-    if (ex) { if (JSON.stringify(ex.x) !== sj) { ex.x = it.x; ex.data = it.data; ex.t = live ? now : ex.t; ex.rev = null; if (live) delete ex.approx; touched[it.sec] = 1; changed.push(it.sec); } return; }
+    if (ex) {
+      var dataCh = JSON.stringify(ex.data || {}) !== JSON.stringify(it.data || {});
+      var xCh = JSON.stringify(ex.x) !== sj;
+      if (xCh || dataCh) {
+        ex.x = it.x; ex.data = it.data;
+        if (xCh) { ex.t = live ? now : ex.t; if (live) { ex.rev = null; delete ex.approx; } }
+        touched[it.sec] = 1; changed.push(it.sec);
+      }
+      return;
+    }
     var d = it.d || today();
     arr.push({ id: it.id, t: it.t || (live ? now : (it.d ? Math.min(now, dts(it.d) + 12 * 36e5) : now)), d: d, by: 'client', data: it.data, x: it.x, rev: null, approx: live ? undefined : 1, src: 'app' });
     if (live) delete arr[arr.length - 1].approx;
     touched[it.sec] = 1; changed.push(it.sec);
   });
-  Object.keys(touched).forEach(function(k){ rec[k].sort(function(a, b){ return a.d < b.d ? -1 : a.d > b.d ? 1 : a.t - b.t; }); });
+  Object.keys(touched).forEach(function(k){ rec[k].sort(function(a, b){ var da = String(a.d || ''), db = String(b.d || ''); return da < db ? -1 : da > db ? 1 : (a.t || 0) - (b.t || 0); }); });
   return changed;
 }
 /* ---------- helpers ---------- */
+var CEXP = {};
+var COMP_FIELDS = [
+  ['weight', 'Weight', 'kg', 1],
+  ['height', 'Height', 'cm', 1],
+  ['bmi', 'BMI', '', 1],
+  ['bodyFat', 'Body Fat %', '%', 1],
+  ['lbm', 'Lean Body Mass', 'kg', 1],
+  ['fm', 'Fat Mass', 'kg', 1],
+  ['whr', 'Waist-to-Hip Ratio', '', 2],
+  ['bmr', 'BMR', 'kcal/day', 0],
+  ['tdee', 'TDEE', 'kcal/day', 0]
+];
+function compSort(list){
+  var byId = {};
+  (list || []).forEach(function(x){
+    if (!x) return;
+    var k = x.id != null ? String(x.id) : (String(x.d || '') + ':' + String(x.t || ''));
+    var prev = byId[k];
+    if (!prev || (!prev.rev && x.rev) || (!!prev.rev === !!x.rev && (x.t || 0) >= (prev.t || 0))) byId[k] = x;
+  });
+  return Object.keys(byId).map(function(k){ return byId[k]; }).sort(function(a, b){
+    var da = String(a.d || ''), db = String(b.d || '');
+    if (da !== db) return da < db ? -1 : 1;
+    var ta = a.t || 0, tb = b.t || 0;
+    if (ta !== tb) return ta - tb;
+    return String(a.id || '') < String(b.id || '') ? -1 : 1;
+  });
+}
+function compFromX(xl, labelRe){
+  if (!Array.isArray(xl)) return null;
+  for (var i = 0; i < xl.length; i++) {
+    if (xl[i] && labelRe.test(String(xl[i].l || ''))) {
+      var n = parseFloat(String(xl[i].v || '').replace(/,/g, ''));
+      if (isFinite(n)) return n;
+    }
+  }
+  return null;
+}
+function compVals(item, email){
+  var d = (item && item.data) || {}, xl = (item && item.x) || [];
+  var num = function(v){ var n = parseFloat(v); return isFinite(n) ? n : null; };
+  var o = {
+    weight: num(d.weight) != null ? num(d.weight) : compFromX(xl, /^weight$/i),
+    height: num(d.height) != null ? num(d.height) : compFromX(xl, /^height/i),
+    bmi: num(d.bmi) != null ? num(d.bmi) : compFromX(xl, /^bmi$/i),
+    bodyFat: num(d.bodyFat) != null ? num(d.bodyFat) : compFromX(xl, /^body\s*fat/i),
+    lbm: num(d.lbm) != null ? num(d.lbm) : compFromX(xl, /^lean\s*body\s*mass$/i),
+    fm: num(d.fm) != null ? num(d.fm) : compFromX(xl, /^fat\s*mass$/i),
+    whr: num(d.whr) != null ? num(d.whr) : compFromX(xl, /^waist[- ]to[- ]hip/i),
+    bmr: num(d.bmr) != null ? num(d.bmr) : compFromX(xl, /^bmr$/i),
+    tdee: num(d.tdee) != null ? num(d.tdee) : compFromX(xl, /^tdee$/i)
+  };
+  if (o.bmi == null && o.weight > 0 && o.height > 0) o.bmi = +(o.weight / Math.pow(o.height / 100, 2)).toFixed(1);
+  if (o.tdee == null && o.bmr > 0 && email) {
+    var lf = (load('fit_life', {})[email]) || {}, td = (load('fit_tdee', {})[email]) || {}, ML = [1.2, 1.375, 1.55, 1.725, 1.9];
+    var mult = (typeof lf.act === 'number' && lf.act >= 0 && lf.act < 5) ? ML[lf.act] : (td.mult > 0 ? td.mult : null);
+    if (mult) o.tdee = Math.round(o.bmr * mult);
+  }
+  return o;
+}
+function compFmt(val, unit, dec){
+  if (val == null || !isFinite(val)) return '–';
+  var s = dec === 0 ? String(Math.round(val)) : String(+(+val).toFixed(dec));
+  return s + (unit ? ' ' + unit : '');
+}
+function compLatestH(item, email){
+  var o = compVals(item, email);
+  return COMP_FIELDS.map(function(f){
+    return '<div style="display:flex;justify-content:space-between;gap:14px;padding:8px 0;border-bottom:1px solid var(--line)"><span style="color:var(--muted)">' + esc(f[1]) + '</span><b style="text-align:right;font-weight:600">' + esc(compFmt(o[f[0]], f[2], f[3])) + '</b></div>';
+  }).join('');
+}
+function revBadge(x){
+  if (x.by !== 'client') return '<span class="ttag">By trainer</span>';
+  return x.rev
+    ? '<span class="ttag" style="background:rgba(16,185,129,.16);color:#10b981;font-weight:700">✓ Reviewed</span>'
+    : '<span class="ttag" style="background:rgba(245,158,11,.18);color:#d97706;font-weight:700">Pending Review</span>';
+}
+function revBtnH(id, full){
+  return '<button type="button" class="tbtn" data-k="rv:' + esc(id) + '" style="margin-top:10px;background:#dc2626;color:#fff;box-shadow:none' + (full ? '' : ';padding:10px') + '">Review</button>';
+}
+function lineChartFmt(pts, unit, label, dec){
+  if (!pts.length) return '<div class="tempty">No ' + esc(label) + ' entries yet.</div>';
+  var x0 = 42, x1 = 290, top = 26, bot = 112, vs = pts.map(function(p){ return p.v; }), mn = Math.min.apply(0, vs), mx = Math.max.apply(0, vs);
+  if (mn === mx) { var d0 = dec === 2 ? 0.05 : dec === 0 ? 50 : 1; mn -= d0; mx += d0; } var pad = (mx - mn) * .2; mn -= pad; mx += pad;
+  var n = pts.length;
+  var X = function(i){ return n === 1 ? (x0 + x1) / 2 : x0 + (x1 - x0) * i / (n - 1); };
+  var Y = function(v){ return bot - (v - mn) / (mx - mn) * (bot - top); };
+  var fmtY = function(v){ return dec === 2 ? v.toFixed(2) : dec === 0 || Math.abs(v) >= 100 ? String(Math.round(v)) : v.toFixed(1); };
+  var grid = [0, 1, 2, 3].map(function(i){ var v = mn + (mx - mn) * i / 3, y = Y(v); return '<line x1="38" x2="296" y1="' + y.toFixed(1) + '" y2="' + y.toFixed(1) + '" stroke="var(--line)"/><text x="34" y="' + (y + 3).toFixed(1) + '" text-anchor="end" font-size="9" fill="var(--muted)">' + fmtY(v) + '</text>'; }).join('');
+  var P = pts.map(function(p, i){ return [X(i), Y(p.v)]; }), last = pts[n - 1];
+  var line = n > 1 ? '<path d="' + smooth(P) + ' L' + P[n - 1][0].toFixed(1) + ',' + bot + ' L' + P[0][0].toFixed(1) + ',' + bot + ' Z" fill="var(--tacc)" opacity=".1"/><path d="' + smooth(P) + '" fill="none" stroke="var(--tacc)" stroke-width="2.5" stroke-linecap="round"/>' : '';
+  var dots = P.map(function(q, i){ return (n <= 16 || i === n - 1) ? '<circle cx="' + q[0].toFixed(1) + '" cy="' + q[1].toFixed(1) + '" r="' + (i === n - 1 ? 5 : 3.2) + '" fill="#fff" stroke="var(--tacc)" stroke-width="2.4"/>' : ''; }).join('');
+  var bt = fmtY(last.v) + (unit ? ' ' + unit : ''), bw = Math.max(56, bt.length * 6.5 + 14), bx = Math.max(x0 + bw / 2 - 4, Math.min(P[n - 1][0], 304 - bw / 2));
+  var xlabs = '<text x="' + X(0).toFixed(1) + '" y="130" text-anchor="' + (n === 1 ? 'middle' : 'start') + '" font-size="8.5" fill="var(--muted)">' + fdate(pts[0].d) + '</text>';
+  if (n > 2) xlabs += '<text x="' + X(Math.floor((n - 1) / 2)).toFixed(1) + '" y="130" text-anchor="middle" font-size="8.5" fill="var(--muted)">' + fdate(pts[Math.floor((n - 1) / 2)].d) + '</text>';
+  if (n > 1) xlabs += '<text x="' + X(n - 1).toFixed(1) + '" y="130" text-anchor="end" font-size="8.5" fill="var(--muted)">' + fdate(last.d) + '</text>';
+  return '<svg viewBox="0 0 310 136" width="100%" role="img" aria-label="' + esc(label) + ' chart, latest ' + esc(bt) + '">' + grid + line + dots +
+    '<rect x="' + (bx - bw / 2).toFixed(1) + '" y="' + (P[n - 1][1] - 27).toFixed(1) + '" width="' + bw.toFixed(1) + '" height="18" rx="9" fill="var(--tacc)"/><text x="' + bx.toFixed(1) + '" y="' + (P[n - 1][1] - 14.5).toFixed(1) + '" text-anchor="middle" font-size="10" font-weight="700" fill="#fff">' + esc(bt) + '</text>' +
+    xlabs + '</svg>';
+}
 function latest(list){ return list.length ? list[list.length - 1] : null; }
 function latestVal(rec, sec, k){ for (var i = rec[sec].length - 1; i >= 0; i--) { var v = rec[sec][i].data[k]; if (v !== undefined && v !== '') return v; } return null; }
 function pick(rec, pairs){
@@ -4260,8 +4374,28 @@ function prefill(ctx, c, rec, sec){
   var l = latest(rec[sec]); if (l) { for (var k2 in l.data) base[k2] = l.data[k2]; }
   return base;
 }
-function histH(ctx, sec, rec){
-  var S = SEC[sec], l = rec[sec].slice().reverse().slice(0, 40);
+function histH(ctx, sec, rec, cEmail){
+  var S = SEC[sec];
+  if (ctx.role === 'trainer' && sec === 'comp') {
+    var cl = compSort(rec[sec]).reverse().slice(0, 60);
+    if (!cl.length) return '<div class="tempty">No records yet.</div>';
+    return cl.map(function(x){
+      var open = !!CEXP[x.id];
+      var head = '<button type="button" data-k="cexp:' + esc(x.id) + '" aria-expanded="' + open + '" style="display:flex;justify-content:space-between;align-items:center;gap:10px;width:100%;margin:0;padding:12px 0;background:none;border:0;color:var(--text);font-weight:600;font-size:15px;box-shadow:none;text-align:left"><span>' + (open ? '▾ ' : '▸ ') + fdate(x.d) + '</span>' + revBadge(x) + '</button>';
+      var body = '';
+      if (open) {
+        var act = x.by === 'client' && !x.rev
+          ? '<input id="rv_' + esc(x.id) + '" placeholder="Remark for client (optional)" maxlength="200" style="margin-top:10px">' + revBtnH(x.id, false)
+          : (x.rev && x.rev.note ? '<div class="tnote" style="margin-top:8px">💬 ' + esc(x.rev.note) + '</div>' : '');
+        body = '<div style="padding:0 0 12px"><div style="color:var(--muted);font-size:12px;margin-bottom:6px">Submitted ' + stamp(x) + ' · ' + (x.by === 'client' ? 'by client' : 'by trainer') + '</div>' +
+          detailH(S, x.data, x.x) +
+          '<div style="margin-top:8px;display:flex;align-items:center;gap:8px"><span style="color:var(--muted);font-size:13px">Status:</span>' + revBadge(x) + (x.rev && x.rev.t ? '<span style="color:var(--muted);font-size:12px">' + fdt(x.rev.t) + '</span>' : '') + '</div>' +
+          act + '</div>';
+      }
+      return '<div style="border-bottom:1px solid var(--line)">' + head + body + '</div>';
+    }).join('');
+  }
+  var l = rec[sec].slice().reverse().slice(0, 40);
   if (!l.length) return '<div class="tempty">No records yet.</div>';
   return l.map(function(x){
     var tag = x.by === 'client' ? (x.rev ? '<span class="ttag ok">Reviewed ✓</span>' : '<span class="ttag warn">Pending review</span>') : '<span class="ttag">By trainer</span>';
@@ -4276,6 +4410,28 @@ function secH(ctx, cid, sec){
   var c = clientOf(ctx, cid), rec = getRec(ctx, cid); if (!c || !rec) return '<div class="tcard tempty">Client not found.</div>';
   var S = SEC[sec], h = backBtn(ctx, c) + '<h3 style="font-size:22px;margin:0 0 12px">' + S.i + ' ' + esc(S.t) + '</h3>';
   rec.reqs.filter(function(r){ return r.status === 'open' && r.sec === sec; }).forEach(function(r){ h += '<div class="tbanner">📨 Your trainer asked you to update this' + (r.note ? ': “' + esc(r.note) + '”' : '.') + '</div>'; });
+  if (ctx.role === 'trainer' && sec === 'comp') {
+    var compList = compSort(rec.comp), ltC = compList.length ? compList[compList.length - 1] : null;
+    var revBlock = '';
+    if (ltC) {
+      revBlock = ltC.by === 'client'
+        ? (ltC.rev
+            ? '<div style="margin-top:12px;text-align:center;padding:11px;border-radius:14px;background:rgba(16,185,129,.16);color:#10b981;font-weight:700;font-size:15px">✓ Reviewed</div>'
+            : revBtnH(ltC.id, true))
+        : '';
+    }
+    var msgAll = MSG; MSG = null;
+    var msgForReq = msgAll && /request/i.test(msgAll.t);
+    var msgHtml = function(m){ return '<div class="tmsg" role="alert" ' + (m && !m.bad ? 'style="color:var(--good)"' : '') + '>' + (m ? esc(m.t) : '') + '</div>'; };
+    h += '<div class="tcard"><h3 style="margin:0 0 2px">Latest Submission</h3>' + (ltC ? '<div style="color:var(--muted);font-size:13px;margin-bottom:6px">Date: ' + fdate(ltC.d) + ' · ' + stamp(ltC) + ' · ' + (ltC.by === 'client' ? 'by client' : 'by trainer') + '</div>' + compLatestH(ltC, c.email) + revBlock + msgHtml(msgForReq ? null : msgAll) : '<div class="tempty">No data submitted yet.</div>') + '</div>';
+    var tmC = stOf(ctx).tm, keyC = tmC.comp || COMP_FIELDS[0][0], curC = COMP_FIELDS.filter(function(x){ return x[0] === keyC; })[0] || COMP_FIELDS[0];
+    var ptsC = []; compList.forEach(function(r){ var v = compVals(r, c.email)[curC[0]]; if (typeof v === 'number' && isFinite(v)) ptsC.push({ d: r.d, v: v }); });
+    h += '<div class="tcard"><h3 style="margin:0 0 8px">Progress Chart</h3><div style="margin-bottom:8px">' + COMP_FIELDS.map(function(x){ return '<button type="button" class="tchip' + (x[0] === curC[0] ? ' on' : '') + '" data-k="m:' + x[0] + '" style="margin-bottom:6px">' + esc(x[1]) + '</button>'; }).join('') + '</div>' + lineChartFmt(ptsC, curC[2], curC[1], curC[3]) + '</div>';
+    var openReq = rec.reqs.filter(function(r){ return r.status === 'open' && r.sec === 'comp'; })[0];
+    h += '<div class="tcard"><h3 style="margin:0 0 4px">Ask Client to Update Again</h3><div style="color:var(--muted);font-size:13px">Send an update request to ' + esc(c.name) + '.' + (openReq ? ' <b style="color:#d97706">(Request pending)</b>' : '') + '</div><label for="rq_n">Note (optional)</label><input id="rq_n" maxlength="150" placeholder="e.g. Please add today’s body composition">' + msgHtml(msgForReq ? msgAll : null) + '<button type="button" class="tbtn" data-k="req-one">Ask Client to Update Again</button></div>';
+    h += '<div class="tcard"><h3 style="margin:0 0 4px">Historical Records</h3>' + histH(ctx, sec, rec, c.email) + '</div>';
+    return h;
+  }
   if (can(ctx, sec)) {
     var v = prefill(ctx, c, rec, sec);
     h += '<div class="tcard"><h3 style="margin:0 0 4px">' + (S.daily ? 'Add / update entry' : 'Update details') + '</h3>' + (S.daily ? '<label for="f__d">Date</label><input id="f__d" type="date" max="' + today() + '" value="' + today() + '">' : '') + S.f.map(function(f){ return fieldH(f, v[f.k], S); }).join('') + msgH() +
@@ -4446,11 +4602,17 @@ function handle(e){
   }
   if (!c || !rec) return;
   if (k === 'm') { stOf(ctx).tm[sec] = v; redraw(ctx); return; }
+  if (k === 'cexp') { CEXP[v] = !CEXP[v]; redraw(ctx); return; }
   if (k === 'save') { save_(ctx, cid, sec); redraw(ctx); return; }
   if (k === 'rv') {
     if (!can(ctx, 'review')) return;
-    var it = null, sk = null; REVSECS.forEach(function(s2){ rec[s2].forEach(function(x){ if (x.id === v) { it = x; sk = s2; } }); }); if (!it) return;
+    var it = null, sk = null;
+    if (sec && rec[sec]) rec[sec].forEach(function(x){ if (!it && x.id === v) { it = x; sk = sec; } });
+    if (!it) REVSECS.forEach(function(s2){ rec[s2].forEach(function(x){ if (!it && x.id === v) { it = x; sk = s2; } }); });
+    if (!it) return;
+    if (it.rev) { say('Already reviewed.', 0); redraw(ctx); return; }
     var note = el('rv_' + v) ? el('rv_' + v).value.trim() : ''; it.rev = { t: Date.now(), note: note }; putRec(ctx, cid, rec);
+    if (window.FT_SYNC && window.FT_SYNC.now) window.FT_SYNC.now();
     notify(c.email, 'Your trainer reviewed your ' + SEC[sk].t + (note ? ': ' + note : ''), { sec: sk }); say('Marked as reviewed ✓'); redraw(ctx); return;
   }
   if (k === 'del') {
@@ -4466,6 +4628,7 @@ function handle(e){
     if (!can(ctx, 'reqs')) return; var rs = k === 'req-one' ? sec : el('rq_s').value; if (!SEC[rs] || REVSECS.indexOf(rs) < 0) return;
     if (rec.reqs.some(function(r){ return r.status === 'open' && r.sec === rs; })) { say('A request for ' + SEC[rs].t + ' is already waiting for the client.', 1); redraw(ctx); return; }
     var rn = el('rq_n').value.trim(); rec.reqs.push({ id: uid(), t: Date.now(), sec: rs, note: rn, status: 'open' }); putRec(ctx, cid, rec);
+    if (window.FT_SYNC && window.FT_SYNC.now) window.FT_SYNC.now();
     notify(c.email, 'Your trainer asked you to update: ' + SEC[rs].t, { sec: rs }); say('Request sent ✓'); redraw(ctx); return;
   }
   if (k === 'req-del') { if (!can(ctx, 'reqs')) return; rec.reqs = rec.reqs.filter(function(r){ return r.id !== v; }); putRec(ctx, cid, rec); redraw(ctx); return; }

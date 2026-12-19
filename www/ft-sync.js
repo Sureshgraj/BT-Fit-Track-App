@@ -105,7 +105,7 @@
       write: function (c, id, d, del) {
         var a = jget('fit_tprog'), cid = c.cid(); a[c.te] = a[c.te] || {}; var r = a[c.te][cid] = a[c.te][cid] || {}, s = id.slice(0, id.indexOf(':')), iid = id.slice(id.indexOf(':') + 1);
         r[s] = Array.isArray(r[s]) ? r[s] : []; var i = r[s].findIndex(function (x) { return idOf(x) === iid; });
-        if (del) { if (i >= 0) r[s].splice(i, 1); } else { var n = strip(d, ['_s']); if (i >= 0) r[s][i] = n; else { r[s].push(n); r[s].sort(function (x, y) { return (x.t || 0) - (y.t || 0); }); } }
+        if (del) { if (i >= 0) r[s].splice(i, 1); } else { var n = strip(d, ['_s']); if (i >= 0) r[s][i] = n; else r[s].push(n); r[s].sort(function (x, y) { var dx = String(x.d || ''), dy = String(y.d || ''); return dx < dy ? -1 : dx > dy ? 1 : (x.t || 0) - (y.t || 0); }); }
         jset('fit_tprog', a);
       }
     }
