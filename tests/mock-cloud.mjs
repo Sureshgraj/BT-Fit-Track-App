@@ -115,7 +115,7 @@ export function mockCloud(port, { confirm = false } = {}) {
       if (p === '/rest/v1/shared_items') {
         const live = (c, t) => { const l = links.find(x => x.client === c && x.trainer === t && !x.ended), tp = trainers.get(t); return !!l && profiles.get(c)?.account_status === 'active' && profiles.get(t)?.account_status === 'active' && tp?.status === 'verified' && tp.is_active; };
         const mineRow = (r) => (r.client_id === me.id || r.trainer_id === me.id) && live(r.client_id, r.trainer_id);
-        const TO = ['plan', 'assign', 'goals', 'remind', 'clientrec', 'tprofile', 'wsch', 'ds', 'dsset', 'wimg'], KINDS = ['plan', 'assign', 'goals', 'remind', 'session', 'clientrec', 'comp', 'wlog', 'wprog', 'wchk', 'prog', 'tprofile', 'wsch', 'ds', 'dslog', 'dsset', 'wimg'];
+        const TO = ['plan', 'assign', 'goals', 'remind', 'clientrec', 'tprofile', 'wsch', 'ds', 'dsset', 'wimg'], CO = ['cavatar'], KINDS = ['plan', 'assign', 'goals', 'remind', 'session', 'clientrec', 'comp', 'wlog', 'wprog', 'wchk', 'prog', 'tprofile', 'wsch', 'ds', 'dslog', 'dsset', 'wimg', 'cavatar'];
         if (req.method === 'GET') {
           let rows = [...items.values()].filter(mineRow); const q = url.searchParams;
           if (q.get('updated_at')) rows = rows.filter(r => r.updated_at >= q.get('updated_at').replace('gte.', ''));
@@ -127,7 +127,7 @@ export function mockCloud(port, { confirm = false } = {}) {
         if (req.method === 'POST') {
           const rows = Array.isArray(body) ? body : [body];
           for (const r of rows) {   // all-or-nothing, like one SQL statement
-            if (!KINDS.includes(r.kind) || JSON.stringify(r.data || {}).length > 262144 || !mineRow(r) || (TO.includes(r.kind) && r.trainer_id !== me.id)) return send(res, 403, { code: '42501' });
+            if (!KINDS.includes(r.kind) || JSON.stringify(r.data || {}).length > 262144 || !mineRow(r) || (TO.includes(r.kind) && r.trainer_id !== me.id) || (CO.includes(r.kind) && r.client_id !== me.id)) return send(res, 403, { code: '42501' });
           }
           for (const r of rows) { const k = [r.client_id, r.trainer_id, r.kind, r.item_id].join('|'); items.set(k, { client_id: r.client_id, trainer_id: r.trainer_id, kind: r.kind, item_id: r.item_id, data: r.data ?? {}, deleted: !!r.deleted, updated_at: stamp(), updated_by: me.id }); stats.writes++; }
           return send(res, 201);

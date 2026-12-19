@@ -7,8 +7,9 @@
   if (!window.FT_CLOUD_ON || !window.FT_CLOUD_API) return;
   var API = window.FT_CLOUD_API, lc = API.lc;
   var TRAINER_ONLY = { plan: 1, assign: 1, goals: 1, remind: 1, clientrec: 1, tprofile: 1, wsch: 1, ds: 1, dsset: 1, wimg: 1 };
-  var ORDER = ['clientrec', 'tprofile', 'dsset', 'wsch', 'ds', 'wimg', 'dslog', 'plan', 'assign', 'goals', 'remind', 'session', 'comp', 'wlog', 'wprog', 'wchk', 'prog'];
-  var TRACKED = {}; ['fit_tclients', 'fit_wplans', 'fit_wassign', 'fit_wgoals', 'fit_treminders', 'fit_tsessions', 'fit_wacomp', 'fit_wlog', 'fit_wprog', 'fit_wprog_t', 'fit_wchk', 'fit_tprog', 'fit_tprofile', 'fit_wsch', 'fit_ds', 'fit_dslog', 'fit_dsset', 'fit_wimg'].forEach(function (k) { TRACKED[k] = 1; });
+  var CLIENT_ONLY = { cavatar: 1 };
+  var ORDER = ['clientrec', 'tprofile', 'cavatar', 'dsset', 'wsch', 'ds', 'wimg', 'dslog', 'plan', 'assign', 'goals', 'remind', 'session', 'comp', 'wlog', 'wprog', 'wchk', 'prog'];
+  var TRACKED = {}; ['fit_tclients', 'fit_wplans', 'fit_wassign', 'fit_wgoals', 'fit_treminders', 'fit_tsessions', 'fit_wacomp', 'fit_wlog', 'fit_wprog', 'fit_wprog_t', 'fit_wchk', 'fit_tprog', 'fit_tprofile', 'fit_avatar', 'fit_wsch', 'fit_ds', 'fit_dslog', 'fit_dsset', 'fit_wimg'].forEach(function (k) { TRACKED[k] = 1; });
   var MAXITEM = 200000, applying = false, running = false, again = false, timer = null, poll = null, wantRender = false, info = { last: null, error: null, skipped: 0, applied: 0, pushed: 0 };
 
   // ---------- small helpers ----------
@@ -53,6 +54,10 @@
         if (del) return; var a = jget('fit_tprofile'); a[c.te] = Object.assign({}, a[c.te] || {}, d); jset('fit_tprofile', a);
         if (d.name) { var u = jget('fit_users'); if (u[c.te]) { u[c.te].name = d.name; jset('fit_users', u); } }
       }
+    },
+    cavatar: {  // client's profile picture (client -> trainer, compressed JPEG data URL)
+      read: function (c) { var all = jget('fit_avatar'), p = all[c.cEmail]; if (!p) Object.keys(all).some(function (k) { if (lc(k) === c.cEmail) { p = all[k]; return true; } return false; }); return typeof p === 'string' && /^data:image\//.test(p) ? { av: { img: p } } : {}; },
+      write: function (c, id, d, del) { var a = jget('fit_avatar'); if (del) { delete a[c.cEmail]; } else if (d && d.img) { a[c.cEmail] = d.img; } jset('fit_avatar', a); }
     },
     dsset: {  // trainer's Daily Workout display/feature settings
       read: function (c) { var p = jget('fit_dsset')[c.te]; return p && Object.keys(p).length ? { s: p } : {}; },
@@ -152,7 +157,7 @@
         var ctx = { te: p.te, cEmail: p.cEmail, cid: function () { var r = arrGet('fit_tclients', p.te).filter(function (x) { return lc(x.email) === p.cEmail; })[0]; return r ? r.id : null; } };
         var out = [];
         for (var ki = 0; ki < ORDER.length; ki++) {
-          var kn = ORDER[ki], K = KINDS[kn], can = role === 'trainer' || !TRAINER_ONLY[kn], S = ps[kn] = ps[kn] || {};
+          var kn = ORDER[ki], K = KINDS[kn], can = (role === 'trainer' && !CLIENT_ONLY[kn]) || (role === 'client' && !TRAINER_ONLY[kn]), S = ps[kn] = ps[kn] || {};
           if (!ctx.cid() && kn !== 'clientrec') continue;
           var L = K.read(ctx);
           mine.filter(function (r) { return r.kind === kn; }).forEach(function (r) {   // 1. changes made on the other phone

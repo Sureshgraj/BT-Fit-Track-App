@@ -3145,7 +3145,7 @@ function av(name, sz){
   return '<span class="tav" style="width:' + sz + 'px;height:' + sz + 'px;font-size:' + Math.round(sz * .38) + 'px;background:hsl(' + h + ',55%,42%)">' + esc(ini) + '</span>';
 }
 function cav(c, sz){
-  var p = c && c.email ? load('fit_avatar', {})[c.email] : '', base = av(c && c.name ? c.name : '?', sz);
+  var all = load('fit_avatar', {}), p = c && c.email ? (all[c.email] || all[String(c.email).trim().toLowerCase()]) : '', base = av(c && c.name ? c.name : '?', sz);
   if (typeof p !== 'string' || !/^(data:image\/|https?:|blob:)/.test(p)) return base;
   return base.replace('style="', 'style="position:relative;overflow:hidden;').replace(/<\/span>$/, '<img src="' + esc(p) + '" alt="" onerror="this.remove()" style="position:absolute;left:0;top:0;width:100%;height:100%;object-fit:cover;border-radius:50%;display:block"></span>');
 }
