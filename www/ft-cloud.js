@@ -248,6 +248,73 @@
     } catch (e) { return false; }
   }
 
+  // Saved Workout Library (Phase 18): trainer-only reusable templates separate from assigned client workouts.
+  var SW_KEY = 'fit_saved_wo';
+  async function pullSavedWorkouts() {
+    var a = authGet(); if (!a || !a.uid) return { ok: false, json: [] };
+    return call('/rest/v1/saved_workouts?select=id,kind,title,muscles,notes,payload,fingerprint,deleted,created_at,updated_at&trainer_id=eq.' + a.uid + '&order=updated_at.desc&limit=500');
+  }
+  async function upsertSavedWorkout(tpl) {
+    var a = authGet(); if (!a || !a.uid || !tpl || !tpl.id) return { ok: false };
+    var payload = tpl.kind === 'weekly'
+      ? { days: tpl.days || [], dl: tpl.dl || [], durDays: tpl.durDays || 28 }
+      : { items: tpl.items || [] };
+    var body = {
+      id: String(tpl.id),
+      trainer_id: a.uid,
+      kind: tpl.kind === 'weekly' ? 'weekly' : 'workout',
+      title: String(tpl.title || '').slice(0, 120),
+      muscles: Array.isArray(tpl.muscles) ? tpl.muscles : [],
+      notes: String(tpl.notes || '').slice(0, 2000),
+      payload: payload,
+      fingerprint: String(tpl.fp || '').slice(0, 128),
+      deleted: !!tpl.deleted
+    };
+    return call('/rest/v1/saved_workouts?on_conflict=id', 'POST', body, { Prefer: 'resolution=merge-duplicates,return=minimal' });
+  }
+  async function deleteSavedWorkout(id) {
+    var a = authGet(); if (!a || !a.uid || !id) return { ok: false };
+    return call('/rest/v1/saved_workouts?id=eq.' + encodeURIComponent(id) + '&trainer_id=eq.' + a.uid, 'PATCH', { deleted: true }, { Prefer: 'return=minimal' });
+  }
+  async function syncSavedWorkouts(s) {
+    if (!s || s.role !== 'trainer' || !s.email) return false;
+    try {
+      var r = await pullSavedWorkouts();
+      if (!r.ok || !Array.isArray(r.json)) return false;
+      var em = lc(s.email), all = load(SW_KEY, {}), local = Array.isArray(all[em]) ? all[em].slice() : [];
+      var byId = {}, ch = false;
+      local.forEach(function (t) { if (t && t.id) byId[t.id] = t; });
+      r.json.forEach(function (row) {
+        if (!row || !row.id) return;
+        var rt = row.updated_at ? Date.parse(row.updated_at) : 0;
+        var ex = byId[row.id];
+        if (row.deleted) {
+          if (ex && (rt >= (ex.updated || 0))) { delete byId[row.id]; ch = true; }
+          return;
+        }
+        var pl = row.payload || {};
+        var norm = {
+          id: row.id,
+          kind: row.kind === 'weekly' ? 'weekly' : 'workout',
+          title: row.title || 'Workout',
+          muscles: Array.isArray(row.muscles) ? row.muscles : [],
+          notes: row.notes || '',
+          fp: row.fingerprint || '',
+          created: row.created_at ? (Date.parse(row.created_at) || Date.now()) : Date.now(),
+          updated: rt || Date.now()
+        };
+        if (norm.kind === 'weekly') { norm.days = Array.isArray(pl.days) ? pl.days : [[], [], [], [], [], [], []]; norm.dl = Array.isArray(pl.dl) ? pl.dl : ['', '', '', '', '', '', '']; norm.durDays = pl.durDays || 28; }
+        else { norm.items = Array.isArray(pl.items) ? pl.items : []; }
+        if (!ex || rt > (ex.updated || 0)) { byId[row.id] = norm; ch = true; }
+      });
+      if (ch) {
+        all[em] = Object.keys(byId).map(function (k) { return byId[k]; }).sort(function (a, b) { return (b.updated || 0) - (a.updated || 0); });
+        save(SW_KEY, all);
+      }
+      return ch;
+    } catch (e) { return false; }
+  }
+
   window.FT_CLOUD_API = {
     call: call, rpc: rpc, authGet: authGet, lc: lc, first: first, URL: URLX, KEY: KEY, token: token,
     searchClients: searchClients,
@@ -261,10 +328,15 @@
     listMyNotifications: listMyNotifications,
     markNotificationsStatus: markNotificationsStatus,
     markAllNotificationsRead: markAllNotificationsRead,
-    hydrateNotifications: hydrateNotifications
+    hydrateNotifications: hydrateNotifications,
+    pullSavedWorkouts: pullSavedWorkouts,
+    upsertSavedWorkout: upsertSavedWorkout,
+    deleteSavedWorkout: deleteSavedWorkout,
+    syncSavedWorkouts: syncSavedWorkouts
   };
   window.FT_CONN = window.FT_CLOUD_API;
   window.FT_NOTIF_CLOUD = window.FT_CLOUD_API;
+  window.FT_WLIB = window.FT_CLOUD_API;
   var busy = false;
   async function go() {
     if (busy) return; busy = true; var btn = g('go'); btn.disabled = true;
@@ -299,6 +371,7 @@
       localSession(email, nm, st.role);
       await syncLinks({ email: email, name: nm, role: st.role });
       await hydrateNotifications({ email: email, name: nm, role: st.role });
+      if (st.role === 'trainer') await syncSavedWorkouts({ email: email, name: nm, role: st.role });
       window.FT_NF_HYDRATED = true;
       if (window.FT_SYNC) window.FT_SYNC.start();
       if (window.tNfPoll) try { window.tNfPoll(); } catch (e) {}
@@ -350,9 +423,10 @@
       }
       var linksChanged = await syncLinks(s);
       var nfChanged = await hydrateNotifications(s);
+      var swChanged = s.role === 'trainer' ? await syncSavedWorkouts(s) : false;
       window.FT_NF_HYDRATED = true;
       if ((linksChanged || nfChanged) && window.tNfPoll) try { window.tNfPoll(); } catch (e) {}
-      if (roleChanged || linksChanged) render();
+      if (roleChanged || linksChanged || swChanged) render();
       if (window.FT_SYNC) window.FT_SYNC.start();
     } catch (e) { }
     finally {

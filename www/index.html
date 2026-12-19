@@ -7471,7 +7471,125 @@ function uid(p){ return (p || 'a') + Date.now().toString(36) + Math.random().toS
 function sess(){ return load('fit_session', null); }
 function tr(){ var u = sess(); return u && u.role === 'trainer' ? u : null; }
 function clientsOf(te){ return load('fit_tclients', {})[te] || []; }
+function liveClientsOf(te){ return clientsOf(te).filter(function(c){ return !c.disconnected; }); }
 function cname(te, cid){ var c = clientsOf(te).filter(function(x){ return x.id === cid; })[0]; return c ? c.name : 'Removed client'; }
+/* ---------- reusable Saved Workout Library (separate from client assignments) ---------- */
+var SW_KEY = 'fit_saved_wo';
+var SW_DAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+function swAll(te){ var a = load(SW_KEY, {}); return Array.isArray(a[te]) ? a[te] : []; }
+function swSet(te, l){ var a = load(SW_KEY, {}); a[te] = l; save(SW_KEY, a); }
+function swHash(s){
+  var h = 0x811c9dc5; s = String(s || '');
+  for (var i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 0x01000193) >>> 0; }
+  return 'fp_' + h.toString(36) + '_' + s.length;
+}
+function swNormEx(it){
+  return [
+    String(it && it.name || '').trim().toLowerCase(),
+    String(it && it.sets || ''),
+    String(it && it.mode || ''),
+    String(it && it.val || ''),
+    String(it && it.reps || ''),
+    String(it && it.secs || ''),
+    String(it && it.mins || ''),
+    String(it && it.wt || ''),
+    String(it && it.rest || ''),
+    String(it && it.ru || 'sec'),
+    String(it && it.notes || '').trim().toLowerCase(),
+    String(it && it.instr || '').trim().toLowerCase()
+  ].join('~');
+}
+function swFingerprint(tpl){
+  var body = tpl.kind === 'weekly'
+    ? (tpl.days || []).map(function(day, i){ return i + ':' + (day || []).map(swNormEx).join('|'); }).join(';')
+    : (tpl.items || []).map(swNormEx).join('|');
+  return swHash([tpl.kind || 'workout', String(tpl.title || '').trim().toLowerCase(), body].join('#'));
+}
+function swCloud(){ return (window.FT_CLOUD_ON && window.FT_WLIB) ? window.FT_WLIB : null; }
+function swSave(te, raw, editId){
+  var tpl = cp(raw);
+  tpl.kind = tpl.kind === 'weekly' ? 'weekly' : 'workout';
+  tpl.title = String(tpl.title || '').trim();
+  if (!tpl.title) return { err: 'Enter a workout name before saving.' };
+  tpl.muscles = Array.isArray(tpl.muscles) ? tpl.muscles.slice() : [];
+  tpl.notes = String(tpl.notes || '').trim();
+  if (tpl.kind === 'weekly') {
+    tpl.days = (tpl.days || [[], [], [], [], [], [], []]).map(function(day){
+      return (day || []).map(function(it){
+        var o = cp(it || {}); o.id = uid('i'); return o;
+      });
+    });
+    while (tpl.days.length < 7) tpl.days.push([]);
+    tpl.dl = (tpl.dl || ['', '', '', '', '', '', '']).slice(0, 7).map(function(x){ return String(x || '').trim(); });
+    while (tpl.dl.length < 7) tpl.dl.push('');
+    tpl.durDays = Math.max(1, Math.min(180, parseInt(tpl.durDays, 10) || 28));
+    if (!tpl.days.some(function(d){ return d.length > 0; })) return { err: 'Add at least one exercise before saving.' };
+  } else {
+    tpl.items = (tpl.items || []).filter(function(it){ return it && String(it.name || '').trim(); }).map(function(it){
+      return {
+        id: uid('x'),
+        name: String(it.name || '').trim(),
+        mg: String(it.mg || ''),
+        sets: String(parseInt(it.sets, 10) || 1),
+        mode: it.mode === 'sec' ? 'sec' : 'reps',
+        val: String(parseInt(it.val, 10) || 1),
+        rest: it.rest === '' || it.rest == null ? '' : String(+it.rest),
+        ru: it.ru === 'min' ? 'min' : 'sec',
+        notes: String(it.notes || '').trim(),
+        instr: String(it.instr || '').trim()
+      };
+    });
+    if (!tpl.items.length) return { err: 'Add at least one exercise before saving.' };
+  }
+  tpl.fp = swFingerprint(tpl);
+  var list = swAll(te).slice();
+  var dup = list.filter(function(x){ return x.id !== editId && x.fp && x.fp === tpl.fp; })[0];
+  if (dup) return { dup: 1, item: dup, err: '“' + dup.title + '” is already saved in your library.' };
+  var now = Date.now();
+  if (editId) {
+    var idx = -1;
+    list.forEach(function(x, i){ if (x.id === editId) idx = i; });
+    if (idx >= 0) {
+      tpl.id = editId;
+      tpl.created = list[idx].created || now;
+      tpl.updated = now;
+      list[idx] = tpl;
+    } else {
+      tpl.id = editId; tpl.created = now; tpl.updated = now; list.unshift(tpl);
+    }
+  } else {
+    tpl.id = uid('sw'); tpl.created = now; tpl.updated = now; list.unshift(tpl);
+  }
+  swSet(te, list);
+  var cl = swCloud(); if (cl && cl.upsertSavedWorkout) cl.upsertSavedWorkout(tpl).catch(function(){});
+  return { ok: 1, item: tpl };
+}
+function swDelete(te, id){
+  var list = swAll(te), ex = list.filter(function(x){ return x.id === id; })[0];
+  if (!ex) return false;
+  swSet(te, list.filter(function(x){ return x.id !== id; }));
+  var cl = swCloud(); if (cl && cl.deleteSavedWorkout) cl.deleteSavedWorkout(id).catch(function(){});
+  return true;
+}
+function swInstrOf(te, name){
+  var q = String(name || '').trim().toLowerCase(); if (!q) return '';
+  try {
+    var L = (load('fit_wlib', {})[te] || {}).ex || [];
+    for (var i = 0; i < L.length; i++) {
+      if (String(L[i].name || '').trim().toLowerCase() === q) return String(L[i].inst || L[i].notes || L[i].desc || '').trim();
+    }
+  } catch (e) {}
+  try {
+    if (window.tRdb && window.tRdb.all) {
+      var R = window.tRdb.all();
+      for (var j = 0; j < R.length; j++) {
+        if (String(R[j].name || '').trim().toLowerCase() === q) return String(R[j].inst || R[j].desc || '').trim();
+      }
+    }
+  } catch (e) {}
+  return '';
+}
+window.tWLib = { all: swAll, save: swSave, del: swDelete, fp: swFingerprint };
 function wl(te){ return load('fit_wassign', {})[te] || []; }
 function setWl(te, l){ var a = load('fit_wassign', {}); a[te] = l; save('fit_wassign', a); }
 function comp(id){ return (load('fit_wacomp', {})[id]) || { done: {}, at: {}, vids: {} }; }
@@ -7497,18 +7615,87 @@ function hydrate(){
 }
 function videoEl(vid){ return '<video data-vid="' + esc(vid) + '" controls playsinline preload="metadata" class="asvid"></video>'; }
 /* ---------- trainer ---------- */
-var AS = { f: 'all', sel: null, mode: '', d: null, err: '', flash: '' };
+var AS = { f: 'all', sel: null, mode: '', d: null, err: '', flash: '', swOpen: {}, swAsg: null, swEditId: null, swCids: [], swDate: '', swStart: '', swEnd: '' };
 function redraw(keep){ var y = window.scrollY; window.__draw(); window.scrollTo(0, keep ? y : 0); }
 function setPath(o, path, v){ var k = path.split('.'), r = o; for (var i = 0; i < k.length - 1; i++) { r = r[/^\d+$/.test(k[i]) ? +k[i] : k[i]]; if (r == null) return; } r[/^\d+$/.test(k[k.length - 1]) ? +k[k.length - 1] : k[k.length - 1]] = v; }
 window.tASBusy = function(){ return !!(AS.mode || AS.sel); };
-window.tASReset = function(){ AS.mode = ''; AS.sel = null; AS.d = null; AS.err = ''; };
-window.tASOpen = function(id){ AS.mode = ''; AS.d = null; AS.sel = id; window.tWMOpen('asg'); };
-function newW(){ return { id: '', cid: '', date: dk(Date.now()), title: '', muscles: [], items: [{ id: uid('x'), name: '', sets: '3', mode: 'reps', val: '10', rest: '60', ru: 'sec' }], status: 'draft' }; }
+window.tASReset = function(){ AS.mode = ''; AS.sel = null; AS.d = null; AS.err = ''; AS.swAsg = null; AS.swEditId = null; };
+window.tASOpen = function(id){ AS.mode = ''; AS.d = null; AS.sel = id; AS.swAsg = null; AS.swEditId = null; window.tWMOpen('asg'); };
+function newW(){ return { id: '', cid: '', date: dk(Date.now()), title: '', muscles: [], notes: '', items: [{ id: uid('x'), name: '', sets: '3', mode: 'reps', val: '10', rest: '60', ru: 'sec', notes: '', instr: '' }], status: 'draft' }; }
+function swExDetailH(te, it){
+  var inst = it.instr || swInstrOf(te, it.name);
+  var spec = it.sets
+    ? (it.sets + ' sets × ' + (it.val ? (it.val + (it.mode === 'sec' ? ' sec' : ' reps')) : [it.reps ? it.reps + ' reps' : '', it.secs ? it.secs + ' sec' : '', it.mins ? it.mins + ' min' : ''].filter(Boolean).join(' / ') || '—')
+        + (it.wt ? ' · ' + it.wt + ' kg' : '')
+        + (it.rest !== '' && it.rest != null ? ' · rest ' + it.rest + ' ' + (it.ru === 'min' ? 'min' : 'sec') : ''))
+    : '';
+  return '<div class="tkrow" style="padding:8px 0">' +
+    '<b>' + esc(it.name) + '</b>' +
+    (spec ? '<div style="color:var(--muted);font-size:13px;margin-top:2px">' + esc(spec) + '</div>' : '') +
+    (inst ? '<div style="color:var(--muted);font-size:12px;margin-top:3px;line-height:1.45"><b>Instructions:</b> ' + esc(inst) + '</div>' : '') +
+    (it.notes ? '<div style="font-size:12px;margin-top:3px;color:var(--text)"><b>Notes:</b> ' + esc(it.notes) + '</div>' : '') +
+    '</div>';
+}
+function swCardH(u){
+  var sw = swAll(u.email), cl = liveClientsOf(u.email);
+  var h = '<div class="tcard"><div class="tsec"><h3>Saved Workouts</h3><span class="aschip" style="background:var(--tsoft);color:var(--tacc);border-color:transparent">' + sw.length + ' saved</span></div>';
+  if (!sw.length) return h + '<div class="tempty" style="padding:10px 4px">No saved workouts yet. Save a workout from Weekly Schedule or any assigned workout to reuse it anytime.</div></div>';
+  h += sw.map(function(t){
+    var open = !!AS.swOpen[t.id], asg = AS.swAsg === t.id;
+    var row = '<button type="button" data-sw="toggle:' + esc(t.id) + '" aria-expanded="' + open + '" style="display:flex;justify-content:space-between;align-items:center;gap:10px;width:100%;margin:0;padding:12px 0;background:none;border:0;color:var(--text);font-weight:600;font-size:15px;box-shadow:none;text-align:left"><span>' + (open ? '▾ ' : '▸ ') + esc(t.title) + '</span>' + (t.kind === 'weekly' ? '<span class="aschip" style="background:var(--tsoft);color:var(--tacc);border-color:transparent">Weekly</span>' : '') + '</button>';
+    var body = '';
+    if (open) {
+      var info = '';
+      if (t.muscles && t.muscles.length) info += '<div style="margin:2px 0 8px">' + t.muscles.map(function(m){ return '<span class="tchip on" style="margin:0 6px 4px 0">' + esc(m) + '</span>'; }).join('') + '</div>';
+      if (t.notes) info += '<div style="font-size:13px;background:var(--bg);border-radius:10px;padding:8px 10px;margin-bottom:8px"><b>Trainer notes:</b> ' + esc(t.notes) + '</div>';
+      if (t.kind === 'weekly') {
+        var anyDay = false;
+        (t.days || []).forEach(function(day, di){
+          if (!day || !day.length) return;
+          anyDay = true;
+          info += '<div style="margin-top:8px"><div style="font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;color:var(--tacc);margin-bottom:2px">' + SW_DAYS[di] + ((t.dl && t.dl[di]) ? ' · ' + esc(t.dl[di]) : '') + '</div>' + day.map(function(it){ return swExDetailH(u.email, it); }).join('') + '</div>';
+        });
+        if (!anyDay) info += '<div class="tempty">No exercises in this schedule.</div>';
+      } else {
+        info += (t.items || []).map(function(it){ return swExDetailH(u.email, it); }).join('');
+      }
+      var acts = '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px">' +
+        '<button type="button" class="tbtn" data-sw="assign:' + esc(t.id) + '" style="flex:2;min-width:140px;margin:0;padding:10px 12px">Assign to Clients</button>' +
+        '<button type="button" class="tbtn" data-sw="edit:' + esc(t.id) + '" style="flex:1;min-width:72px;margin:0;padding:10px 12px;background:var(--tsoft);color:var(--text);box-shadow:none">Edit</button>' +
+        '<button type="button" class="tbtn" data-sw="del:' + esc(t.id) + '" style="flex:1;min-width:72px;margin:0;padding:10px 12px;background:rgba(239,68,68,.12);color:#ef4444;box-shadow:none">Delete</button>' +
+        '</div>';
+      var asgBox = '';
+      if (asg) {
+        if (!cl.length) {
+          asgBox = '<div class="tempty" style="margin-top:10px">No active clients connected yet.</div>';
+        } else {
+          window.tPick.on('swasg', function(ids){ AS.swCids = ids; });
+          asgBox = '<div style="margin-top:12px;padding:12px;border-radius:12px;background:var(--bg);border:1px solid var(--line)">' +
+            '<div style="font-size:13px;font-weight:700;margin-bottom:6px">Assign “' + esc(t.title) + '” to clients</div>' +
+            window.tPick.html('swasg', cl, AS.swCids, { label: 'Clients' }) +
+            (t.kind === 'weekly'
+              ? '<div class="wmg2" style="margin-top:8px"><label class="asl">Start date<input type="date" data-swf="start" value="' + esc(AS.swStart || dk(Date.now())) + '"></label><label class="asl">End date<input type="date" data-swf="end" value="' + esc(AS.swEnd || dk(Date.now() + ((t.durDays || 28) - 1) * 864e5)) + '"></label></div>'
+              : '<label class="asl" style="margin-top:8px">Workout date<input type="date" data-swf="date" value="' + esc(AS.swDate || dk(Date.now())) + '"></label>') +
+            (AS.err ? '<div class="wmerr" role="alert" style="margin-top:6px">' + esc(AS.err) + '</div>' : '') +
+            '<div style="display:flex;gap:8px;margin-top:10px"><button type="button" class="tbtn" data-sw="doassign:' + esc(t.id) + '" style="flex:2;margin:0">Confirm Assignment</button><button type="button" class="tbtn ghost" data-sw="asgcancel" style="flex:1;margin:0">Cancel</button></div>' +
+            '</div>';
+        }
+      }
+      body = '<div style="padding:0 0 14px">' + info + acts + asgBox + '</div>';
+    }
+    return '<div style="border-bottom:1px solid var(--line)">' + row + body + '</div>';
+  }).join('');
+  return h + '</div>';
+}
 function listH(u){
-  var l = wl(u.email).slice().sort(function(a, b){ return a.date < b.date ? 1 : a.date > b.date ? -1 : (b.created || 0) - (a.created || 0); }), cnt = { all: l.length, 'Not Started': 0, 'In Progress': 0, Completed: 0 };
+  var l = wl(u.email).slice().sort(function(a, b){ return a.date < b.date ? 1 : a.date > b.date ? -1 : (b.created || 0) - (a.created || 0); }), cnt = { all: l.length, 'Not Started': 0, 'In Progress': 0, Completed: 0, saved: swAll(u.email).length };
   l.forEach(function(w){ if (w.status === 'assigned') cnt[stOf(w)]++; });
   var shown = l.filter(function(w){ return AS.f === 'all' || (w.status === 'assigned' && stOf(w) === AS.f); });
-  var h = '<div class="tcard"><div class="tsec"><h3>Assigned workouts</h3></div><div class="asfil">' + [['all', 'All'], ['Not Started', 'Not Started'], ['In Progress', 'In Progress'], ['Completed', 'Completed']].map(function(x){ return '<button class="tchip' + (AS.f === x[0] ? ' on' : '') + '" data-as="f:' + x[0] + '">' + x[1] + ' (' + cnt[x[0]] + ')</button>'; }).join('') + '</div>';
+  var h = swCardH(u);
+  if (AS.f === 'saved') {
+    return h + '<div class="tcard"><div class="asfil">' + [['all', 'All'], ['Not Started', 'Not Started'], ['In Progress', 'In Progress'], ['Completed', 'Completed'], ['saved', 'Saved']].map(function(x){ return '<button class="tchip' + (AS.f === x[0] ? ' on' : '') + '" data-as="f:' + x[0] + '">' + x[1] + ' (' + cnt[x[0]] + ')</button>'; }).join('') + '</div><button class="tbtn" data-as="new">+ Assign a workout</button></div>';
+  }
+  h += '<div class="tcard"><div class="tsec"><h3>Assigned workouts</h3></div><div class="asfil">' + [['all', 'All'], ['Not Started', 'Not Started'], ['In Progress', 'In Progress'], ['Completed', 'Completed'], ['saved', 'Saved']].map(function(x){ return '<button class="tchip' + (AS.f === x[0] ? ' on' : '') + '" data-as="f:' + x[0] + '">' + x[1] + ' (' + cnt[x[0]] + ')</button>'; }).join('') + '</div>';
   h += shown.length ? shown.map(function(w){
     var st = w.status === 'assigned' ? stOf(w) : 'Draft', pn = pendN(w);
     return '<button class="trw aspg" data-as="open:' + esc(w.id) + '"><span class="rt"><b>' + esc(cname(u.email, w.cid)) + ' — ' + esc(w.title) + '</b><small>' + fD(w.date) + ' · ' + esc(w.muscles.join(', ')) + (w.status === 'assigned' ? ' · ' + doneN(w) + '/' + w.items.length + ' done' : '') + '</small><span class="asrow">' + chip(st) + (pn ? chip('Pending Review').replace('Pending Review', '🎥 ' + pn + ' Pending Review') : '') + (comp(w.id).completedAt ? '<small>Completed ' + fDT(comp(w.id).completedAt) + '</small>' : '') + '</span></span><span style="color:var(--tacc);font-size:20px">›</span></button>';
@@ -7517,32 +7704,40 @@ function listH(u){
 }
 function errH(){ return '<div class="wmerr" role="alert">' + esc(AS.err) + '</div>'; }
 function editH(u){
-  var d = AS.d, cl = clientsOf(u.email);
-  var h = '<div class="tcard"><h3 style="margin:0 0 4px">' + (d.id ? 'Edit workout' : 'New workout') + '</h3>' +
-    '<label>' + (d.id ? 'Client' : 'Clients *') + '</label>' + (d.id ? '<div style="padding:6px 0"><b>' + esc(cname(u.email, d.cid)) + '</b></div>' : (window.tPick.on('as', function(ids){ d.cids = ids; d.cid = ids[0] || ''; }), window.tPick.html('as', cl, d.cids || (d.cid ? [d.cid] : []), { label: 'Clients' }))) +
-    '<div class="wmg2"><label>Workout date *<input type="date" data-asf="date" value="' + esc(d.date) + '"></label><label>Title *<input data-asf="title" maxlength="60" value="' + esc(d.title) + '" placeholder="e.g. Push day"></label></div>' +
-    '<label>Muscle groups *</label><div class="asmg">' + MGS.map(function(m){ var on = d.muscles.indexOf(m) > -1; return '<button type="button" class="tchip' + (on ? ' on' : '') + '" data-as="mg:' + m + '" aria-pressed="' + on + '">' + m + '</button>'; }).join('') + '</div></div>';
+  var d = AS.d, cl = liveClientsOf(u.email), isTpl = AS.mode === 'swedit';
+  var h = '<div class="tcard"><h3 style="margin:0 0 4px">' + (isTpl ? 'Edit Saved Workout' : d.id ? 'Edit workout' : 'New workout') + '</h3>' +
+    (isTpl ? '<div style="font-size:12px;color:var(--muted);margin-bottom:6px">Changes update only this saved template. Previously assigned client workouts stay unchanged.</div>' : '<label>' + (d.id ? 'Client' : 'Clients *') + '</label>' + (d.id ? '<div style="padding:6px 0"><b>' + esc(cname(u.email, d.cid)) + '</b></div>' : (window.tPick.on('as', function(ids){ d.cids = ids; d.cid = ids[0] || ''; }), window.tPick.html('as', cl, d.cids || (d.cid ? [d.cid] : []), { label: 'Clients' })))) +
+    (isTpl
+      ? '<label>Workout name *<input data-asf="title" maxlength="60" value="' + esc(d.title) + '" placeholder="e.g. Push day"></label>'
+      : '<div class="wmg2"><label>Workout date *<input type="date" data-asf="date" value="' + esc(d.date) + '"></label><label>Title *<input data-asf="title" maxlength="60" value="' + esc(d.title) + '" placeholder="e.g. Push day"></label></div>') +
+    '<label>Muscle groups *</label><div class="asmg">' + MGS.map(function(m){ var on = d.muscles.indexOf(m) > -1; return '<button type="button" class="tchip' + (on ? ' on' : '') + '" data-as="mg:' + m + '" aria-pressed="' + on + '">' + m + '</button>'; }).join('') + '</div>' +
+    '<label class="asl" style="margin-top:8px">Trainer notes (optional)<textarea data-asf="notes" rows="2" maxlength="500" placeholder="Workout focus, tempo, warm-up tips…">' + esc(d.notes || '') + '</textarea></label></div>';
   h += '<div class="tcard"><h3 style="margin:0 0 4px">Exercises</h3>' + d.items.map(function(it, i){
     return '<div class="wmit"><div class="wmith"><b>Exercise ' + (i + 1) + '</b>' + (d.items.length > 1 ? '<button type="button" class="wmx" data-as="xdel:' + i + '" aria-label="Remove exercise">✕</button>' : '') + '</div>' +
       '<label class="asl">Exercise name<input data-asf="items.' + i + '.name" maxlength="60" value="' + esc(it.name) + '" placeholder="e.g. Bench press"></label>' +
       '<div class="asg3"><label class="asl">Sets<input type="number" inputmode="numeric" min="1" max="20" data-asf="items.' + i + '.sets" value="' + esc(it.sets) + '"></label><label class="asl">Reps or duration<select data-asf="items.' + i + '.mode"><option value="reps"' + (it.mode === 'reps' ? ' selected' : '') + '>Reps</option><option value="sec"' + (it.mode === 'sec' ? ' selected' : '') + '>Duration (sec)</option></select></label><label class="asl">' + (it.mode === 'sec' ? 'Seconds' : 'Reps') + '<input type="number" inputmode="numeric" min="1" max="3600" data-asf="items.' + i + '.val" value="' + esc(it.val) + '"></label></div>' +
-      '<div class="asg2"><label class="asl">Rest<input type="number" inputmode="numeric" min="0" max="3600" data-asf="items.' + i + '.rest" value="' + esc(it.rest) + '"></label><label class="asl">Rest unit<select data-asf="items.' + i + '.ru"><option value="sec"' + (it.ru !== 'min' ? ' selected' : '') + '>Seconds</option><option value="min"' + (it.ru === 'min' ? ' selected' : '') + '>Minutes</option></select></label></div></div>';
+      '<div class="asg2"><label class="asl">Rest<input type="number" inputmode="numeric" min="0" max="3600" data-asf="items.' + i + '.rest" value="' + esc(it.rest) + '"></label><label class="asl">Rest unit<select data-asf="items.' + i + '.ru"><option value="sec"' + (it.ru !== 'min' ? ' selected' : '') + '>Seconds</option><option value="min"' + (it.ru === 'min' ? ' selected' : '') + '>Minutes</option></select></label></div>' +
+      '<label class="asl">Instructions (optional)<input data-asf="items.' + i + '.instr" maxlength="300" value="' + esc(it.instr || '') + '" placeholder="Form cue / exercise instructions"></label>' +
+      '<label class="asl">Exercise notes (optional)<input data-asf="items.' + i + '.notes" maxlength="200" value="' + esc(it.notes || '') + '" placeholder="e.g. Controlled eccentric"></label></div>';
   }).join('') + '<button class="tchip" data-as="xadd" style="width:100%;margin:10px 0 0;padding:12px;font-size:14px;font-weight:600">+ Add exercise</button></div>' + errH() +
-    '<div style="display:flex;gap:8px"><button class="tbtn" data-as="preview" style="flex:1;margin-top:0;background:var(--tsoft);color:var(--text);box-shadow:none">Preview</button>' + (d.status === 'assigned' ? '<button class="tbtn" data-as="assign" style="flex:2;margin-top:0">Save &amp; update client</button>' : '<button class="tbtn" data-as="draft" style="flex:1;margin-top:0;background:var(--tsoft);color:var(--text);box-shadow:none">Save draft</button><button class="tbtn" data-as="assign" style="flex:2;margin-top:0">Assign</button>') + '</div><button class="wmlink" data-as="cancel" style="margin-top:10px">Cancel</button>';
+    (isTpl
+      ? '<button class="tbtn" data-sw="saveedit" style="margin-top:0">Save Changes to Library</button>'
+      : '<div style="display:flex;gap:8px;flex-wrap:wrap"><button class="tbtn" data-as="preview" style="flex:1;min-width:90px;margin-top:0;background:var(--tsoft);color:var(--text);box-shadow:none">Preview</button><button class="tbtn" data-as="savetpl_draft" style="flex:1;min-width:120px;margin-top:0;background:var(--tsoft);color:var(--tacc);box-shadow:none">💾 Save Workout</button>' + (d.status === 'assigned' ? '<button class="tbtn" data-as="assign" style="flex:2;min-width:150px;margin-top:0">Save &amp; update client</button>' : '<button class="tbtn" data-as="draft" style="flex:1;min-width:100px;margin-top:0;background:var(--tsoft);color:var(--text);box-shadow:none">Save draft</button><button class="tbtn" data-as="assign" style="flex:2;min-width:120px;margin-top:0">Assign</button>') + '</div>') +
+    '<button class="wmlink" data-as="cancel" style="margin-top:10px">Cancel</button>';
   return h;
 }
 function previewH(u){
   var d = AS.d;
-  return '<div class="tcard"><div style="color:var(--muted);font-size:12px;text-transform:uppercase;letter-spacing:.05em">Preview — what the client sees</div><h3 style="margin:4px 0 0">' + esc(d.title) + '</h3><div style="color:var(--muted);font-size:14px;margin-top:4px">' + esc(cname(u.email, d.cid)) + ' · ' + fD(d.date) + '</div><div style="margin-top:8px">' + d.muscles.map(function(m){ return '<span class="tchip on" style="margin:0 6px 6px 0">' + esc(m) + '</span>'; }).join('') + '</div>' + d.items.map(function(it){ return '<div class="tkrow"><b>⬜ ' + esc(it.name) + '</b><div style="color:var(--muted);font-size:13px;margin-top:3px">' + esc(presc(it)) + '</div></div>'; }).join('') + '</div><button class="tbtn" data-as="back2edit" style="background:var(--tsoft);color:var(--text);box-shadow:none">‹ Back to editing</button>';
+  return '<div class="tcard"><div style="color:var(--muted);font-size:12px;text-transform:uppercase;letter-spacing:.05em">Preview — what the client sees</div><h3 style="margin:4px 0 0">' + esc(d.title) + '</h3><div style="color:var(--muted);font-size:14px;margin-top:4px">' + esc(cname(u.email, d.cid)) + ' · ' + fD(d.date) + '</div><div style="margin-top:8px">' + d.muscles.map(function(m){ return '<span class="tchip on" style="margin:0 6px 6px 0">' + esc(m) + '</span>'; }).join('') + '</div>' + (d.notes ? '<div style="font-size:13px;background:var(--bg);border-radius:10px;padding:8px 10px;margin:8px 0">' + esc(d.notes) + '</div>' : '') + d.items.map(function(it){ return '<div class="tkrow"><b>⬜ ' + esc(it.name) + '</b><div style="color:var(--muted);font-size:13px;margin-top:3px">' + esc(presc(it)) + '</div>' + (it.instr ? '<div style="font-size:12px;color:var(--muted);margin-top:2px">' + esc(it.instr) + '</div>' : '') + (it.notes ? '<div style="font-size:12px;margin-top:2px">' + esc(it.notes) + '</div>' : '') + '</div>'; }).join('') + '</div><button class="tbtn" data-as="back2edit" style="background:var(--tsoft);color:var(--text);box-shadow:none">‹ Back to editing</button>';
 }
 function detailH(u, w){
   var c = comp(w.id), st = w.status === 'assigned' ? stOf(w) : 'Draft', n = doneN(w);
-  var h = '<button class="back2" data-as="back">‹ All workouts</button><div class="tcard"><h3 style="margin:0">' + esc(w.title) + '</h3><div style="color:var(--muted);font-size:14px;margin:2px 0 8px">' + esc(cname(u.email, w.cid)) + ' · ' + fD(w.date) + '</div><div>' + w.muscles.map(function(m){ return '<span class="tchip on" style="margin:0 6px 6px 0">' + esc(m) + '</span>'; }).join('') + '</div><div style="display:flex;gap:8px;align-items:center;margin:4px 0">' + chip(st) + '<span style="font-size:13px;color:var(--muted)">' + n + ' of ' + w.items.length + ' exercises completed</span></div>' + bar(w.items.length ? n * 100 / w.items.length : 0) +
+  var h = '<button class="back2" data-as="back">‹ All workouts</button><div class="tcard"><h3 style="margin:0">' + esc(w.title) + '</h3><div style="color:var(--muted);font-size:14px;margin:2px 0 8px">' + esc(cname(u.email, w.cid)) + ' · ' + fD(w.date) + '</div><div>' + w.muscles.map(function(m){ return '<span class="tchip on" style="margin:0 6px 6px 0">' + esc(m) + '</span>'; }).join('') + '</div>' + (w.notes ? '<div style="font-size:13px;background:var(--bg);border-radius:10px;padding:8px 10px;margin:8px 0">' + esc(w.notes) + '</div>' : '') + '<div style="display:flex;gap:8px;align-items:center;margin:4px 0">' + chip(st) + '<span style="font-size:13px;color:var(--muted)">' + n + ' of ' + w.items.length + ' exercises completed</span></div>' + bar(w.items.length ? n * 100 / w.items.length : 0) +
     (c.completedAt ? '<div style="font-size:14px;margin-top:6px">✅ Completed <b>' + fDT(c.completedAt) + '</b></div>' : '') +
-    '<div style="display:flex;gap:8px;margin-top:6px">' + (c.completedAt ? '' : '<button class="tbtn" data-as="edit:' + esc(w.id) + '" style="flex:1;margin-top:8px;background:var(--tsoft);color:var(--text);box-shadow:none">Edit</button>') + '<button class="tbtn" data-as="del:' + esc(w.id) + '" style="flex:1;margin-top:8px;background:var(--tsoft);color:#ef4444;box-shadow:none">Delete</button></div></div>';
+    '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:6px"><button class="tbtn" data-as="savetpl:' + esc(w.id) + '" style="flex:1;min-width:130px;margin-top:8px;background:var(--tsoft);color:var(--tacc);box-shadow:none">💾 Save Workout</button>' + (c.completedAt ? '' : '<button class="tbtn" data-as="edit:' + esc(w.id) + '" style="flex:1;min-width:70px;margin-top:8px;background:var(--tsoft);color:var(--text);box-shadow:none">Edit</button>') + '<button class="tbtn" data-as="del:' + esc(w.id) + '" style="flex:1;min-width:70px;margin-top:8px;background:var(--tsoft);color:#ef4444;box-shadow:none">Delete</button></div></div>';
   h += '<div class="tcard"><h3 style="margin:0 0 6px">Exercises</h3>' + w.items.map(function(it){
     var v = c.vids[it.id], d = c.done[it.id];
-    return '<div class="tkrow"><div class="tkhh"><b>' + (d ? '✅ ' : '⬜ ') + esc(it.name) + '</b>' + (d ? '<span class="ttag">' + fDT(c.at[it.id] || c.completedAt) + '</span>' : '') + '</div><div style="color:var(--muted);font-size:13px;margin-top:3px">' + esc(presc(it)) + '</div>' +
+    return '<div class="tkrow"><div class="tkhh"><b>' + (d ? '✅ ' : '⬜ ') + esc(it.name) + '</b>' + (d ? '<span class="ttag">' + fDT(c.at[it.id] || c.completedAt) + '</span>' : '') + '</div><div style="color:var(--muted);font-size:13px;margin-top:3px">' + esc(presc(it)) + '</div>' + (it.instr ? '<div style="font-size:12px;color:var(--muted);margin-top:2px">' + esc(it.instr) + '</div>' : '') + (it.notes ? '<div style="font-size:12px;margin-top:2px">' + esc(it.notes) + '</div>' : '') +
       (v ? '<div class="asvb"><div style="display:flex;gap:8px;align-items:center;margin-bottom:6px">' + chip(v.st === 'reviewed' ? 'Reviewed' : 'Pending Review') + '<small style="color:var(--muted)">Uploaded ' + fDT(v.t) + '</small></div>' + videoEl(v.vid) +
         '<label class="asl">Correction note<textarea id="as_n_' + esc(it.id) + '" rows="2" maxlength="500" placeholder="Form / posture corrections">' + esc(v.note || '') + '</textarea></label><div class="wmerr" id="as_e_' + esc(it.id) + '" role="alert"></div><button class="tbtn" data-as="fb:' + esc(it.id) + '" style="margin-top:4px">' + (v.st === 'reviewed' ? 'Update feedback' : 'Send feedback') + '</button>' + (v.st === 'reviewed' ? '<small style="color:var(--muted)">Feedback sent ' + fDT(v.fbt) + '</small>' : '') + '</div>' : '') + '</div>';
   }).join('') + '</div>';
@@ -7553,7 +7748,7 @@ window.tASView = function(u){
   if (AS.flash) h += '<div class="tcard" style="padding:10px 14px;border:1px solid var(--tacc);color:var(--tacc);font-weight:600">' + esc(AS.flash) + '</div>'; AS.flash = '';
   var w = AS.sel && wl(u.email).filter(function(x){ return x.id === AS.sel; })[0];
   if (AS.sel && !w) AS.sel = null;
-  h += AS.mode === 'edit' ? editH(u) : AS.mode === 'preview' ? previewH(u) : w ? detailH(u, w) : listH(u);
+  h += (AS.mode === 'edit' || AS.mode === 'swedit') ? editH(u) : AS.mode === 'preview' ? previewH(u) : w ? detailH(u, w) : listH(u);
   setTimeout(hydrate, 0); return h;
 };
 function werr(d){
@@ -7567,7 +7762,7 @@ function werr(d){
 }
 function saveW(u, assign){
   var e = werr(AS.d); if (e) { AS.err = e; redraw(true); return; }
-  var q = cp(AS.d); q.title = q.title.trim(); q.items = q.items.map(function(it){ return { id: it.id, name: it.name.trim(), sets: String(parseInt(it.sets, 10)), mode: it.mode, val: String(parseInt(it.val, 10)), rest: it.rest === '' ? '' : String(+it.rest), ru: it.ru === 'min' ? 'min' : 'sec' }; });
+  var q = cp(AS.d); q.title = q.title.trim(); q.notes = String(q.notes || '').trim(); q.items = q.items.map(function(it){ return { id: it.id, name: it.name.trim(), sets: String(parseInt(it.sets, 10)), mode: it.mode, val: String(parseInt(it.val, 10)), rest: it.rest === '' ? '' : String(+it.rest), ru: it.ru === 'min' ? 'min' : 'sec', notes: String(it.notes || '').trim(), instr: String(it.instr || '').trim() }; });
   if (!q.id) { q.id = uid('w'); q.created = Date.now(); }
   if (assign) { q.status = 'assigned'; q.assignedAt = Date.now(); q.rev = (q.rev || 0) + 1; }
   var l = wl(u.email).filter(function(x){ return x.id !== q.id; }); l.push(q);
@@ -7580,17 +7775,92 @@ function saveW(u, assign){
   AS.flash = assign ? (q.rev > 1 ? 'Workout updated for ' : 'Workout assigned to ') + cname(u.email, q.cid) + ' ✓' : 'Draft saved ✓'; AS.mode = ''; AS.d = null; AS.err = ''; AS.sel = null; redraw();
 }
 document.addEventListener('click', function(e){
+  var swb = e.target.closest && e.target.closest('[data-sw]'), u0 = tr();
+  if (swb && u0 && document.getElementById('trainer').contains(swb)) {
+    var sa = swb.dataset.sw.split(':'), sk = sa[0], sv = sa.slice(1).join(':'); AS.err = '';
+    if (sk === 'toggle') { AS.swOpen[sv] = !AS.swOpen[sv]; if (!AS.swOpen[sv] && AS.swAsg === sv) AS.swAsg = null; redraw(true); return; }
+    if (sk === 'assign') {
+      var stpl = swAll(u0.email).filter(function(x){ return x.id === sv; })[0]; if (!stpl) return;
+      AS.swAsg = AS.swAsg === sv ? null : sv; AS.swCids = []; AS.swDate = dk(Date.now());
+      AS.swStart = dk(Date.now()); AS.swEnd = dk(Date.now() + ((stpl.durDays || 28) - 1) * 864e5);
+      redraw(true); return;
+    }
+    if (sk === 'asgcancel') { AS.swAsg = null; AS.err = ''; redraw(true); return; }
+    if (sk === 'doassign') {
+      var t0 = swAll(u0.email).filter(function(x){ return x.id === sv; })[0]; if (!t0) return;
+      if (!AS.swCids || !AS.swCids.length) { AS.err = 'Select at least one client.'; redraw(true); return; }
+      if (t0.kind === 'weekly') {
+        var sd = AS.swStart || dk(Date.now()), ed = AS.swEnd || dk(Date.now() + ((t0.durDays || 28) - 1) * 864e5);
+        if (!/^\d{4}-\d{2}-\d{2}$/.test(sd) || !/^\d{4}-\d{2}-\d{2}$/.test(ed) || ed < sd) { AS.err = 'Choose valid start and end dates.'; redraw(true); return; }
+        var resW = window.tWSAssignTemplate ? window.tWSAssignTemplate(u0.email, t0, AS.swCids.slice(), sd, ed) : { err: 'Weekly schedule module unavailable.' };
+        if (resW && resW.err) { AS.err = resW.err; redraw(true); return; }
+        AS.swAsg = null; AS.swCids = []; AS.flash = 'Weekly workout assigned to ' + resW.count + ' client' + (resW.count === 1 ? '' : 's') + ' ✓';
+        redraw(); return;
+      } else {
+        var wd = AS.swDate || dk(Date.now());
+        if (!/^\d{4}-\d{2}-\d{2}$/.test(wd)) { AS.err = 'Choose a valid workout date.'; redraw(true); return; }
+        var listA = wl(u0.email).slice(), nowA = Date.now();
+        AS.swCids.forEach(function(cid){
+          var q = {
+            id: uid('w'), cid: cid, date: wd, title: t0.title,
+            muscles: (t0.muscles || []).slice(), notes: t0.notes || '',
+            items: (t0.items || []).map(function(it){ return Object.assign(cp(it), { id: uid('x') }); }),
+            status: 'assigned', created: nowA, assignedAt: nowA, rev: 1, tplId: t0.id
+          };
+          listA.push(q);
+        });
+        setWl(u0.email, listA);
+        window.tPick.clear('swasg');
+        var cntC = AS.swCids.length;
+        AS.swAsg = null; AS.swCids = [];
+        AS.flash = '“' + t0.title + '” assigned to ' + cntC + ' client' + (cntC === 1 ? '' : 's') + ' ✓';
+        redraw(); return;
+      }
+    }
+    if (sk === 'edit') {
+      var et = swAll(u0.email).filter(function(x){ return x.id === sv; })[0]; if (!et) return;
+      if (et.kind === 'weekly' && window.tWSEditTemplate) { window.tWSEditTemplate(et); return; }
+      AS.swEditId = et.id;
+      AS.d = { id: '', cid: '', date: dk(Date.now()), title: et.title, muscles: (et.muscles || []).slice(), notes: et.notes || '', items: cp(et.items || [{ id: uid('x'), name: '', sets: '3', mode: 'reps', val: '10', rest: '60', ru: 'sec', notes: '', instr: '' }]) };
+      AS.mode = 'swedit'; redraw(); return;
+    }
+    if (sk === 'saveedit') {
+      var sr = swSave(u0.email, { kind: 'workout', title: AS.d.title, muscles: AS.d.muscles, notes: AS.d.notes, items: AS.d.items }, AS.swEditId);
+      if (sr.err) { AS.err = sr.err; redraw(true); return; }
+      AS.flash = 'Saved workout updated ✓ Previously assigned workouts stay unchanged.';
+      AS.mode = ''; AS.d = null; AS.swEditId = null; AS.err = ''; redraw(); return;
+    }
+    if (sk === 'del') {
+      var dt = swAll(u0.email).filter(function(x){ return x.id === sv; })[0]; if (!dt) return;
+      if (!confirm('Delete saved workout “' + dt.title + '” from your library?\n\nPreviously assigned workouts and client workout history will NOT be deleted.')) return;
+      swDelete(u0.email, sv);
+      delete AS.swOpen[sv]; if (AS.swAsg === sv) AS.swAsg = null;
+      AS.flash = 'Saved workout deleted from library.'; redraw(); return;
+    }
+  }
   var b = e.target.closest && e.target.closest('[data-as]'), u = tr(); if (!b || !u || !document.getElementById('trainer').contains(b)) return;
   var a = b.dataset.as.split(':'), k = a[0]; AS.err = '';
   if (k === 'f') { AS.f = a[1]; redraw(true); return; }
   if (k === 'new') { AS.mode = 'edit'; AS.d = newW(); redraw(); return; }
   if (k === 'open') { AS.sel = a[1]; redraw(); return; }
   if (k === 'back') { AS.sel = null; redraw(); return; }
-  if (k === 'cancel') { AS.mode = ''; AS.d = null; redraw(); return; }
+  if (k === 'cancel') { AS.mode = ''; AS.d = null; AS.swEditId = null; redraw(); return; }
+  if (k === 'savetpl') {
+    var w0 = wl(u.email).filter(function(x){ return x.id === a[1]; })[0]; if (!w0) return;
+    var r0 = swSave(u.email, { kind: 'workout', title: w0.title, muscles: w0.muscles, notes: w0.notes || '', items: w0.items });
+    AS.flash = r0.ok ? '“' + w0.title + '” saved to Saved Workouts library ✓' : r0.err;
+    redraw(true); return;
+  }
+  if (k === 'savetpl_draft') {
+    var r1 = swSave(u.email, { kind: 'workout', title: AS.d.title, muscles: AS.d.muscles, notes: AS.d.notes || '', items: AS.d.items });
+    if (r1.err) { AS.err = r1.err; redraw(true); return; }
+    AS.flash = '“' + r1.item.title + '” saved to Saved Workouts library ✓';
+    redraw(true); return;
+  }
   if (k === 'edit') { var w = wl(u.email).filter(function(x){ return x.id === a[1]; })[0]; if (w && !comp(w.id).completedAt) { AS.d = cp(w); AS.mode = 'edit'; redraw(); } return; }
   if (k === 'del') { if (!confirm('Delete this workout and its progress and videos?')) return; var cc = comp(a[1]); Object.keys(cc.vids || {}).forEach(function(i){ vDel(cc.vids[i].vid); }); setWl(u.email, wl(u.email).filter(function(x){ return x.id !== a[1]; })); var ac = load('fit_wacomp', {}); delete ac[a[1]]; save('fit_wacomp', ac); AS.sel = null; AS.flash = 'Workout deleted'; redraw(); return; }
   if (k === 'mg') { var i = AS.d.muscles.indexOf(a[1]); if (i > -1) AS.d.muscles.splice(i, 1); else AS.d.muscles.push(a[1]); redraw(true); return; }
-  if (k === 'xadd') { AS.d.items.push({ id: uid('x'), name: '', sets: '3', mode: 'reps', val: '10', rest: '60', ru: 'sec' }); redraw(true); return; }
+  if (k === 'xadd') { AS.d.items.push({ id: uid('x'), name: '', sets: '3', mode: 'reps', val: '10', rest: '60', ru: 'sec', notes: '', instr: '' }); redraw(true); return; }
   if (k === 'xdel') { AS.d.items.splice(+a[1], 1); redraw(true); return; }
   if (k === 'preview') { var er = werr(AS.d); if (er) { AS.err = er; redraw(true); return; } AS.mode = 'preview'; redraw(); return; }
   if (k === 'back2edit') { AS.mode = 'edit'; redraw(); return; }
@@ -7602,7 +7872,15 @@ document.addEventListener('click', function(e){
     v.note = note; v.st = 'reviewed'; v.fbt = Date.now(); setComp(w2.id, c); AS.flash = 'Feedback sent ✓'; redraw(true); return;
   }
 });
-function onF(e){ var t = e.target; if (AS.d && t.dataset && t.dataset.asf) { setPath(AS.d, t.dataset.asf, t.value); if (e.type === 'change' && /\.mode$/.test(t.dataset.asf)) redraw(true); } }
+function onF(e){
+  var t = e.target; if (!t || !t.dataset) return;
+  if (AS.d && t.dataset.asf) { setPath(AS.d, t.dataset.asf, t.value); if (e.type === 'change' && /\.mode$/.test(t.dataset.asf)) redraw(true); }
+  if (t.dataset.swf) {
+    if (t.dataset.swf === 'date') AS.swDate = t.value;
+    else if (t.dataset.swf === 'start') AS.swStart = t.value;
+    else if (t.dataset.swf === 'end') AS.swEnd = t.value;
+  }
+}
 var trEl = document.getElementById('trainer'); trEl.addEventListener('input', onF); trEl.addEventListener('change', onF);
 /* ---------- client ---------- */
 var AC = { sel: null, flash: '' };
@@ -9575,7 +9853,7 @@ function dayRow(cur, d, cnt, pre, extra){
 }
 function wsView(u){
   if (WS.mode === 'edit') return wsEdit(u);
-  var l = wsAll(u.email).slice().sort(function(a, b){ return a.start < b.start ? 1 : a.start > b.start ? -1 : 0; }), cl = clientsOf(u.email), fcs = DS.fcs || [];
+  var l = wsAll(u.email).slice().sort(function(a, b){ return a.start < b.start ? 1 : a.start > b.start ? -1 : 0; }), cl = clientsOf(u.email).filter(function(c){ return !c.disconnected; }), fcs = DS.fcs || [];
   if (fcs.length) l = l.filter(function(s){ return fcs.indexOf(s.cid) >= 0; });
   var fl = WS.flash ? '<div class="dsflash" role="status">' + esc(WS.flash) + '</div>' : '';
   var h = '<div class="wsx">' + fl + '<div class="tcard"><div class="tsec"><h3>Weekly workout schedule</h3></div><div class="dsmut" style="margin-bottom:10px">Plan Monday–Sunday once, set a start and end date, and it repeats every week for your client.</div>' + (cl.length ? '<button class="tbtn" data-ws="new">＋ New weekly schedule</button>' : '<div class="tempty">Add a client first to assign a schedule.</div>') + '</div>';
@@ -9589,7 +9867,7 @@ function wsView(u){
     h += '<div class="wsrow mini">' + WDAYS.map(function(n, i){ var dt = addD(base, i), b = S.by[dt], ins = dt >= sc.start && dt <= sc.end, c = (sc.days[i] || []).length, m = !ins ? '·' : !c ? '–' : b ? (b.st === 'done' ? '✓' : b.st === 'missed' ? '✗' : b.prog ? '…' : '•') : '•', cls = !ins || !c ? 'off' : b ? b.st : 'pend';
       return '<span class="wsd ' + cls + (dt === t ? ' today' : '') + '"><i>' + n + '</i><b>' + m + '</b><small>' + (ins && c ? c + ' ex' : ins ? 'rest' : '') + '</small></span>'; }).join('') + '</div>';
     h += '<div class="dsmut" style="display:flex;justify-content:space-between;margin-top:8px"><span>Completed ' + S.done + ' of ' + tot + (S.missed ? ' · <b style="color:#ef4444">' + S.missed + ' missed</b>' : '') + '</span><b>' + pc + '%</b></div><div class="wmbar" style="margin:4px 0 10px"><i style="width:' + pc + '%"></i></div>';
-    h += '<div class="wsacts"><button data-ws="edit:' + esc(sc.id) + '">✎ Edit</button><button data-ws="open:' + esc(sc.id) + '">' + (open ? '▲ Hide' : '▼ Review') + '</button><button data-ws="next:' + esc(sc.id) + '">⧉ Next</button><button class="del" data-ws="del:' + esc(sc.id) + '">🗑</button></div>';
+    h += '<div class="wsacts"><button data-ws="edit:' + esc(sc.id) + '">✎ Edit</button><button data-ws="savetpl:' + esc(sc.id) + '">💾 Save</button><button data-ws="open:' + esc(sc.id) + '">' + (open ? '▲ Hide' : '▼ Review') + '</button><button data-ws="next:' + esc(sc.id) + '">⧉ Next</button><button class="del" data-ws="del:' + esc(sc.id) + '">🗑</button></div>';
     if (open) {
       var ds = Object.keys(S.by).sort();
       h += '<div class="wsdet">' + (ds.length ? ds.map(function(k){ var b = S.by[k], r = rec(b.s.id), vol = r && r.ct ? Math.round(volume(r, itemsOf(b.s, r))) : 0; return '<div class="trw dsrow"><span class="rt"><b>' + esc(b.s.title) + '</b><small>' + esc(fD(k)) + ' · ' + b.s.items.length + ' ex' + (vol ? ' · ' + vdU(vol, uFor(u.email)) + ' ' + uFor(u.email) + ' lifted' : '') + ((b.s.fb || []).length ? ' · 💬 ' + b.s.fb.length : '') + '</small></span>' + chipH(b.st === 'done' ? 'completed' : b.st === 'missed' ? 'missed' : b.prog ? 'progress' : 'pending') + '<span class="dsacts">' + (r && r.st ? '<button data-ds="res:' + esc(b.s.id) + '">Review &amp; feedback</button>' : '') + '</span></div>'; }).join('') : '<div class="tempty">No upcoming workouts were generated (dates already passed).</div>') +
@@ -9618,10 +9896,12 @@ function wsPicker(te, d){
   return h;
 }
 function wsEdit(u){
-  var d = WS.d, te = u.email, cl = clientsOf(te), isNew = !d.id, di = WS.day, its = d.days[di];
-  var h = '<div class="dsx wsx"><button class="back2" data-ws="cancel">‹ Weekly schedules</button><h3 style="font-size:22px;margin:0 0 10px">' + (isNew ? 'New weekly schedule' : 'Edit schedule') + '</h3>' + (WS.err ? '<div class="wmerr" role="alert">' + esc(WS.err) + '</div>' : '');
-  h += '<div class="tcard"><div class="dsh" style="padding:0">Client' + (isNew ? '(s)' : '') + '</div>' + (isNew ? (window.tPick.on('wsc', function(ids){ WS.d.cids = ids; }), window.tPick.html('wsc', cl, d.cids, { label: 'Clients' })) : '<div style="padding:6px 0"><b>' + esc(cname(te, d.cids[0])) + '</b></div>') +
-    wsIn('Schedule name', 'data-wsf="title" maxlength="40" placeholder="e.g. 4-week Strength Block"', d.title) + '<div class="dsg2"><label class="dslab">Start date<input type="date" data-wsf="start" value="' + esc(d.start) + '"></label><label class="dslab">End date<input type="date" data-wsf="end" value="' + esc(d.end) + '"></label></div><div class="dsmut" id="ws_len">' + wsLenTxt(d) + '</div></div>';
+  var d = WS.d, te = u.email, cl = clientsOf(te).filter(function(c){ return !c.disconnected; }), isNew = !d.id, isTpl = !!WS.tplId, di = WS.day, its = d.days[di];
+  var h = '<div class="dsx wsx"><button class="back2" data-ws="cancel">‹ ' + (isTpl ? 'Saved Workouts' : 'Weekly schedules') + '</button><h3 style="font-size:22px;margin:0 0 10px">' + (isTpl ? 'Edit Saved Weekly Workout' : isNew ? 'New weekly schedule' : 'Edit schedule') + '</h3>' + (WS.flash ? '<div class="dsflash" role="status">' + esc(WS.flash) + '</div>' : '') + (WS.err ? '<div class="wmerr" role="alert">' + esc(WS.err) + '</div>' : '');
+  h += '<div class="tcard">' + (isTpl
+    ? '<div style="font-size:12px;color:var(--muted);margin-bottom:6px">Changes update only this saved template. Previously assigned schedules stay unchanged.</div>'
+    : '<div class="dsh" style="padding:0">Client' + (isNew ? '(s)' : '') + '</div>' + (isNew ? (window.tPick.on('wsc', function(ids){ WS.d.cids = ids; }), window.tPick.html('wsc', cl, d.cids, { label: 'Clients' })) : '<div style="padding:6px 0"><b>' + esc(cname(te, d.cids[0])) + '</b></div>')) +
+    wsIn('Schedule name', 'data-wsf="title" maxlength="40" placeholder="e.g. 4-week Strength Block"', d.title) + (isTpl ? '' : '<div class="dsg2"><label class="dslab">Start date<input type="date" data-wsf="start" value="' + esc(d.start) + '"></label><label class="dslab">End date<input type="date" data-wsf="end" value="' + esc(d.end) + '"></label></div><div class="dsmut" id="ws_len">' + wsLenTxt(d) + '</div>') + '</div>';
   h += '<div class="tcard"><div class="dsh" style="padding:0 0 8px">Weekly plan · tap a day</div>' + dayRow(di, d, function(i){ return d.days[i].length; }, 'ws') +
     '<div class="wsdh"><h3 style="margin:0">' + WFULL[di] + '</h3><span class="dsmut">' + (its.length ? its.length + ' exercise' + (its.length === 1 ? '' : 's') : 'Rest day') + '</span></div>' + wsIn('Day focus (optional)', 'data-wsf="dl:' + di + '" maxlength="40" placeholder="e.g. Chest &amp; Triceps"', d.dl[di]);
   h += its.map(function(it, i){ return wsCard(te, it, i, di, its.length); }).join('') + (its.length ? '' : '<div class="tempty">No exercises — this will be a rest day.</div>');
@@ -9630,10 +9910,14 @@ function wsEdit(u){
   var past = []; var seen = {};
   sch(te).slice().sort(function(a, b){ return a.date < b.date ? 1 : -1; }).forEach(function(s){ var k = s.title.toLowerCase() + '|' + s.items.length; if (!seen[k] && s.items.length && past.length < 25) { seen[k] = 1; past.push(s); } });
   var oth = wsAll(te).filter(function(s){ return s.id !== d.id; });
+  var savedWks = (window.tWLib ? window.tWLib.all(te) : []).filter(function(x){ return x.kind === 'weekly' && x.id !== WS.tplId; });
   h += '<div class="tcard"><div class="dsh" style="padding:0 0 6px">Reuse &amp; copy</div><div class="dsg2"><div><div class="dsmut" style="margin-bottom:4px">Copy ' + WDAYS[di] + ' to:</div><div class="wschips">' + WDAYS.map(function(n, i){ return i === di ? '' : '<button class="tchip' + (WS.cpto.indexOf(i) >= 0 ? ' on' : '') + '" data-ws="cp:' + i + '">' + n + '</button>'; }).join('') + '</div></div></div><button class="tbtn ghost" data-ws="cpgo" style="margin-top:8px"' + (its.length ? '' : ' disabled') + '>Copy to selected days</button>' +
     '<label class="dslab">Add a previous workout to ' + WDAYS[di] + '<select data-wsx="prevwo"><option value="">— Choose previous workout —</option>' + past.map(function(s){ return '<option value="' + esc(s.id) + '">' + esc(s.title) + ' · ' + esc(fDS(s.date)) + ' · ' + s.items.length + ' ex</option>'; }).join('') + '</select></label>' +
+    (savedWks.length ? '<label class="dslab">Start from a saved weekly workout<select data-wsx="savedwk"><option value="">— Choose saved weekly workout —</option>' + savedWks.map(function(s){ return '<option value="' + esc(s.id) + '">' + esc(s.title) + '</option>'; }).join('') + '</select></label>' : '') +
     '<label class="dslab">Start from a previous schedule<select data-wsx="prevwk"><option value="">— Copy a whole week —</option>' + oth.map(function(s){ return '<option value="' + esc(s.id) + '">' + esc(s.title) + ' · ' + esc(cname(te, s.cid)) + '</option>'; }).join('') + '</select></label></div>';
-  h += '<button class="tbtn" data-ws="save">' + (isNew ? 'Publish weekly plan' : 'Save & publish changes') + '</button><button class="tbtn ghost" data-ws="cancel" style="margin-top:8px">Cancel</button></div>';
+  h += isTpl
+    ? '<button class="tbtn" data-ws="savetpl_update">Save Changes to Library</button><button class="tbtn ghost" data-ws="cancel" style="margin-top:8px">Cancel</button></div>'
+    : '<div style="display:flex;gap:8px;flex-wrap:wrap"><button class="tbtn" data-ws="savetpl_draft" style="flex:1;min-width:130px;margin:0;background:var(--tsoft);color:var(--tacc);box-shadow:none">💾 Save Workout</button><button class="tbtn" data-ws="save" style="flex:2;min-width:150px;margin:0">' + (isNew ? 'Publish weekly plan' : 'Save & publish changes') + '</button></div><button class="tbtn ghost" data-ws="cancel" style="margin-top:8px">Cancel</button></div>';
   return h;
 }
 function wsLenTxt(d){ if (!okDate(d.start) || !okDate(d.end) || d.end < d.start) return 'Choose valid dates.'; var n = dayDiff(d.start, d.end) + 1; return n + ' days · ' + Math.ceil(n / 7) + ' week' + (Math.ceil(n / 7) === 1 ? '' : 's') + ' · repeats every week'; }
@@ -9664,18 +9948,63 @@ function wsSave(u){
   else d.cids.forEach(function(cid){ var sc = { id: uid('w'), cid: cid, title: d.title.trim(), start: d.start, end: d.end, days: clean(d.days), dl: d.dl.map(function(x){ return x.trim(); }), at: Date.now(), rev: 1, nt: false }; sc.days = sc.days.map(function(a){ return wsFresh(a); }); l.push(sc); wsSet(u.email, l); wsGen(u.email, sc); names.push(cname(u.email, cid)); });
   WS.flash = (d.id ? 'Schedule updated for ' : 'Weekly plan published to ') + names.join(', ') + ' ✓'; WS.mode = ''; WS.d = null; WS.pick = false; wsChk(); redraw();
 }
+window.tWSEditTemplate = function(tpl){
+  WS.tplId = tpl.id;
+  WS.d = { id: '', cids: [], title: tpl.title || '', start: today(), end: addD(today(), (tpl.durDays || 28) - 1), days: wsFreshDays(tpl.days || [[], [], [], [], [], [], []]), dl: (tpl.dl || ['', '', '', '', '', '', '']).slice() };
+  WS.day = Math.max(0, WS.d.days.findIndex(function(x){ return x.length; }));
+  WS.pick = false; WS.err = ''; WS.flash = ''; WS.cpto = []; WS.more = {}; WS.mode = 'edit';
+  DS.sec = 'week'; DS.mode = '';
+  window.tWMOpen('daily');
+};
+window.tWSAssignTemplate = function(te, tpl, cids, start, end){
+  if (!cids || !cids.length) return { err: 'Select at least one client.' };
+  if (!okDate(start) || !okDate(end) || end < start) return { err: 'Choose valid start and end dates.' };
+  if (dayDiff(start, end) > 180) return { err: 'A schedule can run for at most 26 weeks.' };
+  var existing = wsAll(te);
+  for (var c = 0; c < cids.length; c++) {
+    var ov = existing.filter(function(s){ return s.cid === cids[c] && s.start <= end && s.end >= start; })[0];
+    if (ov) return { err: cname(te, cids[c]) + ' already has “' + ov.title + '” from ' + fDS(ov.start) + ' to ' + fDS(ov.end) + '. Change the dates.' };
+  }
+  var l = existing.slice();
+  cids.forEach(function(cid){
+    var sc = { id: uid('w'), cid: cid, title: tpl.title, start: start, end: end, days: wsFreshDays(tpl.days || [[], [], [], [], [], [], []]), dl: (tpl.dl || ['', '', '', '', '', '', '']).slice(), at: Date.now(), rev: 1, nt: false, tplId: tpl.id };
+    l.push(sc); wsSet(te, l); wsGen(te, sc);
+  });
+  wsChk();
+  return { ok: 1, count: cids.length };
+};
 function wsClick(e){
   var b = e.target.closest && e.target.closest('[data-ws]'); if (!b || !b.closest('#trainer')) return; var u = tr(); if (!u) return;
   var a = b.dataset.ws.split(':'), k = a[0], v = a.slice(1).join(':'), d = WS.d, te = u.email;
-  if (k !== 'save') WS.flash = '';
-  if (k === 'new') { WS.d = newDraft(te); WS.day = 0; WS.pick = false; WS.err = ''; WS.cpto = []; WS.more = {}; WS.mode = 'edit'; redraw(); return; }
-  if (k === 'cancel') { WS.mode = ''; WS.d = null; WS.pick = false; WS.err = ''; redraw(); return; }
+  if (k !== 'save' && k !== 'savetpl' && k !== 'savetpl_draft' && k !== 'savetpl_update') WS.flash = '';
+  if (k === 'new') { WS.tplId = ''; WS.d = newDraft(te); WS.day = 0; WS.pick = false; WS.err = ''; WS.cpto = []; WS.more = {}; WS.mode = 'edit'; redraw(); return; }
+  if (k === 'cancel') { var backToLib = !!WS.tplId; WS.tplId = ''; WS.mode = ''; WS.d = null; WS.pick = false; WS.err = ''; if (backToLib && window.tWMOpen) { window.tWMOpen('asg'); return; } redraw(); return; }
   if (k === 'open') { WS.open[v] = !WS.open[v]; redraw(true); return; }
   if (k === 'perf') { DS.sec = 'perf'; DS.sel = ''; DS.pc = v; DS.pcs = [v]; redraw(); return; }
-  if (k === 'edit') { var sc = wsAll(te).filter(function(x){ return x.id === v; })[0]; if (!sc) return; WS.d = { id: sc.id, cids: [sc.cid], title: sc.title, start: sc.start, end: sc.end, days: cp(sc.days), dl: (sc.dl || ['', '', '', '', '', '', '']).slice() }; WS.day = Math.max(0, WS.d.days.findIndex(function(x){ return x.length; })); WS.pick = false; WS.err = ''; WS.cpto = []; WS.more = {}; WS.mode = 'edit'; redraw(); window.scrollTo(0, 0); return; }
-  if (k === 'next') { var s0 = wsAll(te).filter(function(x){ return x.id === v; })[0]; if (!s0) return; var len = dayDiff(s0.start, s0.end), st = addD(s0.end, 1); WS.d = { id: '', cids: [s0.cid], title: s0.title, start: st, end: addD(st, len), days: wsFreshDays(s0.days), dl: (s0.dl || ['', '', '', '', '', '', '']).slice() }; WS.day = Math.max(0, WS.d.days.findIndex(function(x){ return x.length; })); WS.pick = false; WS.err = ''; WS.cpto = []; WS.more = {}; WS.mode = 'edit'; DS.sec = 'week'; redraw(); window.scrollTo(0, 0); return; }
+  if (k === 'savetpl') {
+    var st0 = wsAll(te).filter(function(x){ return x.id === v; })[0]; if (!st0 || !window.tWLib) return;
+    var sr0 = window.tWLib.save(te, { kind: 'weekly', title: st0.title, days: st0.days, dl: st0.dl || ['', '', '', '', '', '', ''], durDays: okDate(st0.start) && okDate(st0.end) ? (dayDiff(st0.start, st0.end) + 1) : 28 });
+    WS.flash = sr0.ok ? '“' + st0.title + '” saved to Assigned Workouts → Saved Workouts ✓' : '';
+    WS.err = sr0.ok ? '' : sr0.err;
+    redraw(true); return;
+  }
+  if (k === 'edit') { WS.tplId = ''; var sc = wsAll(te).filter(function(x){ return x.id === v; })[0]; if (!sc) return; WS.d = { id: sc.id, cids: [sc.cid], title: sc.title, start: sc.start, end: sc.end, days: cp(sc.days), dl: (sc.dl || ['', '', '', '', '', '', '']).slice() }; WS.day = Math.max(0, WS.d.days.findIndex(function(x){ return x.length; })); WS.pick = false; WS.err = ''; WS.cpto = []; WS.more = {}; WS.mode = 'edit'; redraw(); window.scrollTo(0, 0); return; }
+  if (k === 'next') { WS.tplId = ''; var s0 = wsAll(te).filter(function(x){ return x.id === v; })[0]; if (!s0) return; var len = dayDiff(s0.start, s0.end), st = addD(s0.end, 1); WS.d = { id: '', cids: [s0.cid], title: s0.title, start: st, end: addD(st, len), days: wsFreshDays(s0.days), dl: (s0.dl || ['', '', '', '', '', '', '']).slice() }; WS.day = Math.max(0, WS.d.days.findIndex(function(x){ return x.length; })); WS.pick = false; WS.err = ''; WS.cpto = []; WS.more = {}; WS.mode = 'edit'; DS.sec = 'week'; redraw(); window.scrollTo(0, 0); return; }
   if (k === 'del') { var s1 = wsAll(te).filter(function(x){ return x.id === v; })[0]; if (!s1) return; if (!confirm('Delete “' + s1.title + '”? Upcoming workouts that were not started will be removed. Logged workouts stay in history.')) return; var S = wsStats(te, s1); wsSet(te, wsAll(te).filter(function(x){ return x.id !== v; })); s1.start = '9999-01-01'; s1.end = '9999-01-02'; s1.days = [[], [], [], [], [], [], []]; wsGen(te, s1); WS.flash = 'Schedule deleted.'; redraw(); return; }
   if (!d) return;
+  if (k === 'savetpl_draft' || k === 'savetpl_update') {
+    if (!window.tWLib) return;
+    var dur = (okDate(d.start) && okDate(d.end) && d.end >= d.start) ? (dayDiff(d.start, d.end) + 1) : 28;
+    var sr1 = window.tWLib.save(te, { kind: 'weekly', title: d.title, days: d.days, dl: d.dl, durDays: dur }, k === 'savetpl_update' ? WS.tplId : undefined);
+    if (sr1.err) { WS.err = sr1.err; redraw(true); return; }
+    WS.err = '';
+    if (k === 'savetpl_update') {
+      WS.tplId = ''; WS.mode = ''; WS.d = null; WS.pick = false;
+      if (window.tWMOpen) { window.tWMOpen('asg'); return; }
+    }
+    WS.flash = '“' + sr1.item.title + '” saved to Assigned Workouts → Saved Workouts ✓';
+    redraw(true); return;
+  }
   if (k === 'day') { WS.day = +v; WS.pick = false; WS.cpto = []; redraw(true); return; }
   if (k === 'addex') { WS.pick = !WS.pick; redraw(true); if (WS.pick) { var pk = document.querySelector('#trainer .wspick'); if (pk) pk.scrollIntoView({ block: 'nearest' }); } return; }
   if (k === 'pickdone') { WS.pick = false; WS.q = ''; redraw(true); return; }
@@ -9702,6 +10031,7 @@ function wsChange(e){
   if (t.dataset.wsx && d) {
     if (!t.value) return;
     if (t.dataset.wsx === 'prevwo') { var s = sch(u.email).filter(function(x){ return x.id === t.value; })[0]; if (s) { d.days[WS.day] = d.days[WS.day].concat(wsFresh(s.items)); WS.flash = ''; } redraw(true); }
+    else if (t.dataset.wsx === 'savedwk') { var sw = (window.tWLib ? window.tWLib.all(u.email) : []).filter(function(x){ return x.id === t.value; })[0]; if (sw) { d.days = wsFreshDays(sw.days || [[], [], [], [], [], [], []]); d.dl = (sw.dl || ['', '', '', '', '', '', '']).slice(); if (!d.title.trim()) d.title = sw.title; } redraw(true); }
     else if (t.dataset.wsx === 'prevwk') { var w = wsAll(u.email).filter(function(x){ return x.id === t.value; })[0]; if (w) { d.days = wsFreshDays(w.days); d.dl = (w.dl || ['', '', '', '', '', '', '']).slice(); if (!d.title.trim()) d.title = w.title; } redraw(true); }
     return;
   }
