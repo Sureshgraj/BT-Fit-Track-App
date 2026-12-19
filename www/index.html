@@ -1042,7 +1042,10 @@ function renderBell(u){
   $('notes').innerHTML = '<span class="mut">No notifications yet. Updates from your trainer will appear here.</span>';
 }
 $('bell').onclick = function(){
-  try { if (window.Notification && Notification.permission === 'default') Notification.requestPermission(); } catch (e) {}
+  try {
+    if (window.FT_NOTIFY && window.FT_NOTIFY.isNative()) { if (!window.FT_NOTIFY.hasPermission()) window.FT_NOTIFY.requestPermission(); }
+    else if (window.Notification && Notification.permission === 'default') Notification.requestPermission();
+  } catch (e) {}
   if (!(window.tOpenClientPanel && window.tOpenClientPanel('notifs'))) $('notes').classList.toggle('hidden');
 };
 function renderRing(u){
@@ -3365,7 +3368,7 @@ function sget(k){ var a = load(k, {}), u = me(); return (u && a[u.email]) || nul
 function sset(k, v){ var a = load(k, {}), u = me(); if (!u) return; a[u.email] = v; save(k, a); }
 function P(){ return sget('fit_tprofile') || {}; }
 function setP(o){ var p = P(); for (var k in o) p[k] = o[k]; sset('fit_tprofile', p); }
-var DEF = { theme: 'system', lang: 'en', sound: true, vibe: true, push: false, inactive: true, remind: true, weekly: false };
+var DEF = { theme: 'system', lang: 'en', sound: true, vibe: true, push: true, inactive: true, remind: true, weekly: false };
 function S(){ var s = sget('fit_tsettings') || {}, o = {}; for (var k in DEF) o[k] = s[k] !== undefined ? s[k] : DEF[k]; return o; }
 function setS(o){ var s = S(); for (var k in o) s[k] = o[k]; sset('fit_tsettings', s); }
 var VER = (typeof SUP !== 'undefined' && SUP.appVersion) || '1.0.0';
@@ -3406,6 +3409,15 @@ function beep(){
 }
 window.tNotify = function(title, body){
   if (!me()) return; var s = S();
+  if (s.push && window.FT_NOTIFY && window.FT_NOTIFY.isNative()) {
+    window.FT_NOTIFY.send(title, body, { quiet: !s.sound && !s.vibe }).then(function(ok){
+      if (!ok) {
+        if (s.sound) beep();
+        if (s.vibe && navigator.vibrate) { try { navigator.vibrate(120); } catch (e) {} }
+      }
+    });
+    return;
+  }
   if (s.sound) beep();
   if (s.vibe && navigator.vibrate) { try { navigator.vibrate(120); } catch (e) {} }
   if (s.push && window.Notification && Notification.permission === 'granted') { try { new Notification(title, { body: body }); } catch (e) {} }
@@ -3669,7 +3681,7 @@ function settingsV(){
   var s = S();
   return page(t('set'), '<div class="tcard"><h3 style="margin:0 0 8px">Appearance</h3><div>' + [['system', 'System'], ['light', '☀️ Light'], ['dark', '🌙 Dark']].map(function(m){ return '<button class="tchip' + (s.theme === m[0] ? ' on' : '') + '" data-p="theme:' + m[0] + '">' + m[1] + '</button>'; }).join('') + '</div></div>' +
     '<div class="tcard"><h3 style="margin:0">Client App features</h3><div class="prow" style="border:0"><span class="pt"><b>Community</b><small>Show Community to clients. Off = “Coming Soon” lock. Takes effect instantly.</small></span><button class="tsw' + (window.tFlags && window.tFlags.get('community_enabled') ? ' on' : '') + '" data-p="flag:community_enabled" role="switch" aria-checked="' + !!(window.tFlags && window.tFlags.get('community_enabled')) + '" aria-label="Community for clients"><i></i></button></div></div>' +
-    '<div class="tcard"><h3 style="margin:0">Notifications</h3>' + sw('push', s.push, 'Push notifications', 'Allow browser alerts') + sw('inactive', s.inactive, 'Inactive client alerts', 'Show bell badge') + sw('remind', s.remind, 'Reminder confirmations') + sw('weekly', s.weekly, 'Weekly summary') + '</div>' +
+    '<div class="tcard"><h3 style="margin:0">Notifications</h3>' + sw('push', s.push, 'Push notifications', 'Show system notification alerts') + sw('inactive', s.inactive, 'Inactive client alerts', 'Show bell badge') + sw('remind', s.remind, 'Reminder confirmations') + sw('weekly', s.weekly, 'Weekly summary') + '</div>' +
     '<div class="tcard"><h3 style="margin:0 0 4px">Language</h3><label for="st_lang" style="margin-top:0">App language (profile & navigation)</label><select id="st_lang">' + LANGS.map(function(l){ return '<option value="' + l[0] + '"' + (s.lang === l[0] ? ' selected' : '') + '>' + l[1] + '</option>'; }).join('') + '</select></div>' +
     '<div class="tcard"><h3 style="margin:0">Sound & vibration</h3>' + sw('sound', s.sound, 'Sound') + sw('vibe', s.vibe, 'Vibration') + '<button class="tbtn ghost" data-p="testfx">Test sound & vibration</button></div>' +
     '<div class="tcard"><h3 style="margin:0 0 4px">Your data</h3><div style="color:var(--muted);font-size:13px;margin-bottom:8px">Everything is saved on this device. Download a backup to keep it safe or move it to another device.</div><button class="tbtn ghost" data-p="exportjson">⬇ Download backup</button><button class="tbtn ghost" data-p="exportcsv">⬇ Export clients (CSV)</button><label class="tbtn ghost" style="display:block;text-align:center;cursor:pointer;margin-top:8px">⬆ Restore backup<input type="file" id="bk_file" accept=".json,application/json" hidden></label></div>' +
@@ -3781,9 +3793,14 @@ el('trainer').addEventListener('click', async function(e){
   if (k === 'tg') {
     var cur = S()[v], nxt = !cur;
     if (v === 'push' && nxt) {
-      if (!window.Notification) { T.sub = 'settings'; draw(); toast('This browser does not support notifications.', 1); return; }
-      var perm = Notification.permission === 'granted' ? 'granted' : await Notification.requestPermission();
-      if (perm !== 'granted') { draw(); toast('Notifications are blocked in your browser settings.', 1); return; }
+      if (window.FT_NOTIFY && window.FT_NOTIFY.isNative()) {
+        var nok = await window.FT_NOTIFY.requestPermission();
+        if (!nok) { draw(); toast('Notifications are blocked in your phone settings.', 1); return; }
+      } else {
+        if (!window.Notification) { T.sub = 'settings'; draw(); toast('This browser does not support notifications.', 1); return; }
+        var perm = Notification.permission === 'granted' ? 'granted' : await Notification.requestPermission();
+        if (perm !== 'granted') { draw(); toast('Notifications are blocked in your browser settings.', 1); return; }
+      }
     }
     setS((function(o){ o[v] = nxt; return o; })({})); draw(); return;
   }
@@ -5948,6 +5965,25 @@ function openList(){
   if (u.role === 'trainer') { var T = window.__T; if (!T || !window.__draw) return; T.tab = 'notifs'; T.cid = null; window.__draw(); window.scrollTo(0, 0); }
   else if (window.tOpenClientPanel) window.tOpenClientPanel('notifs');
 }
+window.tOpenNotifList = openList;
+function deliverSystem(u, pool){
+  var N = window.FT_NOTIFY;
+  if (!N || !N.isNative()) return Promise.resolve(false);
+  if (u.role === 'trainer') {
+    if (window.tPref && window.tPref('push') === false) return Promise.resolve(true);
+    var qt = window.tPref && window.tPref('sound') === false && window.tPref('vibe') === false;
+    var tTitle = pool.length > 1 ? pool.length + ' new notifications' : (pool[0].title || 'BT Fit Track');
+    var tBody = pool.length > 1 ? (pool[0].title || '') : (pool[0].msg || '');
+    return N.send(tTitle, tBody, { quiet: !!qt });
+  }
+  if (window.tCSAllow) { pool = pool.filter(window.tCSAllow); if (!pool.length) return Promise.resolve(true); }
+  var q = window.tCSGet ? (window.tCSGet('sound') === false && window.tCSGet('vib') === false) : false;
+  var items = pool.length > 3
+    ? [{ title: pool.length + ' new notifications', msg: (pool[0].title || '') + ' · +' + (pool.length - 1) + ' more' }]
+    : pool.slice(0, 3);
+  return Promise.all(items.map(function(n){ return N.send(n.title || 'BT Fit Track', n.msg || '', { quiet: q }); }))
+    .then(function(rs){ return rs.some(Boolean); });
+}
 function push(u, pool){
   if (u.role === 'trainer') { try { window.tNotify && window.tNotify(pool.length > 1 ? pool.length + ' new notifications' : pool[0].title, pool.length > 1 ? pool[0].title : pool[0].msg); } catch (e) {} return; }
   if (window.tCSAllow) { pool = pool.filter(window.tCSAllow); if (!pool.length) return; }
@@ -5972,7 +6008,17 @@ function tick(){
     if (last) A.forEach(function(n){ if (!n.read && n.t > last && !ids[n.id]) { ids[n.id] = 1; pool.push(n); } });
     if (pool.length || !last) { P[u.email] = Date.now(); save('fit_nfpop', P); }
     pool.sort(function(a, b){ return b.t - a.t; });
-    if (pool.length) { toast(pool); push(u, pool); if (u.role === 'trainer' && window.__T && window.__T.tab === 'notifs' && window.__draw) window.__draw(); else if (u.role === 'client' && document.getElementById('cmain') && !document.getElementById('cpanel').classList.contains('hidden') && /Notifications/.test(document.getElementById('cmain').textContent)) { try { window.tOpenClientPanel('notifs'); } catch (e) {} } }
+    if (pool.length) {
+      if (window.FT_NOTIFY && window.FT_NOTIFY.isNative()) {
+        (function(usr, pl){
+          deliverSystem(usr, pl).then(function(sent){ if (!sent) { toast(pl); push(usr, pl); } });
+        })(u, pool);
+      } else {
+        toast(pool); push(u, pool);
+      }
+      if (u.role === 'trainer' && window.__T && window.__T.tab === 'notifs' && window.__draw) window.__draw();
+      else if (u.role === 'client' && document.getElementById('cmain') && !document.getElementById('cpanel').classList.contains('hidden') && /Notifications/.test(document.getElementById('cmain').textContent)) { try { window.tOpenClientPanel('notifs'); } catch (e) {} }
+    }
     badges();
   } catch (e) {} finally { busy = false; }
 }
@@ -5985,7 +6031,12 @@ setInterval(function(){ var u = sess(), e = u && u.email; if (e !== lastE) { las
 setInterval(tick, 15000);
 document.addEventListener('click', function(e){
   var b = e.target.closest && e.target.closest('.tbell');
-  if (b) { try { if (window.Notification && Notification.permission === 'default') Notification.requestPermission(); } catch (x) {} }
+  if (b) {
+    try {
+      if (window.FT_NOTIFY && window.FT_NOTIFY.isNative()) { if (!window.FT_NOTIFY.hasPermission()) window.FT_NOTIFY.requestPermission(); }
+      else if (window.Notification && Notification.permission === 'default') Notification.requestPermission();
+    } catch (x) {}
+  }
 }, true);
 window.tNfClient = function(kind){
   var q = function(s){ return document.querySelector(s); }, go = function(f, ms){ setTimeout(f, ms); };
@@ -8901,6 +8952,7 @@ document.head.appendChild(CSS);
 })();
 </script>
 
+<script src="ft-notify.js"></script>
 <script src="ft-config.js"></script>
 <script src="ft-cloud.js"></script>
 <script src="ft-sync.js"></script>
