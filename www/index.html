@@ -4376,11 +4376,11 @@ function prefill(ctx, c, rec, sec){
 }
 function histH(ctx, sec, rec, cEmail){
   var S = SEC[sec];
-  if (ctx.role === 'trainer' && sec === 'comp') {
+  if (ctx.role === 'trainer' && REVSECS.indexOf(sec) >= 0) {
     var cl = compSort(rec[sec]).reverse().slice(0, 60);
     if (!cl.length) return '<div class="tempty">No records yet.</div>';
     return cl.map(function(x){
-      var open = !!CEXP[x.id];
+      var ek = sec + ':' + x.id, open = !!CEXP[ek];
       var head = '<button type="button" data-k="cexp:' + esc(x.id) + '" aria-expanded="' + open + '" style="display:flex;justify-content:space-between;align-items:center;gap:10px;width:100%;margin:0;padding:12px 0;background:none;border:0;color:var(--text);font-weight:600;font-size:15px;box-shadow:none;text-align:left"><span>' + (open ? '▾ ' : '▸ ') + fdate(x.d) + '</span>' + revBadge(x) + '</button>';
       var body = '';
       if (open) {
@@ -4437,16 +4437,16 @@ function secH(ctx, cid, sec){
     h += '<div class="tcard"><h3 style="margin:0 0 4px">' + (S.daily ? 'Add / update entry' : 'Update details') + '</h3>' + (S.daily ? '<label for="f__d">Date</label><input id="f__d" type="date" max="' + today() + '" value="' + today() + '">' : '') + S.f.map(function(f){ return fieldH(f, v[f.k], S); }).join('') + msgH() +
       '<button class="tbtn" data-k="save">' + (ctx.role === 'client' ? 'Submit to trainer' : 'Save') + '</button></div>';
   } else if (ctx.role === 'trainer') {
-    var lt = latest(rec[sec]);
+    var secSorted = compSort(rec[sec]), lt = secSorted.length ? secSorted[secSorted.length - 1] : null;
     h += '<div class="tcard"><h3 style="margin:0 0 2px">Latest submission</h3>' + (lt ? '<div style="color:var(--muted);font-size:13px">For ' + fdate(lt.d) + ' · Last updated ' + stamp(lt) + ' · ' + (lt.by === 'client' ? 'by client' : 'by trainer') + '</div>' + detailH(S, lt.data, lt.x) : '<div class="tempty">No data submitted yet.</div>') + '</div>' +
       '<div class="tcard"><h3 style="margin:0 0 4px">Request Re-update</h3><div style="color:var(--muted);font-size:13px">View only. Ask ' + esc(c.name) + ' to update this section again.</div><label for="rq_n">Note (optional)</label><input id="rq_n" maxlength="150" placeholder="e.g. Please add today’s values">' + msgH() + '<button class="tbtn" data-k="req-one">Ask client to update again</button></div>';
   } else h += msgH();
   if (S.ch) {
     var tm = stOf(ctx).tm, key = tm[sec] || S.ch[0][0], cur = S.ch.filter(function(x){ return x[0] === key; })[0] || S.ch[0];
-    var pts = []; rec[sec].forEach(function(r){ if (typeof r.data[cur[0]] === 'number') pts.push({ d: r.d, v: r.data[cur[0]] }); });
+    var pts = []; compSort(rec[sec]).forEach(function(r){ if (typeof r.data[cur[0]] === 'number') pts.push({ d: r.d, v: r.data[cur[0]] }); });
     h += '<div class="tcard"><h3 style="margin:0 0 8px">Progress chart</h3><div style="margin-bottom:8px">' + S.ch.map(function(x){ return '<button class="tchip' + (x[0] === cur[0] ? ' on' : '') + '" data-k="m:' + x[0] + '" style="margin-bottom:6px">' + esc(x[1]) + '</button>'; }).join('') + '</div>' + lineChart(pts, cur[2], cur[1]) + '</div>';
   }
-  h += '<div class="tcard"><h3 style="margin:0">Historical records</h3>' + histH(ctx, sec, rec) + '</div>';
+  h += '<div class="tcard"><h3 style="margin:0 0 4px">Historical Records</h3>' + histH(ctx, sec, rec) + '</div>';
   if (sec === 'comp' && window.tdeeCard) h += window.tdeeCard(ctx.role, ctx.role === 'client' ? (sess() || {}).email : c.email, 'tcard');
   return h;
 }
@@ -4602,7 +4602,7 @@ function handle(e){
   }
   if (!c || !rec) return;
   if (k === 'm') { stOf(ctx).tm[sec] = v; redraw(ctx); return; }
-  if (k === 'cexp') { CEXP[v] = !CEXP[v]; redraw(ctx); return; }
+  if (k === 'cexp') { var ek2 = sec + ':' + v; CEXP[ek2] = !CEXP[ek2]; redraw(ctx); return; }
   if (k === 'save') { save_(ctx, cid, sec); redraw(ctx); return; }
   if (k === 'rv') {
     if (!can(ctx, 'review')) return;
