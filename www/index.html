@@ -3281,6 +3281,45 @@ $('tipc').addEventListener('click', function(){
   document.body.appendChild(ov);
   ov.onclick = function(e){ if (e.target === ov || e.target.id === 'bu_cx') buClose(); };
 });
+(function(){
+  var tipTimer = 0, sx = 0, sy = 0, swiped = false;
+  function tipActive(){
+    if (document.hidden) return false;
+    if (document.getElementById('bu_ov')) return false;
+    var dash = $('dash'), ht = $('htool');
+    return !!(dash && !dash.classList.contains('hidden') && (!ht || ht.classList.contains('hidden')));
+  }
+  function restartTipTimer(){
+    clearInterval(tipTimer);
+    tipTimer = setInterval(function(){
+      if (!tipActive()) return;
+      ti = (ti + 1) % TIPPIC.length;
+      showTip();
+    }, 3000);
+  }
+  $('tp').onclick = function(){ ti = (ti + TIPPIC.length - 1) % TIPPIC.length; showTip(); restartTipTimer(); };
+  $('tn').onclick = function(){ ti = (ti + 1) % TIPPIC.length; showTip(); restartTipTimer(); };
+  var tc = $('tipc');
+  tc.addEventListener('touchstart', function(e){
+    if (!e.touches || !e.touches.length) return;
+    sx = e.touches[0].clientX; sy = e.touches[0].clientY; swiped = false;
+  }, { passive: true });
+  tc.addEventListener('touchend', function(e){
+    if (!e.changedTouches || !e.changedTouches.length) return;
+    var dx = e.changedTouches[0].clientX - sx, dy = e.changedTouches[0].clientY - sy;
+    if (Math.abs(dx) >= 40 && Math.abs(dx) > Math.abs(dy)) {
+      swiped = true;
+      ti = dx < 0 ? (ti + 1) % TIPPIC.length : (ti + TIPPIC.length - 1) % TIPPIC.length;
+      showTip();
+      restartTipTimer();
+    }
+  }, { passive: true });
+  tc.addEventListener('click', function(e){
+    if (swiped) { swiped = false; e.stopImmediatePropagation(); e.preventDefault(); }
+  }, true);
+  document.addEventListener('visibilitychange', function(){ if (!document.hidden) restartTipTimer(); });
+  restartTipTimer();
+})();
 var cv = null, cunit = 'metric';
 function fillFields(){
   var us = cunit === 'us', r = function(x, d){ return x ? String(+x.toFixed(d)) : ''; };
