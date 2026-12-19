@@ -28,6 +28,12 @@ jobs:
 
       - run: npx cap sync android
 
+      - name: Apply BT FitTrack launcher icon and splash screen
+        run: |
+          python3 -m venv /tmp/icon-venv
+          /tmp/icon-venv/bin/pip install -q pillow
+          /tmp/icon-venv/bin/python scripts/generate-android-assets.py
+
       - name: Build debug APK
         working-directory: android
         run: ./gradlew assembleDebug
