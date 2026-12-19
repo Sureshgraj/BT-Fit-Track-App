@@ -185,6 +185,69 @@
     return ch;
   }
 
+  // Notification status tracking helpers (Phase 17). Strictly forward-only: pending < sent < delivered < read.
+  var NF_RANK = { pending: 1, sent: 2, delivered: 3, read: 4 };
+  var NF_STATE_KEY = 'fit_nfstate';
+  async function registerNotifications(items) {
+    if (!Array.isArray(items) || !items.length) return { ok: true, json: [] };
+    return rpc('register_notifications', { p_items: items });
+  }
+  async function listMyNotifications(limit, onlyUndelivered) {
+    return rpc('list_my_notifications', { p_limit: limit || 200, p_only_undelivered: !!onlyUndelivered });
+  }
+  async function markNotificationsStatus(keys, status) {
+    if (!Array.isArray(keys) || !keys.length) return { ok: true, json: 0 };
+    return rpc('mark_notifications_status', { p_event_keys: keys, p_status: status });
+  }
+  async function markAllNotificationsRead() {
+    return rpc('mark_all_notifications_read');
+  }
+  async function hydrateNotifications(s) {
+    if (!s || !s.email) return false;
+    try {
+      var r = await listMyNotifications(300, false);
+      if (!r.ok || !Array.isArray(r.json)) return false;
+      var em = lc(s.email);
+      var stAll = load(NF_STATE_KEY, {});
+      var map = stAll[em] = stAll[em] || {};
+      var seenAll = load('fit_nfseen', {});
+      var seen = seenAll[em] = Array.isArray(seenAll[em]) ? seenAll[em].slice() : [];
+      var nfAll = load('fit_tnotifs', {});
+      var list = Array.isArray(nfAll[em]) ? nfAll[em].slice() : [];
+      var stCh = false, seenCh = false, nfCh = false;
+      r.json.forEach(function (row) {
+        var ek = row && row.event_key; if (!ek) return;
+        var sr = NF_RANK[row.status] || 0; if (!sr) return;
+        var cur = map[ek];
+        var cr = cur ? (NF_RANK[cur.st] || 0) : 0;
+        if (sr > cr) {
+          map[ek] = {
+            st: row.status,
+            t: row.created_at ? (Date.parse(row.created_at) || Date.now()) : Date.now(),
+            stAt: row.sent_at ? Date.parse(row.sent_at) : (cur && cur.stAt || null),
+            dt: row.delivered_at ? Date.parse(row.delivered_at) : (cur && cur.dt || null),
+            rt: row.read_at ? Date.parse(row.read_at) : (cur && cur.rt || null),
+            id: row.id || (cur && cur.id) || null
+          };
+          stCh = true;
+        }
+        if (sr >= 3) {
+          if (seen.indexOf(ek) === -1) { seen.push(ek); seenCh = true; }
+          if (window.FT_NOTIFY && window.FT_NOTIFY.markSent) window.FT_NOTIFY.markSent(ek);
+        }
+        if (sr === 4) {
+          list.forEach(function (n) { if ((n.key === ek || n.id === ek) && !n.read) { n.read = true; n.status = 'read'; nfCh = true; } });
+        } else if (sr >= 3) {
+          list.forEach(function (n) { if ((n.key === ek || n.id === ek) && !n.status) { n.status = row.status; nfCh = true; } });
+        }
+      });
+      if (stCh) save(NF_STATE_KEY, stAll);
+      if (seenCh) { seenAll[em] = seen.slice(-1500); save('fit_nfseen', seenAll); }
+      if (nfCh) { nfAll[em] = list; save('fit_tnotifs', nfAll); }
+      return stCh || nfCh;
+    } catch (e) { return false; }
+  }
+
   window.FT_CLOUD_API = {
     call: call, rpc: rpc, authGet: authGet, lc: lc, first: first, URL: URLX, KEY: KEY, token: token,
     searchClients: searchClients,
@@ -193,9 +256,15 @@
     respondClientRequest: respondClientRequest,
     removeMyTrainer: removeMyTrainer,
     listConnectionRequests: listConnectionRequests,
-    refreshLinksNow: refreshLinksNow
+    refreshLinksNow: refreshLinksNow,
+    registerNotifications: registerNotifications,
+    listMyNotifications: listMyNotifications,
+    markNotificationsStatus: markNotificationsStatus,
+    markAllNotificationsRead: markAllNotificationsRead,
+    hydrateNotifications: hydrateNotifications
   };
   window.FT_CONN = window.FT_CLOUD_API;
+  window.FT_NOTIF_CLOUD = window.FT_CLOUD_API;
   var busy = false;
   async function go() {
     if (busy) return; busy = true; var btn = g('go'); btn.disabled = true;
@@ -229,7 +298,10 @@
       var nm = (first(await call('/rest/v1/profiles?select=full_name&id=eq.' + authGet().uid)) || {}).full_name || name || email.split('@')[0];
       localSession(email, nm, st.role);
       await syncLinks({ email: email, name: nm, role: st.role });
+      await hydrateNotifications({ email: email, name: nm, role: st.role });
+      window.FT_NF_HYDRATED = true;
       if (window.FT_SYNC) window.FT_SYNC.start();
+      if (window.tNfPoll) try { window.tNfPoll(); } catch (e) {}
       g('pw').value = '';
       if (window.logLogin) window.logLogin(email);
       render();
@@ -254,11 +326,13 @@
   async function watch(isBoot) {
     var s = load('fit_session', null);
     if (!s) {
+      window.FT_NF_HYDRATED = true;
       if (isBoot) { render(); finishBoot(); }
       return;
     }
     if (!authGet()) {
       await forceOut('Please log in again.');
+      window.FT_NF_HYDRATED = true;
       if (isBoot) finishBoot();
       return;
     }
@@ -275,11 +349,16 @@
         roleChanged = true;
       }
       var linksChanged = await syncLinks(s);
-      if (linksChanged && window.tNfPoll) try { window.tNfPoll(); } catch (e) {}
+      var nfChanged = await hydrateNotifications(s);
+      window.FT_NF_HYDRATED = true;
+      if ((linksChanged || nfChanged) && window.tNfPoll) try { window.tNfPoll(); } catch (e) {}
       if (roleChanged || linksChanged) render();
       if (window.FT_SYNC) window.FT_SYNC.start();
     } catch (e) { }
-    finally { if (isBoot) finishBoot(); }
+    finally {
+      window.FT_NF_HYDRATED = true;
+      if (isBoot) finishBoot();
+    }
   }
   watch(true); setInterval(function () { watch(false); }, 60000);
   document.addEventListener('visibilitychange', function () { if (!document.hidden) watch(false); });

@@ -3910,10 +3910,10 @@ window.tPref = function(k){ return S()[k]; };
 function beep(){
   try { var C = window.AudioContext || window.webkitAudioContext, c = new C(), o = c.createOscillator(), g = c.createGain(); o.connect(g); g.connect(c.destination); o.frequency.value = 880; g.gain.setValueAtTime(.15, c.currentTime); o.start(); o.stop(c.currentTime + .15); } catch (e) {}
 }
-window.tNotify = function(title, body){
+window.tNotify = function(title, body, opts){
   if (!me()) return; var s = S();
   if (s.push && window.FT_NOTIFY && window.FT_NOTIFY.isNative()) {
-    window.FT_NOTIFY.send(title, body, { quiet: !s.sound && !s.vibe }).then(function(ok){
+    window.FT_NOTIFY.send(title, body, Object.assign({ quiet: !s.sound && !s.vibe }, opts || {})).then(function(ok){
       if (!ok) {
         if (s.sound) beep();
         if (s.vibe && navigator.vibrate) { try { navigator.vibrate(120); } catch (e) {} }
@@ -4433,7 +4433,11 @@ function putRec(ctx, cid, r){
 function notify(email, msg, ref){
   if (!email) return;
   var a = load('fit_tnotifs', {}), l = a[email] || [];
-  l.push({ id: uid(), t: Date.now(), msg: msg, ref: ref || null, read: false }); a[email] = l.slice(-60); save('fit_tnotifs', a);
+  var id = uid();
+  var key = (ref && ref.key) ? String(ref.key) : ('ntf:' + id);
+  if (l.some(function(x){ return x && x.key === key; })) return;
+  l.push({ id: id, key: key, t: Date.now(), msg: msg, ref: ref || null, read: false, status: 'pending' });
+  a[email] = l.slice(-200); save('fit_tnotifs', a);
 }
 window.tUnread = function(){ var u = sess(); return u ? (load('fit_tnotifs', {})[u.email] || []).filter(function(n){ return !n.read; }).length : 0; };
 
@@ -4949,11 +4953,11 @@ function handle(e){
   if (k === 'notifs') { CS.sec = 'notifs'; drawClient(); return; }
   if (k === 'nback') { if (ctx.role === 'trainer') { T.tab = 'home'; window.__draw(); window.scrollTo(0, 0); } else if (CS.nf) { CS.nf = 0; closeCP(); } else { CS.sec = ''; drawClient(); } return; }
   if (k === 'inact') { T.f = 'inactive'; T.tab = 'clients'; T.cid = null; window.__draw(); return; }
-  if (k === 'nclear') { if (!confirm('Clear all notifications?')) return; var a3 = load('fit_tnotifs', {}); a3[ctx.email] = []; save('fit_tnotifs', a3); if (window.tNfBadges) window.tNfBadges(); redraw(ctx); return; }
-  if (k === 'nall') { var a1 = load('fit_tnotifs', {}); (a1[ctx.email] || []).forEach(function(n){ n.read = true; }); save('fit_tnotifs', a1); if (window.tNfBadges) window.tNfBadges(); redraw(ctx); return; }
+  if (k === 'nclear') { if (!confirm('Clear all notifications?')) return; var a3 = load('fit_tnotifs', {}), oldKeys = (a3[ctx.email] || []).map(function(n){ return n.key || n.id; }).filter(Boolean); if (window.tNfMarkRead && oldKeys.length) window.tNfMarkRead(oldKeys); a3[ctx.email] = []; save('fit_tnotifs', a3); if (window.tNfBadges) window.tNfBadges(); redraw(ctx); return; }
+  if (k === 'nall') { var a1 = load('fit_tnotifs', {}); (a1[ctx.email] || []).forEach(function(n){ n.read = true; n.status = 'read'; }); save('fit_tnotifs', a1); if (window.tNfMarkAllRead) window.tNfMarkAllRead(); if (window.tNfBadges) window.tNfBadges(); redraw(ctx); return; }
   if (k === 'nopen') {
     var a2 = load('fit_tnotifs', {}), nn = (a2[ctx.email] || []).filter(function(n){ return n.id === v; })[0]; if (!nn) return;
-    nn.read = true; save('fit_tnotifs', a2); if (window.tNfBadges) window.tNfBadges();
+    nn.read = true; nn.status = 'read'; save('fit_tnotifs', a2); if (window.tNfMarkRead) window.tNfMarkRead([nn.key || nn.id]); if (window.tNfBadges) window.tNfBadges();
     var rf = nn.ref || {};
     if (ctx.role === 'trainer') {
       if (rf.fu) { T.tab = 'hf'; T.cid = null; window.__draw(); window.scrollTo(0, 0); return; }
@@ -5970,7 +5974,8 @@ el('mtBody').addEventListener('click', function(e){
     var all = load('fit_tprog', {}), rec = ((all[x.te] || {})[x.c.id]); if (!rec) return;
     var rq = (rec.reqs || []).filter(function(r){ return r.id === v; })[0]; if (!rq) return;
     rq.reply = { t: Date.now(), text: tx }; save('fit_tprog', all);
-    var nf = load('fit_tnotifs', {}), l = nf[x.te] || []; l.push({ id: 'n' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), t: Date.now(), msg: x.c.name + ' replied to your request (' + (SECN[rq.sec] || rq.sec) + '): ' + tx.slice(0, 80), ref: { cid: x.c.id, sec: 'reqs' }, read: false }); nf[x.te] = l.slice(-60); save('fit_tnotifs', nf);
+    var nf = load('fit_tnotifs', {}), l = nf[x.te] || [], rk = 'rqreply:' + rq.id + ':' + rq.reply.t;
+    if (!l.some(function(n){ return n && n.key === rk; })) { l.push({ id: 'n' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), key: rk, t: Date.now(), msg: x.c.name + ' replied to your request (' + (SECN[rq.sec] || rq.sec) + '): ' + tx.slice(0, 80), ref: { cid: x.c.id, sec: 'reqs' }, read: false, status: 'pending' }); nf[x.te] = l.slice(-200); save('fit_tnotifs', nf); }
     MT.flash = 'Reply sent to your trainer ✓'; page(); paintBadge();
   }
 });
@@ -6416,11 +6421,11 @@ function sweep(){
     var all = load('fit_tclients', {}), nf = load('fit_tnotifs', {}), ch = false, now = Date.now();
     Object.keys(all).forEach(function(te){ (all[te] || []).forEach(function(c){
       if (!c.email) return; var s = info(c.email, c.joined); if (s.st === 'Updated') return;
-      var k1 = 'wk:due:' + s.due, l1 = nf[c.email] || [];
-      if (!l1.some(function(n){ return n.ref && n.ref.wk === k1; })) { l1.push({ id: uid(), t: now, msg: s.st === 'Overdue' ? 'Your weekly check-in was due on ' + fY(s.due) + '. Please update your weight and waist.' : 'Your weekly check-in is due. Update your weight and waist.', ref: { wk: k1 }, read: false }); nf[c.email] = l1.slice(-60); ch = true; }
+      var k1 = 'wk:due:' + s.due, ek1 = 'wkdue:' + String(c.email).toLowerCase() + ':' + s.due, l1 = nf[c.email] || [];
+      if (!(window.tNfHasKey && window.tNfHasKey(c.email, ek1)) && !l1.some(function(n){ return (n.key === ek1) || (n.ref && n.ref.wk === k1); })) { l1.push({ id: uid(), key: ek1, t: now, title: 'Weekly check-in', msg: s.st === 'Overdue' ? 'Your weekly check-in was due on ' + fY(s.due) + '. Please update your weight and waist.' : 'Your weekly check-in is due. Update your weight and waist.', ref: { wk: k1 }, read: false, status: 'pending' }); nf[c.email] = l1.slice(-200); ch = true; }
       if (s.st === 'Overdue') {
-        var k2 = 'wk:od:' + c.id + ':' + s.due, l2 = nf[te] || [];
-        if (!l2.some(function(n){ return n.ref && n.ref.wk === k2; })) { l2.push({ id: uid(), t: now, msg: c.name + ' missed their weekly check-in (was due ' + fY(s.due) + ').', ref: { wk: k2, cid: c.id }, read: false }); nf[te] = l2.slice(-60); ch = true; }
+        var k2 = 'wk:od:' + c.id + ':' + s.due, ek2 = 'wkod:' + c.id + ':' + s.due, l2 = nf[te] || [];
+        if (!(window.tNfHasKey && window.tNfHasKey(te, ek2)) && !l2.some(function(n){ return (n.key === ek2) || (n.ref && n.ref.wk === k2); })) { l2.push({ id: uid(), key: ek2, t: now, title: 'Missed weekly check-in', msg: c.name + ' missed their weekly check-in (was due ' + fY(s.due) + ').', ref: { wk: k2, cid: c.id }, read: false, status: 'pending' }); nf[te] = l2.slice(-200); ch = true; }
       }
     }); });
     if (ch) save('fit_tnotifs', nf);
@@ -6500,7 +6505,7 @@ document.getElementById('tbody').addEventListener('click', function(e){
   }
   rec.id = uid(); rec.t = Date.now(); rec.d = tk();
   var all = load('fit_wchk', {}); all[u.email] = (all[u.email] || []).concat([rec]); save('fit_wchk', all); try { if (window.tReqDoneSec) window.tReqDoneSec('wchk'); } catch (e) {}
-  if (f) { var nf = load('fit_tnotifs', {}), l = nf[f.te] || []; l.push({ id: uid(), t: Date.now(), msg: f.c.name + ' submitted their weekly check-in.', ref: { wk: 'sub:' + rec.id, cid: f.c.id }, read: false }); nf[f.te] = l.slice(-60); save('fit_tnotifs', nf); }
+  if (f) { var nf = load('fit_tnotifs', {}), l = nf[f.te] || [], sk = 'wksub:' + rec.id; if (!l.some(function(n){ return n && n.key === sk; })) { l.push({ id: uid(), key: sk, t: Date.now(), title: 'Weekly check-in submitted', msg: f.c.name + ' submitted their weekly check-in.', ref: { wk: 'sub:' + rec.id, cid: f.c.id }, read: false, status: 'pending' }); nf[f.te] = l.slice(-200); save('fit_tnotifs', nf); } }
   FLASH = 'Check-in submitted ✓ Next check-in ' + fY(addD(rec.d, 7)) + '.'; renderTool(); upd(); window.scrollTo(0, 0);
 });
 
@@ -6562,7 +6567,7 @@ document.getElementById('trainer').addEventListener('click', function(e){
     var c = mine(u).filter(function(x){ return x.id === v; })[0]; if (!c || !c.email) return;
     var s = info(c.email, c.joined), rq = load('fit_wchk_req', {});
     if (s.st !== 'Overdue' || rq[c.id] === tk()) return;
-    var nf = load('fit_tnotifs', {}), l = nf[c.email] || []; l.push({ id: uid(), t: Date.now(), msg: u.name + ' asked you to complete your weekly check-in.', ref: { wk: 'req:' + tk() }, read: false }); nf[c.email] = l.slice(-60); save('fit_tnotifs', nf);
+    var nf = load('fit_tnotifs', {}), l = nf[c.email] || [], qk = 'wkreq:' + c.id + ':' + tk(); if (!l.some(function(n){ return n && n.key === qk; })) { l.push({ id: uid(), key: qk, t: Date.now(), title: 'Weekly check-in reminder', msg: u.name + ' asked you to complete your weekly check-in.', ref: { wk: 'req:' + tk() }, read: false, status: 'pending' }); nf[c.email] = l.slice(-200); save('fit_tnotifs', nf); }
     rq[c.id] = tk(); save('fit_wchk_req', rq); W.flash = 'Reminder sent to ' + c.name + ' ✓';
   }
   window.__draw(); window.scrollTo(0, 0);
@@ -6581,30 +6586,134 @@ sweep(); upd();
 </style>
 <script>
 (function(){
+if (window.__ftNfInit) return;
+window.__ftNfInit = true;
 var DAY = 864e5;
+var ST_KEY = 'fit_nfstate';
+var RANK = { pending: 1, sent: 2, delivered: 3, read: 4 };
+var inFlight = {};
 function sess(){ return load('fit_session', null); }
+function lc(s){ return String(s || '').trim().toLowerCase(); }
 function uid(){ return 'n' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7); }
 function dkey(ms){ var d = new Date(ms), p = function(n){ return (n < 10 ? '0' : '') + n; }; return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate()); }
 function fD(x){ var d = typeof x === 'number' ? new Date(x) : new Date(x + 'T12:00:00'); return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' }); }
 var SECN = { log: 'Today’s Log', assess: 'Fitness Assessment', life: 'Lifestyle Profile', health: 'Health Profile', comp: 'Body Composition', meas: 'Body Measurements' };
 
+function stLoad(){ var a = load(ST_KEY, {}); return (a && typeof a === 'object') ? a : {}; }
+function stMap(email){ var em = lc(email), a = stLoad(); return a[em] || {}; }
+function stGet(email, key){ var m = stMap(email); return key && m[key] ? m[key].st : ''; }
+function stSetMany(email, keys, status){
+  if (!email || !keys || !keys.length) return;
+  var em = lc(email), r = RANK[status] || 0; if (!r) return;
+  var all = stLoad(), m = all[em] = all[em] || {}, ch = false, now = Date.now();
+  keys.forEach(function(k){
+    if (!k) return;
+    var cur = m[k], cr = cur ? (RANK[cur.st] || 0) : 0;
+    if (r <= cr) return;
+    m[k] = {
+      st: status,
+      t: (cur && cur.t) || now,
+      stAt: r >= 2 ? ((cur && cur.stAt) || now) : (cur && cur.stAt || null),
+      dt: r >= 3 ? ((cur && cur.dt) || now) : (cur && cur.dt || null),
+      rt: r >= 4 ? ((cur && cur.rt) || now) : (cur && cur.rt || null)
+    };
+    ch = true;
+  });
+  if (ch) {
+    // Keep ledger bounded without losing recent read/delivered status.
+    var ks = Object.keys(m);
+    if (ks.length > 2000) {
+      ks.sort(function(a, b){ return ((m[a] && (m[a].rt || m[a].dt || m[a].t)) || 0) - ((m[b] && (m[b].rt || m[b].dt || m[b].t)) || 0); });
+      ks.slice(0, ks.length - 1800).forEach(function(k){ delete m[k]; });
+    }
+    save(ST_KEY, all);
+  }
+  if (r >= 3) {
+    var nfAll = load('fit_tnotifs', {}), list = nfAll[email] || nfAll[em] || [], nCh = false;
+    var kSet = {}; keys.forEach(function(k){ kSet[k] = 1; });
+    list.forEach(function(n){
+      var ek = n && (n.key || n.id);
+      if (ek && kSet[ek]) {
+        if ((RANK[n.status] || 0) < r) { n.status = status; nCh = true; }
+        if (r === 4 && !n.read) { n.read = true; nCh = true; }
+      }
+    });
+    if (nCh) { nfAll[email] = list; save('fit_tnotifs', nfAll); }
+  }
+}
+function cloudApi(){ return (window.FT_CLOUD_ON && window.FT_NOTIF_CLOUD) ? window.FT_NOTIF_CLOUD : null; }
+function markRead(keys){
+  var u = sess(); if (!u || !keys || !keys.length) return;
+  stSetMany(u.email, keys, 'read');
+  var c = cloudApi(); if (c && c.markNotificationsStatus) c.markNotificationsStatus(keys, 'read').catch(function(){});
+}
+function markAllRead(){
+  var u = sess(); if (!u) return;
+  var list = (load('fit_tnotifs', {})[u.email] || []);
+  var keys = list.map(function(n){ return n && (n.key || n.id); }).filter(Boolean);
+  var m = stMap(u.email);
+  Object.keys(m).forEach(function(k){ if (keys.indexOf(k) === -1) keys.push(k); });
+  stSetMany(u.email, keys, 'read');
+  var c = cloudApi(); if (c && c.markAllNotificationsRead) c.markAllNotificationsRead().catch(function(){});
+}
+window.tNfMarkRead = markRead;
+window.tNfMarkAllRead = markAllRead;
+window.tNfHasKey = function(email, key){ return !!stGet(email, key); };
+
+// One-time upgrade migration: mark pre-existing legacy notifications without a key/status as already delivered
+// so updating the APK never replays old notification history as brand-new system alerts.
+function migrateLegacy(email){
+  var mk = 'fit_nf_mig17';
+  var mig = load(mk, {}), em = lc(email);
+  if (mig[em]) return;
+  var nfAll = load('fit_tnotifs', {}), list = nfAll[email] || nfAll[em] || [];
+  var oldKeys = [], ch = false;
+  var cutoff = Date.now() - 60000;
+  list.forEach(function(n){
+    if (!n) return;
+    if (!n.key) { n.key = 'legacy:' + (n.id || uid()); ch = true; }
+    if (!n.status && (n.read || (n.t && n.t < cutoff))) {
+      n.status = n.read ? 'read' : 'delivered';
+      oldKeys.push(n.key);
+      ch = true;
+    }
+  });
+  if (ch) { nfAll[email] = list; save('fit_tnotifs', nfAll); }
+  if (oldKeys.length) {
+    stSetMany(email, oldKeys, 'delivered');
+    if (window.FT_NOTIFY && window.FT_NOTIFY.markSent) oldKeys.forEach(function(k){ window.FT_NOTIFY.markSent(k); });
+  }
+  mig[em] = Date.now();
+  save(mk, mig);
+}
+
 function Run(email){
   this.e = email; this.S = load('fit_nfseen', {}); this.seen = (this.S[email] || []).slice(); this.n0 = this.seen.length;
   this.A = load('fit_tnotifs', {}); this.l = (this.A[email] || []).slice(); this.made = [];
+  this.stM = stMap(email);
   var B = load('fit_nfbase', {}); this.fresh = !B[email]; if (this.fresh) { B[email] = Date.now(); save('fit_nfbase', B); } this.base = B[email];
 }
-Run.prototype.has = function(k){ return this.seen.indexOf(k) > -1; };
-Run.prototype.pre = function(p){ return this.seen.some(function(k){ return k.indexOf(p) === 0; }); };
+Run.prototype.has = function(k){
+  return this.seen.indexOf(k) > -1 || !!this.stM[k] || this.l.some(function(n){ return n && n.key === k; });
+};
+Run.prototype.pre = function(p){
+  return this.seen.some(function(k){ return k.indexOf(p) === 0; }) || Object.keys(this.stM).some(function(k){ return k.indexOf(p) === 0; });
+};
 Run.prototype.add = function(key, t, title, msg, extra){
-  if (this.has(key)) return; this.seen.push(key);
+  if (!key || this.has(key)) return;
+  this.seen.push(key);
   if (t == null) { if (this.fresh) return; t = Date.now(); }
   if (t < this.base - 2 * DAY) return;
-  this.made.push(Object.assign({ id: uid(), t: t, title: title, msg: msg, read: false, key: key }, extra || {}));
+  this.made.push(Object.assign({ id: uid(), key: key, t: t, title: title, msg: msg, read: false, status: 'pending' }, extra || {}));
 };
 Run.prototype.done = function(){
   if (!this.made.length && this.seen.length === this.n0) return [];
-  this.S[this.e] = this.seen.slice(-800); save('fit_nfseen', this.S);
-  if (this.made.length) { this.A[this.e] = this.l.concat(this.made).sort(function(a, b){ return a.t - b.t; }).slice(-150); save('fit_tnotifs', this.A); }
+  this.S[this.e] = this.seen.slice(-1500); save('fit_nfseen', this.S);
+  if (this.made.length) {
+    stSetMany(this.e, this.made.map(function(n){ return n.key; }), 'pending');
+    this.A[this.e] = this.l.concat(this.made).sort(function(a, b){ return a.t - b.t; }).slice(-200);
+    save('fit_tnotifs', this.A);
+  }
   return this.made;
 };
 
@@ -6696,27 +6805,35 @@ function openList(){
 window.tOpenNotifList = openList;
 function deliverSystem(u, pool){
   var N = window.FT_NOTIFY;
-  if (!N || !N.isNative()) return Promise.resolve(false);
+  if (!N || !N.isNative()) return Promise.resolve({ sent: false, keys: [] });
   if (u.role === 'trainer') {
-    if (window.tPref && window.tPref('push') === false) return Promise.resolve(true);
+    if (window.tPref && window.tPref('push') === false) return Promise.resolve({ sent: true, keys: pool.map(function(n){ return n.key || n.id; }) });
     var qt = window.tPref && window.tPref('sound') === false && window.tPref('vibe') === false;
-    var tTitle = pool.length > 1 ? pool.length + ' new notifications' : (pool[0].title || 'BT Fit Track');
-    var tBody = pool.length > 1 ? (pool[0].title || '') : (pool[0].msg || '');
-    return N.send(tTitle, tBody, { quiet: !!qt });
+    var itemsT = pool.slice(0, 3);
+    return Promise.all(itemsT.map(function(n){
+      var dk = n.key || n.id;
+      return N.send(n.title || 'BT Fit Track', n.msg || '', { quiet: !!qt, dedupeKey: dk }).then(function(ok){ return ok ? dk : ''; });
+    })).then(function(rs){
+      var okKeys = rs.filter(Boolean);
+      return { sent: okKeys.length > 0, keys: okKeys };
+    });
   }
-  if (window.tCSAllow) { pool = pool.filter(window.tCSAllow); if (!pool.length) return Promise.resolve(true); }
+  if (window.tCSAllow) { pool = pool.filter(window.tCSAllow); if (!pool.length) return Promise.resolve({ sent: true, keys: [] }); }
   var q = window.tCSGet ? (window.tCSGet('sound') === false && window.tCSGet('vib') === false) : false;
-  var items = pool.length > 3
-    ? [{ title: pool.length + ' new notifications', msg: (pool[0].title || '') + ' · +' + (pool.length - 1) + ' more' }]
-    : pool.slice(0, 3);
-  return Promise.all(items.map(function(n){ return N.send(n.title || 'BT Fit Track', n.msg || '', { quiet: q }); }))
-    .then(function(rs){ return rs.some(Boolean); });
+  var items = pool.slice(0, 3);
+  return Promise.all(items.map(function(n){
+    var dk = n.key || n.id;
+    return N.send(n.title || 'BT Fit Track', n.msg || '', { quiet: q, dedupeKey: dk }).then(function(ok){ return ok ? dk : ''; });
+  })).then(function(rs){
+    var okKeys = rs.filter(Boolean);
+    return { sent: okKeys.length > 0, keys: okKeys };
+  });
 }
 function push(u, pool){
-  if (u.role === 'trainer') { try { window.tNotify && window.tNotify(pool.length > 1 ? pool.length + ' new notifications' : pool[0].title, pool.length > 1 ? pool[0].title : pool[0].msg); } catch (e) {} return; }
+  if (u.role === 'trainer') { try { window.tNotify && window.tNotify(pool.length > 1 ? pool.length + ' new notifications' : pool[0].title, pool.length > 1 ? pool[0].title : pool[0].msg, { dedupeKey: pool[0].key || pool[0].id }); } catch (e) {} return; }
   if (window.tCSAllow) { pool = pool.filter(window.tCSAllow); if (!pool.length) return; }
   try { if (window.tCSBuzz) window.tCSBuzz(); else if (navigator.vibrate) navigator.vibrate(120); } catch (e) {}
-  try { if (window.Notification && Notification.permission === 'granted') pool.slice(0, 3).forEach(function(n){ new Notification(n.title || 'BT Fit Track', { body: n.msg || '' }); }); } catch (e) {}
+  try { if (window.Notification && Notification.permission === 'granted') pool.slice(0, 3).forEach(function(n){ new Notification(n.title || 'BT Fit Track', { body: n.msg || '', tag: n.key || n.id }); }); } catch (e) {}
 }
 function badges(){
   var n = window.tUnread ? window.tUnread() : 0, u = sess(); if (!u) return;
@@ -6725,38 +6842,134 @@ function badges(){
   [].forEach.call(document.querySelectorAll('.ibtn[data-k=notifs]'), function(b){ var e = b.querySelector('em'); if (e) e.remove(); if (n) { e = document.createElement('em'); e.textContent = n; b.appendChild(e); } });
 }
 window.tNfBadges = badges;
+
+function eligibleForDelivery(email, list){
+  var m = stMap(email), out = [], seen = {};
+  (list || []).forEach(function(n){
+    if (!n || n.read) return;
+    var ek = n.key || n.id; if (!ek || seen[ek]) return;
+    if (inFlight[ek]) return;
+    var cur = (m[ek] && m[ek].st) || n.status || 'pending';
+    // Never deliver any notification already marked sent, delivered, or read.
+    if (RANK[cur] >= 2) return;
+    if (window.FT_NOTIFY && window.FT_NOTIFY.hasSent && window.FT_NOTIFY.hasSent(ek)) {
+      stSetMany(email, [ek], 'delivered');
+      return;
+    }
+    seen[ek] = 1;
+    out.push(Object.assign({}, n, { key: ek }));
+  });
+  return out;
+}
+
+function refreshOpenList(u){
+  if (u.role === 'trainer' && window.__T && window.__T.tab === 'notifs' && window.__draw) window.__draw();
+  else if (u.role === 'client' && document.getElementById('cmain') && !document.getElementById('cpanel').classList.contains('hidden') && /Notifications/.test(document.getElementById('cmain').textContent)) { try { window.tOpenClientPanel('notifs'); } catch (e) {} }
+}
+
+async function deliverBatch(u, candidates){
+  var em = lc(u.email);
+  var keys = candidates.map(function(n){ return n.key; });
+  keys.forEach(function(k){ inFlight[k] = 1; });
+  try {
+    // Check/register idempotently with Supabase before displaying anything.
+    var c = cloudApi();
+    var allowed = candidates;
+    if (c && c.registerNotifications) {
+      try {
+        var reg = await c.registerNotifications(candidates.map(function(n){
+          return {
+            event_key: n.key,
+            title: String(n.title || 'BT Fit Track').slice(0, 200),
+            body: String(n.msg || '').slice(0, 1000),
+            status: 'pending',
+            meta: n.ref || {}
+          };
+        }));
+        if (reg && reg.ok && Array.isArray(reg.json)) {
+          var byKey = {}, alreadyDeliv = [], alreadyRead = [];
+          reg.json.forEach(function(row){
+            if (!row || !row.event_key) return;
+            byKey[row.event_key] = row.status;
+            if (row.status === 'delivered') alreadyDeliv.push(row.event_key);
+            if (row.status === 'read') alreadyRead.push(row.event_key);
+          });
+          if (alreadyDeliv.length) {
+            stSetMany(u.email, alreadyDeliv, 'delivered');
+            if (window.FT_NOTIFY && window.FT_NOTIFY.markSent) alreadyDeliv.forEach(function(k){ window.FT_NOTIFY.markSent(k); });
+          }
+          if (alreadyRead.length) {
+            stSetMany(u.email, alreadyRead, 'read');
+            if (window.FT_NOTIFY && window.FT_NOTIFY.markSent) alreadyRead.forEach(function(k){ window.FT_NOTIFY.markSent(k); });
+          }
+          allowed = candidates.filter(function(n){
+            var s = byKey[n.key];
+            return !s || s === 'pending' || s === 'sent';
+          });
+        }
+      } catch (e) { /* offline: fall back to local idempotency ledger */ }
+    }
+    if (!allowed.length) return;
+    // Double-check user didn't sign out or switch accounts while awaiting server response.
+    var curU = sess(); if (!curU || lc(curU.email) !== em) return;
+
+    var sendKeys = allowed.map(function(n){ return n.key; });
+    stSetMany(u.email, sendKeys, 'sent');
+    if (c && c.markNotificationsStatus) c.markNotificationsStatus(sendKeys, 'sent').catch(function(){});
+
+    var deliveredKeys = [];
+    if (window.FT_NOTIFY && window.FT_NOTIFY.isNative()) {
+      var res = await deliverSystem(u, allowed);
+      if (res && res.sent) deliveredKeys = res.keys.length ? res.keys : sendKeys;
+      else { toast(allowed); push(u, allowed); deliveredKeys = sendKeys; }
+    } else {
+      toast(allowed); push(u, allowed);
+      deliveredKeys = sendKeys;
+    }
+
+    // Mark remaining batch items delivered so they never re-pop on next open/restart.
+    var allDone = sendKeys.concat(deliveredKeys);
+    var uniq = []; allDone.forEach(function(k){ if (k && uniq.indexOf(k) === -1) uniq.push(k); });
+    stSetMany(u.email, uniq, 'delivered');
+    if (window.FT_NOTIFY && window.FT_NOTIFY.markSent) uniq.forEach(function(k){ window.FT_NOTIFY.markSent(k); });
+    if (c && c.markNotificationsStatus && uniq.length) c.markNotificationsStatus(uniq, 'delivered').catch(function(){});
+    refreshOpenList(u);
+    badges();
+  } finally {
+    keys.forEach(function(k){ delete inFlight[k]; });
+  }
+}
+
 var lastE = null, busy = false;
 function tick(){
-  if (busy) return; busy = true;
+  if (busy) return;
+  // Wait for initial Supabase status hydration in cloud mode so login/reinstall never replays delivered alerts.
+  if (window.FT_CLOUD_ON && !window.FT_NF_HYDRATED) return;
+  busy = true;
   try {
     var u = sess(); if (!u) return;
+    migrateLegacy(u.email);
     var made = u.role === 'trainer' ? scanT(u) : scanC(u);
-    var P = load('fit_nfpop', {}), last = P[u.email], A = load('fit_tnotifs', {})[u.email] || [], ids = {}, pool = [];
-    made.forEach(function(n){ ids[n.id] = 1; pool.push(n); });
-    if (last) A.forEach(function(n){ if (!n.read && n.t > last && !ids[n.id]) { ids[n.id] = 1; pool.push(n); } });
-    if (pool.length || !last) { P[u.email] = Date.now(); save('fit_nfpop', P); }
+    var allList = (load('fit_tnotifs', {})[u.email] || []);
+    // Also include any newly made notifications immediately.
+    var pool = eligibleForDelivery(u.email, allList.concat(made));
     pool.sort(function(a, b){ return b.t - a.t; });
     if (pool.length) {
-      if (window.FT_NOTIFY && window.FT_NOTIFY.isNative()) {
-        (function(usr, pl){
-          deliverSystem(usr, pl).then(function(sent){ if (!sent) { toast(pl); push(usr, pl); } });
-        })(u, pool);
-      } else {
-        toast(pool); push(u, pool);
-      }
-      if (u.role === 'trainer' && window.__T && window.__T.tab === 'notifs' && window.__draw) window.__draw();
-      else if (u.role === 'client' && document.getElementById('cmain') && !document.getElementById('cpanel').classList.contains('hidden') && /Notifications/.test(document.getElementById('cmain').textContent)) { try { window.tOpenClientPanel('notifs'); } catch (e) {} }
+      deliverBatch(u, pool);
+      refreshOpenList(u);
     }
     badges();
   } catch (e) {} finally { busy = false; }
 }
-var tm = 0; function sched(){ clearTimeout(tm); tm = setTimeout(tick, 400); }
+var tm = 0; function sched(){ clearTimeout(tm); tm = setTimeout(tick, 450); }
+window.tNfPoll = sched;
 var _sv = window.save;
-window.save = function(k){ var r = _sv.apply(this, arguments); if (k !== 'fit_nfseen' && k !== 'fit_nfbase' && k !== 'fit_nfpop') sched(); return r; };
-window.addEventListener('storage', sched);
+var IGNORE_SAVE = { fit_nfseen: 1, fit_nfbase: 1, fit_nfpop: 1, fit_nfstate: 1, fit_tnotifs: 1, fit_nf_mig17: 1, ft_nf_native_sent: 1 };
+window.save = function(k){ var r = _sv.apply(this, arguments); if (!IGNORE_SAVE[k]) sched(); return r; };
+window.addEventListener('storage', function(e){ if (!e || !IGNORE_SAVE[e.key]) sched(); });
 document.addEventListener('visibilitychange', function(){ if (!document.hidden) sched(); });
-setInterval(function(){ var u = sess(), e = u && u.email; if (e !== lastE) { lastE = e; sched(); } }, 1000);
-setInterval(tick, 15000);
+setInterval(function(){ var u = sess(), e = u && u.email; if (e !== lastE) { lastE = e; if (e) sched(); } }, 1500);
+setInterval(tick, 20000);
 document.addEventListener('click', function(e){
   var b = e.target.closest && e.target.closest('.tbell');
   if (b) {
@@ -6772,7 +6985,7 @@ window.tNfClient = function(kind){
   var hb = q('#nav [data-t=home]'); if (hb) hb.click();
   go(function(){ var b = q(kind === 'wg' ? '#wgBox' : kind === 'wp' ? '#wkBox' : '#wcBox'); if (b) b.click(); }, 60);
 };
-setTimeout(tick, 700);
+setTimeout(tick, 1000);
 })();
 </script>
 <script>
@@ -9346,7 +9559,7 @@ function wsChk(){
     if (sc.nt) return; var left = dayDiff(t, sc.end); if (left > 3 || left < 0) return;
     sc.nt = true; ch = true;
     var nxt = l.some(function(o){ return o.id !== sc.id && o.cid === sc.cid && o.start > sc.end; }); if (nxt) return;
-    var a = load('fit_tnotifs', {}), n = a[u.email] || []; n.push({ id: uid('n'), t: Date.now(), msg: '🗓️ ' + cname(u.email, sc.cid) + '’s weekly schedule “' + sc.title + '” ends ' + (left === 0 ? 'today' : 'in ' + left + ' day' + (left === 1 ? '' : 's')) + ' (' + fDS(sc.end) + '). Create and assign the next schedule.', ref: { wsch: sc.id }, read: false }); a[u.email] = n.slice(-60); save('fit_tnotifs', a);
+    var a = load('fit_tnotifs', {}), n = a[u.email] || [], wk = 'wschend:' + sc.id; if (!n.some(function(x){ return x && x.key === wk; })) { n.push({ id: uid('n'), key: wk, t: Date.now(), title: 'Weekly schedule ending soon', msg: '🗓️ ' + cname(u.email, sc.cid) + '’s weekly schedule “' + sc.title + '” ends ' + (left === 0 ? 'today' : 'in ' + left + ' day' + (left === 1 ? '' : 's')) + ' (' + fDS(sc.end) + '). Create and assign the next schedule.', ref: { wsch: sc.id }, read: false, status: 'pending' }); a[u.email] = n.slice(-200); save('fit_tnotifs', a); }
   });
   if (ch) { wsSet(u.email, l); try { if (window.tNfBadges) window.tNfBadges(); } catch (e) {} }
 }
@@ -9694,17 +9907,17 @@ window.tReqNotes = function(u){
   L().forEach(function(r){
     if (String(r.email || '').trim().toLowerCase() !== lc) return;
     var t = tInfo(r.te), tName = r.tname || t.name;
-    if (r.st !== 'cancelled') out.push({ key: 'rqs:' + r.id + ':' + r.t, t: r.t, title: 'New trainer connection request', body: tName + ' wants to connect with you as your trainer.', by: tName });
-    if (r.st === 'accepted' && r.rt) out.push({ key: 'rqr:' + r.id + ':' + r.rt, t: r.rt, title: 'Trainer connection · Approved', body: 'You approved ' + tName + '’s trainer connection request.', by: tName });
-    if (r.st === 'declined' && r.rt) out.push({ key: 'rqr:' + r.id + ':' + r.rt, t: r.rt, title: 'Trainer connection · Rejected', body: 'You rejected ' + tName + '’s trainer connection request.', by: tName });
-    if (r.st === 'removed' && r.rt) out.push({ key: 'rqm:' + r.id + ':' + r.rt, t: r.rt, title: 'Trainer removed', body: 'You removed ' + tName + '. Their access to your data has been revoked.', by: tName });
+    if (r.st !== 'cancelled') out.push({ key: 'rqs:' + r.id, t: r.t, title: 'New trainer connection request', body: tName + ' wants to connect with you as your trainer.', by: tName });
+    if (r.st === 'accepted' && r.rt) out.push({ key: 'rqr:' + r.id + ':accepted', t: r.rt, title: 'Trainer connection · Approved', body: 'You approved ' + tName + '’s trainer connection request.', by: tName });
+    if (r.st === 'declined' && r.rt) out.push({ key: 'rqr:' + r.id + ':declined', t: r.rt, title: 'Trainer connection · Rejected', body: 'You rejected ' + tName + '’s trainer connection request.', by: tName });
+    if (r.st === 'removed' && r.rt) out.push({ key: 'rqm:' + r.id, t: r.rt, title: 'Trainer removed', body: 'You removed ' + tName + '. Their access to your data has been revoked.', by: tName });
   }); return out;
 };
 window.tReqTrainerNotes = function(te){
   var out = []; mine(te).forEach(function(r){
-    if (r.st === 'accepted' && r.rt) out.push({ key: 'rqa:' + r.id + ':' + r.rt, t: r.rt, title: 'Client accepted request', body: r.name + ' accepted your trainer connection request.', cn: r.name, ref: { cid: r.cid } });
-    if (r.st === 'declined' && r.rt) out.push({ key: 'rqd:' + r.id + ':' + r.rt, t: r.rt, title: 'Client rejected request', body: r.name + ' rejected your trainer connection request.', cn: r.name, ref: { cl: 'all' } });
-    if (r.st === 'removed' && r.rt) out.push({ key: 'rqrm:' + r.id + ':' + r.rt, t: r.rt, title: 'Client removed connection', body: r.name + ' removed the trainer connection.', cn: r.name, ref: { cl: 'all' } });
+    if (r.st === 'accepted' && r.rt) out.push({ key: 'rqa:' + r.id, t: r.rt, title: 'Client accepted request', body: r.name + ' accepted your trainer connection request.', cn: r.name, ref: { cid: r.cid } });
+    if (r.st === 'declined' && r.rt) out.push({ key: 'rqd:' + r.id, t: r.rt, title: 'Client rejected request', body: r.name + ' rejected your trainer connection request.', cn: r.name, ref: { cl: 'all' } });
+    if (r.st === 'removed' && r.rt) out.push({ key: 'rqrm:' + r.id, t: r.rt, title: 'Client removed connection', body: r.name + ' removed the trainer connection.', cn: r.name, ref: { cl: 'all' } });
   }); return out;
 };
 /* ---- events ---- */
