@@ -1,0 +1,10 @@
+.github
+android
+node_modules
+scripts
+tests
+*.sql
+README.md
+package.json
+package-lock.json
+capacitor.config.json
