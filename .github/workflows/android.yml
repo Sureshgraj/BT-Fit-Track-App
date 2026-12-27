@@ -28,6 +28,12 @@ jobs:
 
       - run: npx cap sync android
 
+      - name: Set Android versionCode and versionName (2.2.1)
+        run: |
+          sed -i 's/versionCode [0-9]\+/versionCode 221/' android/app/build.gradle
+          sed -i 's/versionName "[^"]*"/versionName "2.2.1"/' android/app/build.gradle
+          grep -E "applicationId|versionCode|versionName" android/app/build.gradle
+
       - name: Apply BT FitTrack launcher icon and splash screen
         run: |
           python3 -m venv /tmp/icon-venv

@@ -41,10 +41,15 @@
   var cidIs = function (x, c) { return x.cid === c.cid(); };
   var KINDS = {
     clientrec: {
-      read: function (c) { var r = arrGet('fit_tclients', c.te).filter(function (x) { return lc(x.email) === c.cEmail; })[0]; return r ? { rec: strip(r, ['cloud']) } : {}; },
+      read: function (c) { var r = arrGet('fit_tclients', c.te).filter(function (x) { return lc(x.email) === c.cEmail; })[0]; return r ? { rec: strip(r, ['cloud', 'cloudName']) } : {}; },
       write: function (c, id, d, del) {
         if (del) return; var l = arrGet('fit_tclients', c.te), i = l.findIndex(function (x) { return lc(x.email) === c.cEmail; });
-        var n = Object.assign({}, d); if (i >= 0) { if (l[i].cloud) n.cloud = true; l[i] = n; } else { n.cloud = true; l.push(n); }
+        var n = Object.assign({}, d);
+        if (i >= 0) {
+          if (l[i].cloud) n.cloud = true;
+          if (l[i].cloudName) { n.cloudName = l[i].cloudName; n.name = l[i].cloudName; }
+          l[i] = n;
+        } else { n.cloud = true; l.push(n); }
         arrSet('fit_tclients', c.te, l);
       }
     },

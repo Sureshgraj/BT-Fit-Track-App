@@ -140,11 +140,11 @@
       reqs.forEach(function (rq) { if (rq.te === s.email && rq.st === 'removed' && rq.email && !liveMap[lc(rq.email)]) removedMap[lc(rq.email)] = rq; });
       list.forEach(function (c) {
         var ce = lc(c.email), ex = mine.filter(function (m) { return lc(m.email) === ce; })[0];
-        if (!ex) { mine.push(stub(c.client_id, c.full_name, ce)); changed = true; }
+        if (!ex) { var ns = stub(c.client_id, c.full_name, ce); ns.cloudName = c.full_name || ce; mine.push(ns); changed = true; }
         else {
           if (ex.disconnected) { delete ex.disconnected; delete ex.removedAt; if (ex.goal === 'Disconnected') ex.goal = 'Goal not set'; changed = true; }
           if (!ex.cloud) { ex.cloud = true; changed = true; }
-          if (c.full_name && ex.name !== c.full_name) { ex.name = c.full_name; changed = true; }
+          if (c.full_name && (ex.name !== c.full_name || ex.cloudName !== c.full_name)) { ex.name = c.full_name; ex.cloudName = c.full_name; changed = true; }
         }
       });
       var tprogChanged = false, tprog = null;
@@ -369,9 +369,13 @@
       if (why) { await signOutQuiet(); return setErr(why); }
       var nm = (first(await call('/rest/v1/profiles?select=full_name&id=eq.' + authGet().uid)) || {}).full_name || name || email.split('@')[0];
       localSession(email, nm, st.role);
-      await syncLinks({ email: email, name: nm, role: st.role });
-      await hydrateNotifications({ email: email, name: nm, role: st.role });
-      if (st.role === 'trainer') await syncSavedWorkouts({ email: email, name: nm, role: st.role });
+      if (window.FT_PROFILE_SYNC && window.FT_PROFILE_SYNC.pull) {
+        try { await window.FT_PROFILE_SYNC.pull({ noRender: true }); } catch (e) {}
+      }
+      var sNow = load('fit_session', null) || { email: email, name: nm, role: st.role };
+      await syncLinks(sNow);
+      await hydrateNotifications(sNow);
+      if (st.role === 'trainer') await syncSavedWorkouts(sNow);
       window.FT_NF_HYDRATED = true;
       if (window.FT_SYNC) window.FT_SYNC.start();
       if (window.tNfPoll) try { window.tNfPoll(); } catch (e) {}
@@ -421,12 +425,20 @@
         save('fit_session', s);
         roleChanged = true;
       }
+      var profChanged = false;
+      if (window.FT_PROFILE_SYNC && window.FT_PROFILE_SYNC.pull) {
+        try {
+          var pr = await window.FT_PROFILE_SYNC.pull({ noRender: true });
+          profChanged = !!(pr && pr.ok && pr.changed);
+        } catch (e) {}
+      }
+      s = load('fit_session', null) || s;
       var linksChanged = await syncLinks(s);
       var nfChanged = await hydrateNotifications(s);
       var swChanged = s.role === 'trainer' ? await syncSavedWorkouts(s) : false;
       window.FT_NF_HYDRATED = true;
       if ((linksChanged || nfChanged) && window.tNfPoll) try { window.tNfPoll(); } catch (e) {}
-      if (roleChanged || linksChanged || swChanged) render();
+      if (roleChanged || profChanged || linksChanged || swChanged) render();
       if (window.FT_SYNC) window.FT_SYNC.start();
     } catch (e) { }
     finally {

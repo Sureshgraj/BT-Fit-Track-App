@@ -16,29 +16,103 @@
   function strip(p) { var o = {}; Object.keys(p || {}).forEach(function (k) { if (PRIVATE.indexOf(k) < 0 && p[k] !== undefined) o[k] = p[k]; }); return o; }
 
   // ---------- profile <-> cloud ----------
-  async function profileCycle() {
-    if (busy) return; var u = me(), a = API.authGet(); if (!u || !a) return; busy = true;
+  function tHasData(o) {
+    if (!o || typeof o !== 'object') return false;
+    return Object.keys(o).some(function (k) {
+      var v = o[k];
+      if (v === '' || v === null || v === undefined) return false;
+      if (Array.isArray(v)) return v.length > 0;
+      return true;
+    });
+  }
+  function notifySyncErr(msg) {
+    if (window.FT_PROFILE_SYNC && window.FT_PROFILE_SYNC.toast) window.FT_PROFILE_SYNC.toast(msg, true);
+  }
+  function syncLocalName(email, nm) {
+    nm = String(nm || '').trim(); if (!email || !nm) return;
     try {
-      var r = await API.call('/rest/v1/trainer_profiles?select=app_data&user_id=eq.' + a.uid); if (!r.ok) return;
-      var row = (r.json || [])[0]; if (!row) return;
-      var all = jget('fit_tprofile'), cur = all[u.email] || {}, L = strip(cur), R = row.app_data || null;
-      var S = localStorage.getItem(stKey(a.uid)), hL = hash(L), hR = R ? hash(R) : 'none', empty = !Object.keys(L).length;
-      if (R && hR !== S && (hL === S || (S === null && empty))) {           // changed on another phone, nothing new here: take it
-        all[u.email] = Object.assign({}, cur, R); applying = true; try { localStorage.setItem('fit_tprofile', JSON.stringify(all)); } finally { applying = false; }
-        localStorage.setItem(stKey(a.uid), hR); var ae = document.activeElement; if (!(ae && /^(INPUT|TEXTAREA|SELECT)$/.test(ae.tagName)) && typeof render === 'function') render();
-      } else if (!empty && hL !== S && hL !== hR) {                         // changed on this phone: upload
-        var cols = { speciality: (L.specs || []).join(', ').slice(0, 200) || null, certification: (L.certs || []).join(', ').slice(0, 500) || null, phone: L.mobile ? String(L.mobile).slice(0, 30) : null, experience_years: L.exp !== '' && L.exp != null && isFinite(+L.exp) ? Math.round(+L.exp) : null, bio: L.bio ? String(L.bio).slice(0, 10000) : null, app_data: L };
-        var p = await API.call('/rest/v1/trainer_profiles?user_id=eq.' + a.uid, 'PATCH', cols, { Prefer: 'return=minimal' });
-        if (p.ok) { if (L.name) await API.call('/rest/v1/profiles?id=eq.' + a.uid, 'PATCH', { full_name: String(L.name).slice(0, 100) }, { Prefer: 'return=minimal' }); localStorage.setItem(stKey(a.uid), hL); }
-      } else if (hL === hR) localStorage.setItem(stKey(a.uid), hL);
-    } catch (e) { } finally { busy = false; }
+      var s = JSON.parse(localStorage.getItem('fit_session') || 'null');
+      if (s && s.email === email && s.name !== nm) { s.name = nm; localStorage.setItem('fit_session', JSON.stringify(s)); }
+      var us = jget('fit_users');
+      if (us[email] && us[email].name !== nm) { us[email].name = nm; localStorage.setItem('fit_users', JSON.stringify(us)); }
+    } catch (e) { }
+  }
+  var dirtyKey = function (uid) { return 'ft_tprof_dirty:' + uid; };
+  async function pushProfile(u, a, L, explicit) {
+    if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+      var msg = 'No internet connection. Saved on this device only — will sync when online.';
+      localStorage.setItem(dirtyKey(a.uid), '1');
+      if (explicit) notifySyncErr(msg);
+      return { ok: false, offline: true, error: msg };
+    }
+    var cols = {
+      speciality: (L.specs || []).join(', ').slice(0, 200) || null,
+      certification: (L.certs || []).join(', ').slice(0, 500) || null,
+      phone: L.mobile ? String(L.mobile).slice(0, 30) : null,
+      experience_years: L.exp !== '' && L.exp != null && isFinite(+L.exp) ? Math.round(+L.exp) : null,
+      bio: L.bio ? String(L.bio).slice(0, 10000) : null,
+      app_data: L
+    };
+    var p = await API.call('/rest/v1/trainer_profiles?user_id=eq.' + a.uid, 'PATCH', cols, { Prefer: 'return=minimal' });
+    if (!p.ok) {
+      localStorage.setItem(dirtyKey(a.uid), '1');
+      var err = 'Could not sync trainer profile to cloud (HTTP ' + p.status + '). Saved on this device only.';
+      if (explicit) notifySyncErr(err);
+      return { ok: false, error: err };
+    }
+    if (L.name) {
+      var nmRes = window.FT_PROFILE_SYNC && window.FT_PROFILE_SYNC.updateFullName
+        ? await window.FT_PROFILE_SYNC.updateFullName(L.name)
+        : await API.call('/rest/v1/profiles?id=eq.' + a.uid, 'PATCH', { full_name: String(L.name).slice(0, 100) }, { Prefer: 'return=minimal' });
+      if (!nmRes || !nmRes.ok) {
+        await API.call('/rest/v1/profiles?id=eq.' + a.uid, 'PATCH', { full_name: String(L.name).slice(0, 100) }, { Prefer: 'return=minimal' });
+      }
+      syncLocalName(u.email, L.name);
+    }
+    localStorage.setItem(stKey(a.uid), hash(L));
+    localStorage.removeItem(dirtyKey(a.uid));
+    return { ok: true };
+  }
+  async function profileCycle(explicit) {
+    if (busy) return { ok: false, busy: true }; var u = me(), a = API.authGet(); if (!u || !a) return { ok: false }; busy = true;
+    try {
+      var all = jget('fit_tprofile'), cur = all[u.email] || {}, L = strip(cur);
+      if (explicit) {
+        if (!tHasData(L)) return { ok: true };
+        return await pushProfile(u, a, L, true);
+      }
+      var r = await API.call('/rest/v1/trainer_profiles?select=app_data&user_id=eq.' + a.uid);
+      if (!r.ok) return { ok: false, status: r.status };
+      var row = (r.json || [])[0]; if (!row) return { ok: false };
+      var R = row.app_data || null, hasR = tHasData(R), hasL = tHasData(L);
+      var S = localStorage.getItem(stKey(a.uid)), dirty = localStorage.getItem(dirtyKey(a.uid)) === '1';
+      var hL = hash(L), hR = R ? hash(R) : 'none';
+      if (dirty && hasL) {                                                       // explicit offline edit pending upload
+        return await pushProfile(u, a, L, false);
+      } else if (hasR && hR !== S && (hL === S || S === null || !hasL)) {       // fresh device/login or changed remotely: pull cloud first, never overwrite with defaults!
+        all[u.email] = Object.assign({}, cur, R);
+        applying = true; try { localStorage.setItem('fit_tprofile', JSON.stringify(all)); } finally { applying = false; }
+        if (R.name) syncLocalName(u.email, R.name);
+        localStorage.setItem(stKey(a.uid), hR);
+        var ae = document.activeElement; if (!(ae && /^(INPUT|TEXTAREA|SELECT)$/.test(ae.tagName)) && typeof render === 'function') render();
+      } else if (hasL && hL !== S && hL !== hR && (S !== null || !hasR)) {      // changed on this phone after baseline synced
+        return await pushProfile(u, a, L, false);
+      } else if (hL === hR) {
+        localStorage.setItem(stKey(a.uid), hL);
+      }
+      return { ok: true };
+    } catch (e) {
+      if (explicit) notifySyncErr('Could not reach the server. Saved on this device only.');
+      return { ok: false, offline: true };
+    } finally { busy = false; }
   }
   var origSet = Storage.prototype.setItem;
-  Storage.prototype.setItem = function (k) { origSet.apply(this, arguments); if (!applying && k === 'fit_tprofile' && this === window.localStorage && poll) { clearTimeout(timer); timer = setTimeout(profileCycle, 2000); } };
+  Storage.prototype.setItem = function (k) { origSet.apply(this, arguments); if (!applying && k === 'fit_tprofile' && this === window.localStorage && poll) { clearTimeout(timer); timer = setTimeout(function () { profileCycle(false); }, 1500); } };
+  window.addEventListener('online', function () { setTimeout(function () { profileCycle(false); }, 1000); });
   var s0 = window.FT_SYNC && window.FT_SYNC.start, t0 = window.FT_SYNC && window.FT_SYNC.stop;
-  if (s0) window.FT_SYNC.start = function () { s0(); if (!poll) { poll = setInterval(function () { if (!document.hidden) profileCycle(); }, 60000); } profileCycle(); };
+  if (s0) window.FT_SYNC.start = function () { s0(); if (!poll) { poll = setInterval(function () { if (!document.hidden) profileCycle(false); }, 60000); } profileCycle(false); };
   if (t0) window.FT_SYNC.stop = function () { t0(); clearInterval(poll); poll = null; clearTimeout(timer); };
-  window.FT_TRAINER = { profileNow: profileCycle, refreshCerts: function () { return refresh(); } };
+  window.FT_TRAINER = { profileNow: function () { return profileCycle(false); }, saveNow: function () { return profileCycle(true); }, refreshCerts: function () { return refresh(); } };
 
   // ---------- certificates: one flow (Professional details > Certifications > Add) ----------
   // Each certificate = name + issuer + file. The file goes to the private bucket and a row to trainer_certificates (what the admin reviews);
