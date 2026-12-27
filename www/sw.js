@@ -1,7 +1,7 @@
 // BT FitTrack PWA Service Worker (Web only — never registered inside the native Android Capacitor APK).
 // Network-first for app shell/scripts so Vercel deploys update immediately; offline fallback from cache.
 // Never intercepts Supabase API/Auth/Storage requests or non-GET calls.
-const CACHE_NAME = 'bt-fittrack-pwa-v1';
+const CACHE_NAME = 'bt-fittrack-pwa-v2.2';
 const APP_SHELL = [
   '/',
   '/index.html',
@@ -10,6 +10,9 @@ const APP_SHELL = [
   '/logo-light.webp',
   '/splash.webp',
   '/ft-config.js',
+  '/ft-v2-bridge.js',
+  '/v2-nutrition.js',
+  '/v2-rewards.js',
   '/ft-cloud.js',
   '/ft-sync.js',
   '/ft-trainer.js',
@@ -46,7 +49,7 @@ self.addEventListener('fetch', (event) => {
   // Only handle same-origin HTTP(S) assets; never touch Supabase or external APIs.
   if (url.origin !== self.location.origin) return;
   if (url.pathname.startsWith('/rest/') || url.pathname.startsWith('/auth/') || url.pathname.startsWith('/storage/')) return;
-  if (url.pathname === '/sw.js') return;
+  if (url.pathname === '/sw.js' || url.pathname === '/dp-lib.txt' || url.pathname === '/dp-wk.txt') return;
 
   event.respondWith(
     fetch(req)
