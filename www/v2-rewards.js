@@ -164,8 +164,6 @@ renderTool = function(){
   var r = _rt.apply(this, arguments); setTimeout(decorate, 60); return r;
 };
 })();
-</script>
-<script>
 /* Phase 16 - Achievements & Rewards (Phase 1): trainer awards -> client, synced through the existing Supabase backend */
 (function(){
 var BD = [
@@ -495,9 +493,7 @@ setInterval(syncNow, 30000); document.addEventListener('visibilitychange', funct
 var lastU = ''; setInterval(function(){ var u = S(), k = u ? u.email + '|' + u.role : ''; if (k !== lastU) { lastU = k; if (k) sched(1500); } }, 1000);
 window.addEventListener('storage', function(e){ if (e.key === 'fit_awards' && window.__draw) { var T = window.__T; if (T && T.tab === 'ach') window.__draw(); } });
 })();
-</script>
 
-<script>
 /* Phase 17 - Achievements & Rewards (Phase 2): automatic achievements + points engine (mirrors the server rules in schema.sql) */
 (function(){
 function LD(k, d){ try { var v = JSON.parse(localStorage.getItem(k)); return v == null ? d : v; } catch (x) { return d; } }
@@ -694,9 +690,7 @@ async function sync(x){
 }
 window.btAch2 = { run: run, runAll: runAll, summary: summary, bonus: bonus, sync: sync, rules: RULES, events: events, calc: function(email){ return calc(events(email), RULES()); }, title: TITLE };
 })();
-</script>
 
-<script>
 /* BT FitTrack - Phase 3: Challenges, Reward Redemption & Leaderboards
    Local-first store fit_p3 (shared on this device) mirrored to Supabase through security-definer functions.
    The database is the authority for balances: points are only deducted when a trainer approves a request. */
@@ -1174,4 +1168,3 @@ window.btP3 = { api: API, sync: sync, page: page, tiles: tiles, prog: prog, bala
 /* keep screens fresh when another tab/device-user changes the shared store */
 window.addEventListener('storage', function(ev){ if (ev.key === 'fit_p3' && window.__T && window.__T.tab === 'phub' && window.__draw) window.__draw(); });
 })();
-
