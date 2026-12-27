@@ -3667,7 +3667,7 @@ function homeV(u){
 }
 function listH(){
   var q = T.q.toLowerCase();
-  var cl = getC().filter(function(c){ return (!q || (c.name + ' ' + (c.email || '')).toLowerCase().indexOf(q) > -1) && (T.f !== 'inactive' || (!c.disconnected && inactive(c))); });
+  var cl = getC().filter(function(c){ return (!q || (c.name + ' ' + (c.email || '')).toLowerCase().indexOf(q) > -1) && (T.f !== 'inactive' || (!c.disconnected && inactive(c))); }).sort(function(a, b){ return String(a.name || '').trim().localeCompare(String(b.name || '').trim(), undefined, { sensitivity: 'base', numeric: true }); });
   var pr = window.tReq && me() ? window.tReq.rowsH(me().email, T.q, T.f) : '';
   if (!cl.length) return pr || '<div class="tempty">' + (getC().length ? 'No matching clients.' : 'No clients yet. Tap “Add client” to start.') + '</div>';
   return pr + cl.map(function(c){
@@ -6217,7 +6217,7 @@ var D = { f: 'all', q: '', date: null, form: null, noteFor: null, att: null, res
 function flash(){ var f = D.flash; D.flash = ''; return f ? '<div class="tmsg" style="color:var(--good);font-size:14px" role="status">' + esc(f) + '</div>' : ''; }
 function page(title, sub, body, u){ return window.__head(u) + '<div class="dpg"><button class="back2" data-d="home">‹ Home</button><h2>' + title + '</h2><div style="color:var(--muted);font-size:14px">' + sub + '</div>' + flash() + body + '</div>'; }
 function clientsPage(u){
-  var all = clients().map(function(c){ return { c: c, a: isActive(c) }; }), q = D.q.toLowerCase();
+  var all = clients().slice().sort(function(a, b){ return String(a.name || '').trim().localeCompare(String(b.name || '').trim(), undefined, { sensitivity: 'base', numeric: true }); }).map(function(c){ return { c: c, a: isActive(c) }; }), q = D.q.toLowerCase();
   var list = all.filter(function(x){ return (D.f === 'all' || (D.f === 'active') === x.a) && (!q || String(x.c.name).toLowerCase().indexOf(q) > -1); });
   var h = '<input id="d_q" placeholder="🔍 Search clients" value="' + esc(D.q) + '" aria-label="Search clients" style="margin-bottom:10px"><div style="margin-bottom:12px">' + [['all', 'All'], ['active', 'Active'], ['inactive', 'Inactive']].map(function(f){ return '<button class="tchip' + (D.f === f[0] ? ' on' : '') + '" data-d="cf:' + f[0] + '">' + f[1] + '</button>'; }).join('') + '</div>';
   if (!all.length) return page('My Clients', 'Clients assigned to you', h + '<div class="tcard tempty">No clients yet.<button class="tbtn" data-a="add">+ Add client</button></div>', u);
