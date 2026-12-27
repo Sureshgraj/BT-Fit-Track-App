@@ -1,4 +1,3 @@
-<script>
 /* ===== Phase 15: Home 6-card grid, Achievements & Rewards, premium Assessment hub ===== */
 (function(){
 function E(s){ return String(s == null ? '' : s).replace(/[&<>"']/g, function(c){ return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
