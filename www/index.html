@@ -988,7 +988,8 @@ $('saveLife').onclick = function(){
   var p = { act: act };
   LF.forEach(function(k){ p[k] = $(k).value.trim(); });
   HAB.forEach(function(h){ p[h[0]] = $('h_' + h[0]).value; });
-  var all = load('fit_life', {}); p.updated = Date.now(); all[user.email] = p; save('fit_life', all);
+  var all = load('fit_life', {}); p._d = dkey(); p.updated = Date.now(); all[user.email] = p; save('fit_life', all);
+  if (window.FT_PROGRESS_SYNC && window.FT_PROGRESS_SYNC.saveRecord) window.FT_PROGRESS_SYNC.saveRecord('life', p._d, 'd_life_' + p._d, p);
   var m = $('lmsg'); m.style.color = 'var(--accent)'; m.textContent = 'Saved ✓';
   if (window.FT_PROFILE_SYNC && window.FT_PROFILE_SYNC.saveSection) {
     window.FT_PROFILE_SYNC.saveSection('lifestyle', p, { silent: true }).then(function(r){
@@ -1064,8 +1065,9 @@ $('saveHealth').onclick = function(){
   p.vit = vitSel.slice();
   var m = $('hmsg');
   if (p.hr && (p.hr < 30 || p.hr > 220)) { m.style.color = ''; m.textContent = 'Heart rate should be 30–220 bpm.'; return; }
-  p.updated = Date.now();
+  p._d = dkey(); p.updated = Date.now();
   all[user.email] = p; save('fit_health', all);
+  if (window.FT_PROGRESS_SYNC && window.FT_PROGRESS_SYNC.saveRecord) window.FT_PROGRESS_SYNC.saveRecord('health', p._d, 'd_health_' + p._d, p);
   m.style.color = 'var(--accent)'; m.textContent = 'Saved ✓';
   if (window.FT_PROFILE_SYNC && window.FT_PROFILE_SYNC.saveSection) {
     window.FT_PROFILE_SYNC.saveSection('health', p, { silent: true }).then(function(r){
@@ -1214,7 +1216,9 @@ $('saveLog').onclick = function(){
   var sv = $('l_sleep').value; if (sv !== '') { if (+sv < 0 || +sv > 24) { m.textContent = 'Sleep should be 0–24 hours.'; return; } rec.sleep = +sv; }
   if (LGS.diet) rec.diet = LGS.diet;
   rec.mood = LGS.mood;
-  var all = load('fit_log', {}); all[u.email] = all[u.email] || {}; all[u.email][dkey()] = rec; save('fit_log', all);
+  var td = dkey(); rec.t = Date.now();
+  var all = load('fit_log', {}); all[u.email] = all[u.email] || {}; all[u.email][td] = rec; save('fit_log', all);
+  if (window.FT_PROGRESS_SYNC && window.FT_PROGRESS_SYNC.saveRecord) window.FT_PROGRESS_SYNC.saveRecord('log', td, 'd_log_' + td, rec);
   m.textContent = ''; $('logp').classList.add('hidden'); renderHome(u);
 };
 function renderTiles(u){
@@ -1428,7 +1432,11 @@ function measRestoreFromSynced(u){
     }
   } catch (e) {}
 }
-function measData(u){ return measSort((load('fit_trk_meas', {}))[u.email] || []); }
+function measData(u){
+  var a = measSort((load('fit_trk_meas', {}))[u.email] || []), byD = {};
+  a.forEach(function(x){ if (!x || !x.d) return; var k = String(x.d).slice(0, 10), p = byD[k]; if (!p || (x.t || x.id || 0) >= (p.t || p.id || 0)) byD[k] = x; });
+  return Object.keys(byD).sort().map(function(k){ return byD[k]; });
+}
 function mConv(v){ return mm.unit === 'in' ? v / 2.54 : v; }
 function mBack(v){ return mm.unit === 'in' ? v * 2.54 : v; }
 function mFmt(d){ var p = d.split('-'); return new Date(+p[0], +p[1] - 1, +p[2]).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' }); }
@@ -1571,9 +1579,10 @@ function mSave(){
   var now = Date.now();
   rec.id = now; rec.t = now;
   rec.d = $('m_date').value || dkey();
-  var all = load('fit_trk_meas', {}), a = (all[u.email] || []).slice();
+  var all = load('fit_trk_meas', {}), a = (all[u.email] || []).filter(function(x){ return !x || x.d !== rec.d; });
   a.push(rec);
   all[u.email] = measSort(a); save('fit_trk_meas', all);
+  if (window.FT_PROGRESS_SYNC && window.FT_PROGRESS_SYNC.saveRecord) window.FT_PROGRESS_SYNC.saveRecord('meas', rec.d, 'd_meas_' + rec.d, rec);
   try { if (window.FT_SYNC && window.FT_SYNC.now) window.FT_SYNC.now(); } catch (e) {}
   mm.copied = ''; mm.gPt = -1;
   mRender({}); mMap(); mGraph(); mTable();
@@ -1710,11 +1719,10 @@ function asSave(){
   if (!AS.date) { m.textContent = 'Choose an assessment date.'; return; }
   if (AS.date > dkey()) { m.textContent = 'The assessment date cannot be in the future.'; return; }
   var r = asRec(c); r.id = Date.now(); r.d = AS.date; r.client = (AS.client || u.name).trim() || u.name; r.level = LV[r.lv].n;
-  var all = load('fit_assess', {}), a = all[u.email] || [];
-  var dup = a.some(function(x){ return x.d === r.d && x.client === r.client && x.endType === r.endType && JSON.stringify(x.v) === JSON.stringify(r.v); });
-  if (dup) { m.textContent = 'This assessment has already been saved.'; return; }
+  var all = load('fit_assess', {}), a = (all[u.email] || []).filter(function(x){ return !x || x.d !== r.d; });
   a.push(r); a.sort(function(x, y){ return x.d < y.d ? -1 : x.d > y.d ? 1 : x.id - y.id; });
   all[u.email] = a; save('fit_assess', all);
+  if (window.FT_PROGRESS_SYNC && window.FT_PROGRESS_SYNC.saveRecord) window.FT_PROGRESS_SYNC.saveRecord('assess', r.d, 'd_assess_' + r.d, r);
   asReset(); asBuild();
   var m2 = $('as_msg'); m2.style.color = 'var(--accent)'; m2.textContent = 'Saved ✓ — see it in History.';
 }
@@ -1741,7 +1749,9 @@ function asCmp(b, l){
 }
 function asHist(){
   var u = load('fit_session', null); if (!u) return;
-  var a = (load('fit_assess', {}))[u.email] || [], m = $('as_main');
+  var aRaw = (load('fit_assess', {}))[u.email] || [], aMap = {};
+  aRaw.forEach(function(x){ if (!x || !x.d) return; var k = String(x.d).slice(0, 10), p = aMap[k]; if (!p || (x.at || x.id || 0) >= (p.at || p.id || 0)) aMap[k] = x; });
+  var a = Object.keys(aMap).sort().map(function(k){ return aMap[k]; }), m = $('as_main');
   if (!a.length) { m.innerHTML = '<div class="card"><span class="mut">No saved assessments yet. Complete the five tests, then tap Save assessment.</span></div>'; return; }
   var last = a[a.length - 1], o = '<div class="card"><h2>Progress: total score</h2>' + asChart(a) + '</div>';
   if (a.length < 2) o += '<div class="card"><h2>Compare</h2><span class="mut">Save another assessment to compare it with this one.</span></div>';
@@ -2360,7 +2370,7 @@ var SUP = {
   supportEmail: '',
   storeUrl: { android: '', ios: '' },
   appLink: '',
-  appVersion: '2.2.1',
+  appVersion: '2.2.3',
   cats: ['Account Problem', 'Workout Related', 'Nutrition Related', 'Fitness Assessment', 'Body Transformation', 'App Technical Issue', 'Other'],
   about: {
     intro: 'BT Fit Track is a fitness management platform designed to help individuals and fitness trainers manage workouts, nutrition, fitness assessments and transformation journeys in one place.',
@@ -2371,7 +2381,7 @@ var SUP = {
   },
   terms: { updated: '', sections: [] },
   privacy: { updated: '', sections: [] },
-  releases: [{ v: '2.2.1', date: '2026-12-27', title: 'Cloud profile sync & name updates', desc: 'Permanent Supabase storage for profiles, goals and settings with automatic name sync.', features: ['Client Basic Update, Lifestyle Profile, Health Profile, Daily Goal Set and Settings now save permanently to Supabase and restore on any device', 'Trainer profile and settings stay synced across phones and browsers without overwriting cloud data', 'Updating your full name in Basic Update automatically updates your name in Trainer App → My Clients', 'Clear offline and sync-error messages so changes are never silently lost'], improvements: ['Preserved existing client IDs, links and history on profile updates'], fixes: ['Fixed Client App About screen displaying an outdated version number', 'Fixed Basic Update dropping account role metadata when saving'] }, { v: '2.2.0', date: '2026-12-26', title: 'Achievements, challenges & rewards', desc: 'Earn points and badges, join challenges and redeem rewards.', features: ['Nutrition Log: offline food DB, macros, diet streak, Water/Supplements/Habits, AI Assistant, Meal Planner, Reports & PDF diet plans', 'Trainer Nutrition Monitoring with targets, feedback and review', 'Achievements & Rewards: automatic badges, points and trainer awards (badges, certificates, rewards, bonus points)', 'Challenges from your trainer, a Reward Store with approval-based redemption and weekly / monthly / all-time leaderboards', 'New Weekly Goal Champion badge (50 points per completed weekly goal); Goal Crusher now needs 3 weekly goals', 'Home 6-card dashboard and redesigned Assessment hub'] }, { v: '2.0.0', date: '2026-12-17', title: 'Version 2', desc: 'Weekly schedules, a 700+ exercise library and simpler workout logging.', features: ['Workout Management redesigned into four sections: Weekly Schedule, Exercise Library, Assigned Workouts, Progress & Performance', 'Weekly Mon–Sun schedules with copy-day, reuse and publish, shown in the client app', 'Exercise Library imported with 700+ exercises, images, muscles, equipment and instructions (data by RepDB)', 'Reminder 3 days before a schedule expires'] }, { v: '1.0.0', date: '2026-11-12', title: 'First release', desc: 'The first version of BT Fit Track.', features: ['Home dashboard with Today\u2019s Log, daily goals and a progress chart', 'Body Composition (BMI, body fat, muscle mass, visceral fat) and Body Measurements', 'Physical Fitness Assessment with scoring, history and comparison', 'Body Transformation with photo comparison, PDF report and poster', 'Profile: Basic Update with photo, Lifestyle, Health and Daily Goals', 'Support & About section'], improvements: [], fixes: [] }],
+  releases: [{ v: '2.2.3', date: '2026-12-27', title: 'Permanent history, daily deduplication & reviews', desc: 'Reliable permanent Supabase history, permanent review status, and one latest entry per day.', features: ['Trainer App → Progress Tracking now has a Review button directly below the latest submission for Today’s Log, Lifestyle Profile, Health Profile, Body Composition, Body Measurements and Fitness Assessments', 'Historical Records are now view-only (status badge & expandable details without duplicate Review buttons)', 'Body Composition colour indicators: green for normal range, red for above or below normal range', 'Permanent Supabase storage for all historical records and trainer review statuses across restarts, logout/login and devices', 'One latest entry per day across all 6 tracking sections — same-day updates replace that day’s displayed entry cleanly'], improvements: ['Sequential versioning updated to 2.2.3 across app and Android build'], fixes: ['Fixed review statuses reverting to Pending after syncing or restarting', 'Fixed historical records disappearing on new logins or devices'] }, { v: '2.2.1', date: '2026-12-27', title: 'Cloud profile sync & name updates', desc: 'Permanent Supabase storage for profiles, goals and settings with automatic name sync.', features: ['Client Basic Update, Lifestyle Profile, Health Profile, Daily Goal Set and Settings now save permanently to Supabase and restore on any device', 'Trainer profile and settings stay synced across phones and browsers without overwriting cloud data', 'Updating your full name in Basic Update automatically updates your name in Trainer App → My Clients', 'Clear offline and sync-error messages so changes are never silently lost'], improvements: ['Preserved existing client IDs, links and history on profile updates'], fixes: ['Fixed Client App About screen displaying an outdated version number', 'Fixed Basic Update dropping account role metadata when saving'] }, { v: '2.2.0', date: '2026-12-26', title: 'Achievements, challenges & rewards', desc: 'Earn points and badges, join challenges and redeem rewards.', features: ['Nutrition Log: offline food DB, macros, diet streak, Water/Supplements/Habits, AI Assistant, Meal Planner, Reports & PDF diet plans', 'Trainer Nutrition Monitoring with targets, feedback and review', 'Achievements & Rewards: automatic badges, points and trainer awards (badges, certificates, rewards, bonus points)', 'Challenges from your trainer, a Reward Store with approval-based redemption and weekly / monthly / all-time leaderboards', 'New Weekly Goal Champion badge (50 points per completed weekly goal); Goal Crusher now needs 3 weekly goals', 'Home 6-card dashboard and redesigned Assessment hub'] }, { v: '2.0.0', date: '2026-12-17', title: 'Version 2', desc: 'Weekly schedules, a 700+ exercise library and simpler workout logging.', features: ['Workout Management redesigned into four sections: Weekly Schedule, Exercise Library, Assigned Workouts, Progress & Performance', 'Weekly Mon–Sun schedules with copy-day, reuse and publish, shown in the client app', 'Exercise Library imported with 700+ exercises, images, muscles, equipment and instructions (data by RepDB)', 'Reminder 3 days before a schedule expires'] }, { v: '1.0.0', date: '2026-11-12', title: 'First release', desc: 'The first version of BT Fit Track.', features: ['Home dashboard with Today\u2019s Log, daily goals and a progress chart', 'Body Composition (BMI, body fat, muscle mass, visceral fat) and Body Measurements', 'Physical Fitness Assessment with scoring, history and comparison', 'Body Transformation with photo comparison, PDF report and poster', 'Profile: Basic Update with photo, Lifestyle, Health and Daily Goals', 'Support & About section'], improvements: [], fixes: [] }],
   help: [
     { id: 'h1', cat: 'Profile & goals', title: 'Update your profile', body: ['Open the Profile tab and tap Basic Update.', 'Tap any card, such as Full Name or Height, change the value and tap Done.', 'Tap Save Changes at the bottom. Only the fields you changed are updated, and blank optional fields never erase saved information.', 'To change your photo, tap the camera or Change Profile Photo, pick or take a photo, adjust it and save.'] },
     { id: 'h2', cat: 'Profile & goals', title: 'Set daily goals and log your day', body: ['Profile, then Daily Goal Set, lets you set targets for steps, calories burned, workout minutes, water and sleep.', 'On Home, tap Update log to enter today\u2019s numbers. The tiles fill toward your goals, and the bell lists the goals you have not met yet.'] },
@@ -2661,9 +2671,11 @@ function asSave(){
   var all = load('fit_assess', {}), a = all[u.email] || [], now = Date.now(), last = a[a.length - 1];
   if (last && last.ver === 2 && now - (last.at || 0) < 60000 && last.g === AS.g && JSON.stringify(last.v) === JSON.stringify(v)) { m.textContent = 'This assessment was just submitted.'; return; }
   var r = { id: now, ver: 2, uid: u.email, g: AS.g, d: dkey(), at: now, v: v, s: s, total: c.total, lv: c.lv, stars: NLV[c.lv].st, level: NLV[c.lv].n };
-  a.push(r); a.sort(function(x, y){ return x.d < y.d ? -1 : x.d > y.d ? 1 : x.id - y.id; });
+  a = a.filter(function(x){ return !x || x.d !== r.d; });
+  a.push(r); a.sort(function(x, y){ return x.d < y.d ? -1 : x.d > y.d ? 1 : (x.at || x.id) - (y.at || y.id); });
   all[u.email] = a;
   try { localStorage.setItem('fit_assess', JSON.stringify(all)); } catch (e) { m.textContent = 'Could not save because device storage is full.'; return; }
+  if (window.FT_PROGRESS_SYNC && window.FT_PROGRESS_SYNC.saveRecord) window.FT_PROGRESS_SYNC.saveRecord('assess', r.d, 'd_assess_' + r.d, r);
   asReset(); asBuild(); renderHome(u);
   var m2 = $('as_msg'); m2.style.color = 'var(--good)'; m2.textContent = 'Assessment submitted \u2713 Your Home dashboard has been updated.';
 }
@@ -2696,7 +2708,9 @@ function asCmp2(b, l){
 }
 function asHist(){
   var u = load('fit_session', null); if (!u) return;
-  var a = (load('fit_assess', {}))[u.email] || [], m = $('as_main');
+  var aRaw = (load('fit_assess', {}))[u.email] || [], aMap = {};
+  aRaw.forEach(function(x){ if (!x || !x.d) return; var k = String(x.d).slice(0, 10), p = aMap[k]; if (!p || (x.at || x.id || 0) >= (p.at || p.id || 0)) aMap[k] = x; });
+  var a = Object.keys(aMap).sort().map(function(k){ return aMap[k]; }), m = $('as_main');
   if (!a.length) { m.innerHTML = '<div class="card"><span class="mut">No saved assessments yet. Complete the five tests, then tap Submit Assessment.</span></div>'; return; }
   var last = a[a.length - 1], o = '<div class="card"><h2>Progress: total score</h2>' + asChart(a) + '</div>';
   if (a.length < 2) o += '<div class="card"><h2>Compare</h2><span class="mut">Submit another assessment to compare it with this one.</span></div>';
@@ -2817,9 +2831,11 @@ function asSave(){
   var all = load('fit_assess', {}), a = all[u.email] || [], now = Date.now(), last = a[a.length - 1];
   if (last && last.ver === 2 && now - (last.at || 0) < 60000 && last.g === AS.g && last.et === c.ek && JSON.stringify(last.v) === JSON.stringify(v)) { m.textContent = 'This assessment was just submitted.'; return; }
   var r = { id: now, ver: 2, uid: u.email, g: AS.g, et: c.ek, d: dkey(), at: now, v: v, s: s, total: c.total, lv: c.lv, stars: NLV[c.lv].st, level: NLV[c.lv].n };
-  a.push(r); a.sort(function(x, y){ return x.d < y.d ? -1 : x.d > y.d ? 1 : x.id - y.id; });
+  a = a.filter(function(x){ return !x || x.d !== r.d; });
+  a.push(r); a.sort(function(x, y){ return x.d < y.d ? -1 : x.d > y.d ? 1 : (x.at || x.id) - (y.at || y.id); });
   all[u.email] = a;
   try { localStorage.setItem('fit_assess', JSON.stringify(all)); } catch (e) { m.textContent = 'Could not save because device storage is full.'; return; }
+  if (window.FT_PROGRESS_SYNC && window.FT_PROGRESS_SYNC.saveRecord) window.FT_PROGRESS_SYNC.saveRecord('assess', r.d, 'd_assess_' + r.d, r);
   asReset(); asBuild(); renderHome(u);
   var m2 = $('as_msg'); m2.style.color = 'var(--good)'; m2.textContent = 'Assessment submitted \u2713 Your fitness level has been updated.';
 }
@@ -2894,7 +2910,11 @@ function bcSeg(g, x){ var a = BFR[g]; for (var i = 0; i < a.length; i++) if (x >
 function bcF(x, d){ d = d == null ? 1 : d; var p = Math.pow(10, d); return (Math.round(x * p) / p).toFixed(d); }
 function bcLen(cm, u){ return u === 'imperial' ? bcF(cm / 2.54) + ' in' : bcF(cm) + ' cm'; }
 function bcWt(kg, u){ return u === 'imperial' ? bcF(kg * 2.20462) + ' lb' : bcF(kg) + ' kg'; }
-function bcRecs(u){ var a = ((load('fit_comp2', {}))[u.email] || []).slice(); a.sort(function(x, y){ return x.d < y.d ? -1 : x.d > y.d ? 1 : x.id - y.id; }); return a; }
+function bcRecs(u){
+  var a = ((load('fit_comp2', {}))[u.email] || []).slice(), byD = {};
+  a.forEach(function(x){ if (!x || !x.d) return; var k = String(x.d).slice(0, 10), p = byD[k]; if (!p || (x.at || x.id || 0) >= (p.at || p.id || 0)) byD[k] = x; });
+  return Object.keys(byD).sort().map(function(k){ return byD[k]; });
+}
 function bcCalc(v, sel){
   var g = v.gender, adult = v.age >= 18, R = { v: v };
   var has = function(k){ return typeof v[k] === 'number' && v[k] > 0; };
@@ -3217,9 +3237,11 @@ function bcSave(){
   var mult = (actIdx >= 0 && actIdx < 5) ? ML[actIdx] : null;
   if (R.bmr.val != null && mult != null) res.tdee = Math.round(Math.round(R.bmr.val) * mult);
   var now = Date.now(), rec = { id: now, d: BC.date, at: now, client: BC.client.trim() || u.name, trainer: BC.trainer.trim(), note: BC.note.trim(), unit: BC.unit, ver: 'bc-1', sel: BC.sel, act: actIdx, mult: mult, in: JSON.parse(JSON.stringify(v)), res: res };
-  var all = load('fit_comp2', {}), a = all[u.email] || [];
-  a.push(rec); all[u.email] = a;
+  var all = load('fit_comp2', {}), a = (all[u.email] || []).filter(function(x){ return !x || x.d !== rec.d; });
+  a.push(rec); a.sort(function(x, y){ return x.d < y.d ? -1 : x.d > y.d ? 1 : (x.at || x.id) - (y.at || y.id); });
+  all[u.email] = a;
   try { save('fit_comp2', all); if (JSON.stringify(load('fit_comp2', {})).indexOf('"id":' + rec.id) < 0) throw new Error('quota'); } catch (e) { m.textContent = 'Could not save because device storage is full.'; return; }
+  if (window.FT_PROGRESS_SYNC && window.FT_PROGRESS_SYNC.saveRecord) window.FT_PROGRESS_SYNC.saveRecord('comp', rec.d, 'd_comp_' + rec.d, rec);
   try { var pf = load('fit_profiles', {}), p = pf[u.email] || {}; p.bc = { d: rec.d, res: res }; pf[u.email] = p; localStorage.setItem('fit_profiles', JSON.stringify(pf)); } catch (e) {}
   try { if (window.FT_SYNC && window.FT_SYNC.now) window.FT_SYNC.now(); } catch (e) {}
   m.style.color = 'var(--good)';
@@ -4499,24 +4521,26 @@ function nativeItems(email){
     if (nv(r.steps)) data.steps = r.steps; if (nv(r.sleep)) data.sleep = r.sleep; if (nv(r.water)) data.water = r.water / 1000;
     var MO = { 'Very Low / Tired': '😴', 'Low': '😕', 'Okay': '😐', 'Good': '🙂', 'Great': '😄', 'High Energy': '🔥' }, wt = nv(r.wv) && r.wu ? r.wv + ' ' + (r.wu === 'Litres' ? 'litres' : 'glasses') : (nv(r.water) ? String(+(r.water / 1000).toFixed(2)) + ' litres' : '');
     var x = xs([['Steps', r.steps], ['Calories Burned', r.burn, 'kcal'], ['Workout Duration', r.wmin, 'minutes'], ['Nutrition Log (Diet)', r.diet]].concat([['Water', wt], ['Sleep', r.sleep, 'hours'], ['Mood / Energy', r.mood ? (MO[r.mood] ? MO[r.mood] + ' ' : '') + r.mood : '']]));
-    if (x.length) out.push({ sec: 'log', id: 'n_log_' + d, d: d, data: data, x: x, upd: sig(x) });
+    if (x.length) out.push({ sec: 'log', id: 'd_log_' + d, d: d, t: r.t || undefined, data: data, x: x, upd: sig(x) });
   });
   var lf = load('fit_life', {})[email];
   if (lf) {
     var AC = ['Sedentary', 'Lightly Active', 'Moderately Active', 'Very Active', 'Extra Active'], HB = [['smoking', 'Smoking'], ['alcohol', 'Alcohol consumption'], ['water', 'Water drinking habit'], ['stress', 'Stress level']];
-    var xl = xs([['Daily activity level', typeof lf.act === 'number' && lf.act >= 0 ? AC[lf.act] : ''], ['Occupation', lf.occ], ['Work start time', lf.ws], ['Work end time', lf.we], ['Wake-up time', lf.wake], ['Bed time', lf.bed]].concat(HB.map(function(h){ return [h[1], lf[h[0]]]; }), Object.keys(lf).filter(function(k){ return ['act', 'occ', 'ws', 'we', 'wake', 'bed', 'smoking', 'alcohol', 'water', 'stress'].indexOf(k) < 0; }).map(function(k){ return [k.charAt(0).toUpperCase() + k.slice(1), lf[k]]; })));
-    if (xl.length) out.push({ sec: 'life', id: 'n_life_' + sig(xl), d: null, data: {}, x: xl });
+    var ld = lf._d || today();
+    var xl = xs([['Daily activity level', typeof lf.act === 'number' && lf.act >= 0 ? AC[lf.act] : ''], ['Occupation', lf.occ], ['Work start time', lf.ws], ['Work end time', lf.we], ['Wake-up time', lf.wake], ['Bed time', lf.bed]].concat(HB.map(function(h){ return [h[1], lf[h[0]]]; }), Object.keys(lf).filter(function(k){ return ['act', 'occ', 'ws', 'we', 'wake', 'bed', 'smoking', 'alcohol', 'water', 'stress', 'updated', '_d'].indexOf(k) < 0; }).map(function(k){ return [k.charAt(0).toUpperCase() + k.slice(1), lf[k]]; })));
+    if (xl.length) out.push({ sec: 'life', id: 'd_life_' + ld, d: ld, t: lf.updated || undefined, data: {}, x: xl });
   }
   var hl = load('fit_health', {})[email];
   if (hl) {
+    var hd = hl._d || today();
     var vitTxt = Array.isArray(hl.vit) && hl.vit.length ? hl.vit.join(', ') : '';
     var xh = xs([['Blood group', hl.bg], ['Blood pressure', hl.bp], ['Heart rate', hl.hr, 'bpm'], ['Diabetes', hl.dia], ['Cholesterol', hl.chol], ['Vitamin deficiency', vitTxt], ['Allergies', hl.alg], ['Current medications', hl.med], ['Previous injuries', hl.inj], ['Medical conditions', hl.cond], ['Explanation', hl.expl]]);
-    if (xh.length) out.push({ sec: 'health', id: 'n_health_' + sig(xh), d: null, data: {}, x: xh });
+    if (xh.length) out.push({ sec: 'health', id: 'd_health_' + hd, d: hd, t: hl.updated || undefined, data: {}, x: xh });
   }
   (load('fit_trk_comp', {})[email] || []).forEach(function(r){
     var data = {}; if (nv(r.w)) data.weight = r.w; if (nv(r.h)) data.height = r.h; if (nv(r.bmi)) data.bmi = r.bmi; if (nv(r.fat)) data.bodyFat = r.fat; if (nv(r.muscle)) data.muscle = r.muscle;
     var x = xs([['Weight', r.w, 'kg'], ['Height', r.h, 'cm'], ['BMI', r.bmi], ['Body fat', r.fat, '%'], ['Muscle mass', r.muscle, 'kg']]);
-    if (x.length) out.push({ sec: 'comp', id: 'n_comp_' + r.d + '_' + sig(r), d: r.d, data: data, x: x });
+    if (x.length) out.push({ sec: 'comp', id: 'd_comp_' + r.d, d: r.d, t: r.t || undefined, data: data, x: x });
   });
   (load('fit_comp2', {})[email] || []).forEach(function(r){
     var v = r.in || {}, q = r.res || {}, data = {}, whrVal = nv(q.whr) ? +(+q.whr).toFixed(2) : (v.waist && v.hip ? +(v.waist / v.hip).toFixed(2) : null);
@@ -4538,43 +4562,93 @@ function nativeItems(email){
     else if (data.bmr && typeof r.mult === 'number' && r.mult > 0) data.tdee = Math.round(data.bmr * r.mult);
     var f1 = function(n, d){ return nv(n) && isFinite(+n) ? String(+(+n).toFixed(d == null ? 1 : d)) : ''; };
     var x = xs([['Weight', f1(v.w), 'kg'], ['Height', f1(v.h), 'cm'], ['Age', v.age, 'years'], ['Gender', v.gender], ['BMI', f1(q.bmi)], ['Body fat', f1(q.bf), '%'], ['Lean body mass', f1(q.lbm), 'kg'], ['Fat mass', f1(q.fm), 'kg'], ['Waist-to-hip ratio', nv(q.whr) ? f1(q.whr, 2) : (v.waist && v.hip ? f1(v.waist / v.hip, 2) : '')], ['BMR', f1(q.bmr, 0), 'kcal/day'], ['TDEE', nv(data.tdee) ? f1(data.tdee, 0) : '', 'kcal/day'], ['Waist', f1(v.waist), 'cm'], ['Neck', f1(v.neck), 'cm'], ['Hip', f1(v.hip), 'cm'], ['Proximal thigh', f1(v.thigh), 'cm'], ['Trainer', r.trainer], ['Note', r.note]]);
-    if (x.length) out.push({ sec: 'comp', id: 'n_comp2_' + r.id, d: r.d, t: r.at || r.id, data: data, x: x });
+    if (x.length) out.push({ sec: 'comp', id: 'd_comp_' + r.d, d: r.d, t: r.at || r.id, data: data, x: x });
   });
   (load('fit_trk_meas', {})[email] || []).forEach(function(r){
     var data = {}; ['chest', 'arms', 'waist', 'hips', 'thighs'].forEach(function(k){ if (nv(r[k])) data[k] = r[k]; }); if (nv(r.calf)) data.calves = r.calf;
     var x = xs([['Neck', r.neck, 'cm'], ['Shoulder', r.shoulder, 'cm'], ['Chest', r.chest, 'cm'], ['Arms', r.arms, 'cm'], ['Forearms', r.forearms, 'cm'], ['Waist', r.waist, 'cm'], ['Hips', r.hips, 'cm'], ['Thighs', r.thighs, 'cm'], ['Calf', r.calf, 'cm'], ['Weight', r.weight, 'kg']]);
-    if (x.length) out.push({ sec: 'meas', id: r.id ? 'n_meas_' + r.id : 'n_meas_' + r.d + '_' + sig(r), d: r.d, t: r.t || undefined, data: data, x: x });
+    if (x.length) out.push({ sec: 'meas', id: 'd_meas_' + r.d, d: r.d, t: r.t || undefined, data: data, x: x });
   });
   (load('fit_assess', {})[email] || []).forEach(function(r){
     var v = r.v || {}, sc = r.s || {}, et = (r.endType === 'burpee') ? ['Burpees (2 min)', 'reps'] : ['12-min Cooper run', 'km'], data = {};
     if (nv(v.push)) data.pushups = v.push; if (nv(v.squat)) data.squats = v.squat; if (nv(v.reach)) data.reach = v.reach;
     var x = xs([['Push-ups (1 min)', v.push, 'reps' + (nv(sc.push) ? ' · ' + sc.push + '/4' : '')], ['Squats (1 min)', v.squat, 'reps' + (nv(sc.squat) ? ' · ' + sc.squat + '/4' : '')], ['Plank hold', v.plank, 'seconds' + (nv(sc.plank) ? ' · ' + sc.plank + '/4' : '')], ['Sit & reach', v.reach, 'cm' + (nv(sc.reach) ? ' · ' + sc.reach + '/4' : '')], [et[0], v.end, et[1] + (nv(sc.end) ? ' · ' + sc.end + '/4' : '')], ['Total score', r.total, '/ 20'], ['Fitness level', r.level], ['Assessed for', r.client]]);
-    if (x.length) out.push({ sec: 'assess', id: 'n_assess_' + (r.id || r.d) + '_' + sig(r), d: r.d, data: data, x: x });
+    if (x.length) out.push({ sec: 'assess', id: 'd_assess_' + r.d, d: r.d, t: r.at || r.id || undefined, data: data, x: x });
   });
   return out;
 }
+window.tProgFormatOne = function(sec, d, r, rt){
+  if (!r || !sec || !d) return null;
+  var data = {}, x = [];
+  if (sec === 'log') {
+    if (nv(r.steps)) data.steps = r.steps; if (nv(r.sleep)) data.sleep = r.sleep; if (nv(r.water)) data.water = r.water / 1000;
+    var MO = { 'Very Low / Tired': '😴', 'Low': '😕', 'Okay': '😐', 'Good': '🙂', 'Great': '😄', 'High Energy': '🔥' }, wt = nv(r.wv) && r.wu ? r.wv + ' ' + (r.wu === 'Litres' ? 'litres' : 'glasses') : (nv(r.water) ? String(+(r.water / 1000).toFixed(2)) + ' litres' : '');
+    x = xs([['Steps', r.steps], ['Calories Burned', r.burn, 'kcal'], ['Workout Duration', r.wmin, 'minutes'], ['Nutrition Log (Diet)', r.diet]].concat([['Water', wt], ['Sleep', r.sleep, 'hours'], ['Mood / Energy', r.mood ? (MO[r.mood] ? MO[r.mood] + ' ' : '') + r.mood : '']]));
+  } else if (sec === 'life') {
+    var AC = ['Sedentary', 'Lightly Active', 'Moderately Active', 'Very Active', 'Extra Active'], HB = [['smoking', 'Smoking'], ['alcohol', 'Alcohol consumption'], ['water', 'Water drinking habit'], ['stress', 'Stress level']];
+    x = xs([['Daily activity level', typeof r.act === 'number' && r.act >= 0 ? AC[r.act] : ''], ['Occupation', r.occ], ['Work start time', r.ws], ['Work end time', r.we], ['Wake-up time', r.wake], ['Bed time', r.bed]].concat(HB.map(function(h){ return [h[1], r[h[0]]]; }), Object.keys(r).filter(function(k){ return ['act', 'occ', 'ws', 'we', 'wake', 'bed', 'smoking', 'alcohol', 'water', 'stress', 'updated', '_d'].indexOf(k) < 0; }).map(function(k){ return [k.charAt(0).toUpperCase() + k.slice(1), r[k]]; })));
+  } else if (sec === 'health') {
+    var vitTxt = Array.isArray(r.vit) && r.vit.length ? r.vit.join(', ') : '';
+    x = xs([['Blood group', r.bg], ['Blood pressure', r.bp], ['Heart rate', r.hr, 'bpm'], ['Diabetes', r.dia], ['Cholesterol', r.chol], ['Vitamin deficiency', vitTxt], ['Allergies', r.alg], ['Current medications', r.med], ['Previous injuries', r.inj], ['Medical conditions', r.cond], ['Explanation', r.expl]]);
+  } else if (sec === 'comp') {
+    var v = r.in || {}, q = r.res || {}, whrVal = nv(q.whr) ? +(+q.whr).toFixed(2) : (v.waist && v.hip ? +(v.waist / v.hip).toFixed(2) : null);
+    if (nv(v.w)) data.weight = +v.w; if (nv(v.h)) data.height = +v.h; if (nv(q.bmi)) data.bmi = +(+q.bmi).toFixed(1); if (nv(q.bf)) data.bodyFat = +(+q.bf).toFixed(1);
+    if (nv(q.lbm)) data.lbm = +(+q.lbm).toFixed(1); if (nv(q.fm)) data.fm = +(+q.fm).toFixed(1); if (whrVal != null && isFinite(whrVal)) data.whr = whrVal;
+    if (nv(q.bmr)) data.bmr = Math.round(+q.bmr);
+    if (v.gender) data.gender = v.gender;
+    if (nv(q.tdee) && isFinite(+q.tdee)) data.tdee = Math.round(+q.tdee);
+    else if (data.bmr && typeof r.mult === 'number' && r.mult > 0) data.tdee = Math.round(data.bmr * r.mult);
+    var f1 = function(n, dc){ return nv(n) && isFinite(+n) ? String(+(+n).toFixed(dc == null ? 1 : dc)) : ''; };
+    x = xs([['Weight', f1(v.w), 'kg'], ['Height', f1(v.h), 'cm'], ['Age', v.age, 'years'], ['Gender', v.gender], ['BMI', f1(q.bmi)], ['Body fat', f1(q.bf), '%'], ['Lean body mass', f1(q.lbm), 'kg'], ['Fat mass', f1(q.fm), 'kg'], ['Waist-to-hip ratio', nv(q.whr) ? f1(q.whr, 2) : (v.waist && v.hip ? f1(v.waist / v.hip, 2) : '')], ['BMR', f1(q.bmr, 0), 'kcal/day'], ['TDEE', nv(data.tdee) ? f1(data.tdee, 0) : '', 'kcal/day'], ['Waist', f1(v.waist), 'cm'], ['Neck', f1(v.neck), 'cm'], ['Hip', f1(v.hip), 'cm'], ['Proximal thigh', f1(v.thigh), 'cm'], ['Trainer', r.trainer], ['Note', r.note]]);
+  } else if (sec === 'meas') {
+    ['chest', 'arms', 'waist', 'hips', 'thighs'].forEach(function(k){ if (nv(r[k])) data[k] = r[k]; }); if (nv(r.calf)) data.calves = r.calf;
+    x = xs([['Neck', r.neck, 'cm'], ['Shoulder', r.shoulder, 'cm'], ['Chest', r.chest, 'cm'], ['Arms', r.arms, 'cm'], ['Forearms', r.forearms, 'cm'], ['Waist', r.waist, 'cm'], ['Hips', r.hips, 'cm'], ['Thighs', r.thighs, 'cm'], ['Calf', r.calf, 'cm'], ['Weight', r.weight, 'kg']]);
+  } else if (sec === 'assess') {
+    var av = r.v || {}, sc = r.s || {}, et = (r.endType === 'burpee') ? ['Burpees (2 min)', 'reps'] : ['12-min Cooper run', 'km'];
+    if (nv(av.push)) data.pushups = av.push; if (nv(av.squat)) data.squats = av.squat; if (nv(av.reach)) data.reach = av.reach;
+    x = xs([['Push-ups (1 min)', av.push, 'reps' + (nv(sc.push) ? ' · ' + sc.push + '/4' : '')], ['Squats (1 min)', av.squat, 'reps' + (nv(sc.squat) ? ' · ' + sc.squat + '/4' : '')], ['Plank hold', av.plank, 'seconds' + (nv(sc.plank) ? ' · ' + sc.plank + '/4' : '')], ['Sit & reach', av.reach, 'cm' + (nv(sc.reach) ? ' · ' + sc.reach + '/4' : '')], [et[0], av.end, et[1] + (nv(sc.end) ? ' · ' + sc.end + '/4' : '')], ['Total score', r.total, '/ 20'], ['Fitness level', r.level], ['Assessed for', r.client]]);
+  }
+  if (!x.length) return null;
+  return { id: 'd_' + sec + '_' + d, d: d, t: r.at || r.t || rt || Date.now(), by: 'client', data: data, x: x, src: 'cloud' };
+};
 function mirror(te, c, rec, live){
   if (!c.email) return [];
   var changed = [], now = Date.now(), touched = {};
+  var revCache = (window.FT_PROGRESS_SYNC && window.FT_PROGRESS_SYNC.getStoredRevs) ? window.FT_PROGRESS_SYNC.getStoredRevs(c.email) : {};
+  var sigFn = (window.FT_PROGRESS_SYNC && window.FT_PROGRESS_SYNC.sigOf) ? window.FT_PROGRESS_SYNC.sigOf : sig;
   nativeItems(c.email).forEach(function(it){
     var arr = rec[it.sec]; if (!arr) return;
-    var ex = arr.filter(function(e){ return e.id === it.id; })[0], sj = JSON.stringify(it.x);
+    var d = it.d || today(), newSig = sigFn(it.x), cachedRev = revCache[it.sec + ':' + d];
+    var ex = arr.filter(function(e){ return e && (e.id === it.id || (e.by === 'client' && String(e.d || '').slice(0, 10) === d)); })[0], sj = JSON.stringify(it.x);
     if (ex) {
       var dataCh = JSON.stringify(ex.data || {}) !== JSON.stringify(it.data || {});
       var xCh = JSON.stringify(ex.x) !== sj;
+      if (ex.id !== it.id) { ex.id = it.id; touched[it.sec] = 1; changed.push(it.sec); }
       if (xCh || dataCh) {
         ex.x = it.x; ex.data = it.data;
-        if (xCh) { ex.t = live ? now : ex.t; if (live) { ex.rev = null; delete ex.approx; } }
+        if (xCh) {
+          ex.t = it.t || (live ? now : ex.t);
+          if (cachedRev && cachedRev.sig === newSig) {
+            ex.rev = { t: cachedRev.t, note: cachedRev.note || '', sig: cachedRev.sig };
+          } else if (live && (!ex.rev || (ex.rev.sig && ex.rev.sig !== newSig))) {
+            // Only reset to Pending when a genuinely NEW/CHANGED submission arrives.
+            ex.rev = null;
+          }
+          if (live) delete ex.approx;
+        }
         touched[it.sec] = 1; changed.push(it.sec);
+      } else if (cachedRev && cachedRev.sig === newSig && (!ex.rev || ex.rev.sig !== cachedRev.sig)) {
+        ex.rev = { t: cachedRev.t, note: cachedRev.note || '', sig: cachedRev.sig };
+        touched[it.sec] = 1;
       }
       return;
     }
-    var d = it.d || today();
-    arr.push({ id: it.id, t: it.t || (live ? now : (it.d ? Math.min(now, dts(it.d) + 12 * 36e5) : now)), d: d, by: 'client', data: it.data, x: it.x, rev: null, approx: live ? undefined : 1, src: 'app' });
+    var initRev = (cachedRev && cachedRev.sig === newSig) ? { t: cachedRev.t, note: cachedRev.note || '', sig: cachedRev.sig } : null;
+    arr.push({ id: it.id, t: it.t || (live ? now : (it.d ? Math.min(now, dts(it.d) + 12 * 36e5) : now)), d: d, by: 'client', data: it.data, x: it.x, rev: initRev, approx: live ? undefined : 1, src: 'app' });
     if (live) delete arr[arr.length - 1].approx;
     touched[it.sec] = 1; changed.push(it.sec);
   });
-  Object.keys(touched).forEach(function(k){ rec[k].sort(function(a, b){ var da = String(a.d || ''), db = String(b.d || ''); return da < db ? -1 : da > db ? 1 : (a.t || 0) - (b.t || 0); }); });
+  Object.keys(touched).forEach(function(k){ rec[k] = compSort(rec[k]); });
   return changed;
 }
 /* ---------- helpers ---------- */
@@ -4591,19 +4665,29 @@ var COMP_FIELDS = [
   ['tdee', 'TDEE', 'kcal/day', 0]
 ];
 function compSort(list){
-  var byId = {};
+  // Enforce ONE latest entry per date d while preserving review status for matching submissions.
+  var byDate = {};
   (list || []).forEach(function(x){
     if (!x) return;
-    var k = x.id != null ? String(x.id) : (String(x.d || '') + ':' + String(x.t || ''));
-    var prev = byId[k];
-    if (!prev || (!prev.rev && x.rev) || (!!prev.rev === !!x.rev && (x.t || 0) >= (prev.t || 0))) byId[k] = x;
+    var dk = String(x.d || '').slice(0, 10) || String(x.id || '');
+    var prev = byDate[dk];
+    if (!prev) { byDate[dk] = x; return; }
+    var xt = x.t || 0, pt = prev.t || 0;
+    if (xt > pt || (xt === pt && !prev.rev && x.rev)) {
+      if (!x.rev && prev.rev && prev.rev.sig && x.rev === null && prev.id === x.id) {
+        var sigFn = (window.FT_PROGRESS_SYNC && window.FT_PROGRESS_SYNC.sigOf) ? window.FT_PROGRESS_SYNC.sigOf : sig;
+        if (prev.rev.sig === sigFn(x.x || x.data || {})) x.rev = prev.rev;
+      }
+      byDate[dk] = x;
+    } else if (!prev.rev && x.rev) {
+      var sigFn2 = (window.FT_PROGRESS_SYNC && window.FT_PROGRESS_SYNC.sigOf) ? window.FT_PROGRESS_SYNC.sigOf : sig;
+      if (x.rev.sig === sigFn2(prev.x || prev.data || {})) prev.rev = x.rev;
+    }
   });
-  return Object.keys(byId).map(function(k){ return byId[k]; }).sort(function(a, b){
+  return Object.keys(byDate).map(function(k){ return byDate[k]; }).sort(function(a, b){
     var da = String(a.d || ''), db = String(b.d || '');
     if (da !== db) return da < db ? -1 : 1;
-    var ta = a.t || 0, tb = b.t || 0;
-    if (ta !== tb) return ta - tb;
-    return String(a.id || '') < String(b.id || '') ? -1 : 1;
+    return (a.t || 0) - (b.t || 0);
   });
 }
 function compFromX(xl, labelRe){
@@ -4640,10 +4724,25 @@ function compFmt(val, unit, dec){
   var s = dec === 0 ? String(Math.round(val)) : String(+(+val).toFixed(dec));
   return s + (unit ? ' ' + unit : '');
 }
+function bcValColor(key, val, o, item, email){
+  if (val == null || !isFinite(val)) return 'var(--text)';
+  var g = (item && item.data && item.data.gender) || ((load('fit_profiles', {})[email] || {}).gender) || '';
+  var fem = /^f/i.test(g);
+  var h = o && o.height, w = o && o.weight;
+  var bfMin = fem ? 14 : 6, bfMax = fem ? 32 : 25;
+  if (key === 'bmi') return (val >= 18.5 && val <= 25) ? '#16a34a' : '#dc2626';
+  if (key === 'bodyFat') return (val >= bfMin && val < bfMax) ? '#16a34a' : '#dc2626';
+  if (key === 'whr') return (val < (fem ? 0.85 : 0.90)) ? '#16a34a' : '#dc2626';
+  if (key === 'weight' && h > 0) { var m = h / 100; return (val >= 18.5 * m * m && val <= 25 * m * m) ? '#16a34a' : '#dc2626'; }
+  if (key === 'lbm' && w > 0) { var lp = val / w * 100; return (lp > (100 - bfMax) && lp <= (100 - bfMin)) ? '#16a34a' : '#dc2626'; }
+  if (key === 'fm' && w > 0) { var fp = val / w * 100; return (fp >= bfMin && fp < bfMax) ? '#16a34a' : '#dc2626'; }
+  return 'var(--text)';
+}
 function compLatestH(item, email){
   var o = compVals(item, email);
   return COMP_FIELDS.map(function(f){
-    return '<div style="display:flex;justify-content:space-between;gap:14px;padding:8px 0;border-bottom:1px solid var(--line)"><span style="color:var(--muted)">' + esc(f[1]) + '</span><b style="text-align:right;font-weight:600">' + esc(compFmt(o[f[0]], f[2], f[3])) + '</b></div>';
+    var col = bcValColor(f[0], o[f[0]], o, item, email);
+    return '<div style="display:flex;justify-content:space-between;gap:14px;padding:8px 0;border-bottom:1px solid var(--line)"><span style="color:var(--muted)">' + esc(f[1]) + '</span><b style="text-align:right;font-weight:700;color:' + col + '">' + esc(compFmt(o[f[0]], f[2], f[3])) + '</b></div>';
   }).join('');
 }
 function revBadge(x){
@@ -4803,18 +4902,18 @@ function histH(ctx, sec, rec, cEmail){
       var head = '<button type="button" data-k="cexp:' + esc(x.id) + '" aria-expanded="' + open + '" style="display:flex;justify-content:space-between;align-items:center;gap:10px;width:100%;margin:0;padding:12px 0;background:none;border:0;color:var(--text);font-weight:600;font-size:15px;box-shadow:none;text-align:left"><span>' + (open ? '▾ ' : '▸ ') + fdate(x.d) + '</span>' + revBadge(x) + '</button>';
       var body = '';
       if (open) {
-        var act = x.by === 'client' && !x.rev
-          ? '<input id="rv_' + esc(x.id) + '" placeholder="Remark for client (optional)" maxlength="200" style="margin-top:10px">' + revBtnH(x.id, false)
-          : (x.rev && x.rev.note ? '<div class="tnote" style="margin-top:8px">💬 ' + esc(x.rev.note) + '</div>' : '');
+        // Historical Records are strictly view-only in Trainer App (Review button lives below Latest Submission only).
+        var noteH = x.rev && x.rev.note ? '<div class="tnote" style="margin-top:8px">💬 ' + esc(x.rev.note) + '</div>' : '';
+        var det = sec === 'comp' ? compLatestH(x, cEmail) : detailH(S, x.data, x.x);
         body = '<div style="padding:0 0 12px"><div style="color:var(--muted);font-size:12px;margin-bottom:6px">Submitted ' + stamp(x) + ' · ' + (x.by === 'client' ? 'by client' : 'by trainer') + '</div>' +
-          detailH(S, x.data, x.x) +
+          det +
           '<div style="margin-top:8px;display:flex;align-items:center;gap:8px"><span style="color:var(--muted);font-size:13px">Status:</span>' + revBadge(x) + (x.rev && x.rev.t ? '<span style="color:var(--muted);font-size:12px">' + fdt(x.rev.t) + '</span>' : '') + '</div>' +
-          act + '</div>';
+          noteH + '</div>';
       }
       return '<div style="border-bottom:1px solid var(--line)">' + head + body + '</div>';
     }).join('');
   }
-  var l = rec[sec].slice().reverse().slice(0, 40);
+  var l = compSort(rec[sec]).reverse().slice(0, 40);
   if (!l.length) return '<div class="tempty">No records yet.</div>';
   return l.map(function(x){
     var tag = x.by === 'client' ? (x.rev ? '<span class="ttag ok">Reviewed ✓</span>' : '<span class="ttag warn">Pending review</span>') : '<span class="ttag">By trainer</span>';
@@ -4857,15 +4956,24 @@ function secH(ctx, cid, sec){
       '<button class="tbtn" data-k="save">' + (ctx.role === 'client' ? 'Submit to trainer' : 'Save') + '</button></div>';
   } else if (ctx.role === 'trainer') {
     var secSorted = compSort(rec[sec]), lt = secSorted.length ? secSorted[secSorted.length - 1] : null;
-    h += '<div class="tcard"><h3 style="margin:0 0 2px">Latest submission</h3>' + (lt ? '<div style="color:var(--muted);font-size:13px">For ' + fdate(lt.d) + ' · Last updated ' + stamp(lt) + ' · ' + (lt.by === 'client' ? 'by client' : 'by trainer') + '</div>' + detailH(S, lt.data, lt.x) : '<div class="tempty">No data submitted yet.</div>') + '</div>' +
-      '<div class="tcard"><h3 style="margin:0 0 4px">Request Re-update</h3><div style="color:var(--muted);font-size:13px">View only. Ask ' + esc(c.name) + ' to update this section again.</div><label for="rq_n">Note (optional)</label><input id="rq_n" maxlength="150" placeholder="e.g. Please add today’s values">' + msgH() + '<button class="tbtn" data-k="req-one">Ask client to update again</button></div>';
+    var ltRevBlock = '';
+    if (lt && lt.by === 'client') {
+      ltRevBlock = lt.rev
+        ? '<div style="margin-top:12px;text-align:center;padding:11px;border-radius:14px;background:rgba(16,185,129,.16);color:#10b981;font-weight:700;font-size:15px">✓ Reviewed</div>'
+        : revBtnH(lt.id, true);
+    }
+    var mAll = MSG; MSG = null;
+    var mForReq = mAll && /request/i.test(mAll.t);
+    var mHtml = function(m){ return '<div class="tmsg" role="alert" ' + (m && !m.bad ? 'style="color:var(--good)"' : '') + '>' + (m ? esc(m.t) : '') + '</div>'; };
+    h += '<div class="tcard"><h3 style="margin:0 0 2px">Latest Submission</h3>' + (lt ? '<div style="color:var(--muted);font-size:13px;margin-bottom:6px">For ' + fdate(lt.d) + ' · Last updated ' + stamp(lt) + ' · ' + (lt.by === 'client' ? 'by client' : 'by trainer') + '</div>' + detailH(S, lt.data, lt.x) + ltRevBlock + mHtml(mForReq ? null : mAll) : '<div class="tempty">No data submitted yet.</div>') + '</div>' +
+      '<div class="tcard"><h3 style="margin:0 0 4px">Request Re-update</h3><div style="color:var(--muted);font-size:13px">View only. Ask ' + esc(c.name) + ' to update this section again.</div><label for="rq_n">Note (optional)</label><input id="rq_n" maxlength="150" placeholder="e.g. Please add today’s values">' + mHtml(mForReq ? mAll : null) + '<button class="tbtn" data-k="req-one">Ask client to update again</button></div>';
   } else h += msgH();
   if (S.ch) {
     var tm = stOf(ctx).tm, key = tm[sec] || S.ch[0][0], cur = S.ch.filter(function(x){ return x[0] === key; })[0] || S.ch[0];
     var pts = []; compSort(rec[sec]).forEach(function(r){ if (typeof r.data[cur[0]] === 'number') pts.push({ d: r.d, v: r.data[cur[0]] }); });
     h += '<div class="tcard"><h3 style="margin:0 0 8px">Progress chart</h3><div style="margin-bottom:8px">' + S.ch.map(function(x){ return '<button class="tchip' + (x[0] === cur[0] ? ' on' : '') + '" data-k="m:' + x[0] + '" style="margin-bottom:6px">' + esc(x[1]) + '</button>'; }).join('') + '</div>' + lineChart(pts, cur[2], cur[1]) + '</div>';
   }
-  h += '<div class="tcard"><h3 style="margin:0 0 4px">Historical Records</h3>' + histH(ctx, sec, rec) + '</div>';
+  h += '<div class="tcard"><h3 style="margin:0 0 4px">Historical Records</h3>' + histH(ctx, sec, rec, c.email) + '</div>';
   if (sec === 'comp' && window.tdeeCard) h += window.tdeeCard(ctx.role, ctx.role === 'client' ? (sess() || {}).email : c.email, 'tcard');
   return h;
 }
@@ -4916,6 +5024,9 @@ window.tNotifView = function(){ var ctx = ctxOf('trainer'); return ctx ? notifH(
 window.tTrackView = function(u, cid, sec){
   var ctx = ctxOf('trainer'); if (!ctx) return '';
   var c0 = clientOf(ctx, cid); if (!c0 || c0.disconnected) return '<button class="back2" data-a="back">‹ Clients</button><div class="tcard tempty">This client has removed the trainer connection. Their private data is no longer accessible.</div>';
+  if (SEC[sec] && window.FT_PROGRESS_SYNC && window.FT_PROGRESS_SYNC.pullClient) {
+    try { window.FT_PROGRESS_SYNC.pullClient(cid, c0.email); } catch (e) {}
+  }
   return viewFor(ctx, cid, sec);
 };
 function viewFor(ctx, cid, sec){
@@ -5031,7 +5142,13 @@ function handle(e){
     if (!it) REVSECS.forEach(function(s2){ rec[s2].forEach(function(x){ if (!it && x.id === v) { it = x; sk = s2; } }); });
     if (!it) return;
     if (it.rev) { say('Already reviewed.', 0); redraw(ctx); return; }
-    var note = el('rv_' + v) ? el('rv_' + v).value.trim() : ''; it.rev = { t: Date.now(), note: note }; putRec(ctx, cid, rec);
+    var note = el('rv_' + v) ? el('rv_' + v).value.trim() : '';
+    var revSig = (window.FT_PROGRESS_SYNC && window.FT_PROGRESS_SYNC.sigOf) ? window.FT_PROGRESS_SYNC.sigOf(it.x || it.data || {}) : sig(it.x || it.data || {});
+    it.rev = { t: Date.now(), note: note, sig: revSig };
+    putRec(ctx, cid, rec);
+    if (window.FT_PROGRESS_SYNC && window.FT_PROGRESS_SYNC.markReviewed) {
+      window.FT_PROGRESS_SYNC.markReviewed(c.email, sk, it.d, revSig, note);
+    }
     if (window.FT_SYNC && window.FT_SYNC.now) window.FT_SYNC.now();
     notify(c.email, 'Your trainer reviewed your ' + SEC[sk].t + (note ? ': ' + note : ''), { sec: sk }); say('Marked as reviewed ✓'); redraw(ctx); return;
   }
@@ -10729,7 +10846,7 @@ function main(){
     '<div class="csr csstack" style="margin-top:6px"><div class="csl"><b>Accent colour</b></div></div><div class="csacc">' + Object.keys(ACC).map(function(k){ return '<button type="button" class="csdot' + (p.accent === k ? ' on' : '') + '" data-cs="acc:' + k + '" aria-label="' + ACC[k][0] + '" aria-pressed="' + (p.accent === k) + '"><i style="background:' + ACC[k][1] + '"></i><span>' + ACC[k][0] + (k === 'orange' ? ' · Default' : '') + '</span></button>'; }).join('') + '</div>');
   h += card('Notifications', row('Workout reminders', '', sw('nWorkout', p.nWorkout)) + row('Weekly Check-in reminders', '', sw('nCheckin', p.nCheckin)) + row('Trainer updates', '', sw('nTrainer', p.nTrainer)) + row('Follow Requests', '', sw('nFollow', p.nFollow)) +
     row('Sound', '', sw('sound', p.sound)) + sndH(p) + row('Vibration', '', sw('vib', p.vib)));
-  h += card('About', row('App Version', '', '<span class="csv">v' + esc((typeof SUP !== 'undefined' && SUP.appVersion) || '2.2.1') + '</span>') + '<div class="csr csstack">' + window.tRdb.credit('') + '</div>');
+  h += card('About', row('App Version', '', '<span class="csv">v' + esc((typeof SUP !== 'undefined' && SUP.appVersion) || '2.2.3') + '</span>') + '<div class="csr csstack">' + window.tRdb.credit('') + '</div>');
   h += '<button type="button" class="cslo" id="sp_lo">Logout</button>';
   return h;
 }
@@ -10830,6 +10947,7 @@ function bulk(btn){
 <script src="ft-v2-bridge.js"></script>
 <script src="ft-cloud.js"></script>
 <script src="ft-profile-sync.js"></script>
+<script src="ft-progress-sync.js"></script>
 <script src="ft-sync.js"></script>
 <script src="ft-trainer.js"></script>
 <script src="ft-community.js"></script>
