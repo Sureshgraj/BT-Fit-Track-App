@@ -285,8 +285,52 @@
     setTimeout(function () { pull({ noRender: false }); }, 800);
   });
 
+  // Trainer helper: pull a connected client's basic profile (e.g. Fitness Goal) from Supabase.
+  var clientBasicCache = {};
+  async function pullClientBasic(cEmail, force) {
+    var s = sess(), a = API.authGet();
+    if (!s || s.role !== 'trainer' || !a || !a.uid || !cEmail) return { ok: false };
+    if (typeof navigator !== 'undefined' && navigator.onLine === false) return { ok: false, offline: true };
+    var em = lc(cEmail), now = Date.now();
+    if (!force && clientBasicCache[em] && now - clientBasicCache[em] < 15000) return { ok: true, cached: true };
+    clientBasicCache[em] = now;
+    try {
+      var uRes = await API.rpc('get_my_client_uuid', { p_client_email: em });
+      var uid = uRes && uRes.ok && typeof uRes.json === 'string' && uRes.json.length > 20 ? uRes.json : null;
+      if (!uid) return { ok: false };
+      var r = await API.rpc('get_client_profile_data', { p_client_id: uid });
+      if (!r.ok || !r.json || r.json.ok === false) return { ok: false, missing: isRpcMissing(r) };
+      var basic = r.json.basic || {};
+      var fg = basic.fitnessGoal === 'Other (Specify)'
+        ? String(basic.fitnessGoalOther || '').trim() || 'Other (Specify)'
+        : String(basic.fitnessGoal || '').trim();
+      if (basic.goalDisplay && String(basic.goalDisplay).trim()) fg = String(basic.goalDisplay).trim();
+
+      var ch = false;
+      var tcAll = jget('fit_tclients', {}), mine = tcAll[lc(s.email)] || [];
+      mine.forEach(function (c) {
+        if (!c || lc(c.email) !== em) return;
+        if (fg && (c.goal !== fg || c.cloudGoal !== fg)) { c.goal = fg; c.cloudGoal = fg; ch = true; }
+        if (basic.fitnessGoal !== undefined && c.fitnessGoal !== basic.fitnessGoal) { c.fitnessGoal = basic.fitnessGoal; ch = true; }
+        if (basic.fitnessGoalOther !== undefined && c.fitnessGoalOther !== basic.fitnessGoalOther) { c.fitnessGoalOther = basic.fitnessGoalOther; ch = true; }
+      });
+      if (ch) {
+        tcAll[lc(s.email)] = mine;
+        jset('fit_tclients', tcAll);
+        try {
+          var ae = document.activeElement;
+          if (!(ae && /^(INPUT|TEXTAREA|SELECT)$/.test(ae.tagName)) && typeof window.__draw === 'function') window.__draw();
+        } catch (e) { }
+      }
+      return { ok: true, changed: ch, basic: basic, goal: fg };
+    } catch (e) {
+      return { ok: false, offline: true };
+    }
+  }
+
   window.FT_PROFILE_SYNC = {
     pull: pull,
+    pullClientBasic: pullClientBasic,
     saveSection: saveSection,
     updateFullName: updateFullName,
     toast: showToast,

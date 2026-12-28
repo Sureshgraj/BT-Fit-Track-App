@@ -2182,10 +2182,15 @@ function buOff(tz){
 }
 function buDevTz(){ try { return Intl.DateTimeFormat().resolvedOptions().timeZone || ''; } catch (e) { return ''; } }
 function buFtIn(cm){ var t = cm / 2.54, ft = Math.floor(t / 12); return ft + ' ft ' + trR1(t - ft * 12) + ' in'; }
+var FGOALS = ['Weight Gain', 'Weight Loss', 'Fat Loss', 'Improve Overall Fitness', 'Build Muscle & Strength', 'Improve Strength', 'Improve Flexibility & Mobility', 'Improve Cardiovascular Fitness', 'Improve Sports Performance', 'Improve Posture', 'Build Consistent Exercise Habits', 'Improve Energy & Well-being', 'Maintain Current Fitness Level', 'Improve Recovery & Fitness', 'Other (Specify)'];
+function buGoalTxt(d){
+  if (!d || !d.fitnessGoal) return '';
+  return d.fitnessGoal === 'Other (Specify)' ? (String(d.fitnessGoalOther || '').trim() || 'Other (Specify)') : d.fitnessGoal;
+}
 function buLoad(u){
   var p = (load('fit_profiles', {}))[u.email] || {}, nm = (u.name || '').trim(), sp = nm.indexOf(' ');
   var g = p.gender || ''; if (/^Other \//.test(g)) g = 'Prefer not to say';
-  return { fname: p.fname || (sp < 0 ? nm : nm.slice(0, sp)), lname: p.lname != null ? p.lname : (sp < 0 ? '' : nm.slice(sp + 1)), cc: p.cc || '+91', mobile: p.mobile || '', dob: p.dob || '', gender: g, height: p.height || '', weight: p.weight || '', startW: p.startW != null && p.startW !== '' ? p.startW : (p.weight || ''), targetW: p.targetW || '', level: p.level || '', lang: p.lang || '', country: p.country || '', tz: p.tz || '', photo: (load('fit_avatar', {}))[u.email] || '' };
+  return { fname: p.fname || (sp < 0 ? nm : nm.slice(0, sp)), lname: p.lname != null ? p.lname : (sp < 0 ? '' : nm.slice(sp + 1)), cc: p.cc || '+91', mobile: p.mobile || '', dob: p.dob || '', gender: g, height: p.height || '', weight: p.weight || '', startW: p.startW != null && p.startW !== '' ? p.startW : (p.weight || ''), targetW: p.targetW || '', fitnessGoal: p.fitnessGoal || '', fitnessGoalOther: p.fitnessGoalOther || '', level: p.level || '', lang: p.lang || '', country: p.country || '', tz: p.tz || '', photo: (load('fit_avatar', {}))[u.email] || '' };
 }
 function buOpen(){
   var u = load('fit_session', null); if (!u) return;
@@ -2195,7 +2200,8 @@ function buOpen(){
   buRender();
 }
 function buCompl(d){
-  var chk = [['Profile photo', d.photo], ['Full name', (d.fname + d.lname).trim()], ['Mobile number', d.mobile], ['Email', 1], ['Date of birth', d.dob], ['Gender', d.gender], ['Height', d.height], ['Starting weight', d.startW], ['Fitness level', d.level], ['Preferred language', d.lang], ['Country', d.country], ['Time zone', d.tz]];
+  var fg = d.fitnessGoal === 'Other (Specify)' ? String(d.fitnessGoalOther || '').trim() : d.fitnessGoal;
+  var chk = [['Profile photo', d.photo], ['Full name', (d.fname + d.lname).trim()], ['Mobile number', d.mobile], ['Email', 1], ['Date of birth', d.dob], ['Gender', d.gender], ['Height', d.height], ['Starting weight', d.startW], ['Fitness goal', fg], ['Fitness level', d.level], ['Preferred language', d.lang], ['Country', d.country], ['Time zone', d.tz]];
   var miss = chk.filter(function(x){ return !x[1]; }).map(function(x){ return x[0]; });
   return { pct: Math.round((chk.length - miss.length) / chk.length * 100), miss: miss };
 }
@@ -2215,7 +2221,7 @@ function buRender(){
   var o = '<div id="bu_msg"></div><div class="buh"><div style="color:#5b21b6;font-size:14px">Update your personal information</div><div class="bu-av">' + (d.photo ? '<img src="' + d.photo + '" alt="Profile photo">' : esc((nm || u.name || '?').charAt(0).toUpperCase())) + '<span class="bu-cam">📷<input id="bu_ph" type="file" accept="image/*"></span></div><div class="bu-chg">Change Profile Photo<input id="bu_ph2" type="file" accept="image/*"></div><div style="margin-top:6px"><span class="bu-lnk">Take photo<input id="bu_ph3" type="file" accept="image/*" capture="user"></span>' + (d.photo ? '<span class="bu-lnk" data-k="rmph">Remove photo</span>' : '') + '</div></div>';
   o += '<div class="card"><div style="display:flex;justify-content:space-between"><b>PROFILE COMPLETION</b><b style="color:#7c3aed">' + c.pct + '%</b></div><div class="pbar"><i style="width:' + c.pct + '%"></i></div><div class="mut" style="font-size:12px">' + (c.miss.length ? 'Missing: ' + c.miss.join(', ') : 'Your profile is complete.') + '</div></div>';
   o += row('name', 'Full Name', '👤', '#ede9fe', nm) + row('mobile', 'Mobile Number', '📱', '#dbeafe', d.mobile ? d.cc + ' ' + d.mobile : '') + row('email', 'Email Address', '✉️', '#cffafe', u.email) + row('dob', 'Date of Birth', '📅', '#ffedd5', d.dob ? mFmt(d.dob) : '') + row('gender', 'Gender', '🚻', '#fce7f3', d.gender);
-  o += '<div class="bug">' + cell('height', 'Height', '📏', '#dcfce7', d.height ? d.height + ' cm' : '') + cell('startW', 'Starting Weight', '⚖️', '#fef3c7', d.startW ? d.startW + ' kg' : '') + cell('targetW', 'Target Weight', '🎯', '#fee2e2', d.targetW ? d.targetW + ' kg' : '') + (function(){ var cw = window.__curWt ? window.__curWt(u.email) : null; return '<div class="buc" data-k="curw"><span class="bui" style="background:#dbeafe">📉</span><div class="t"><b>Current Weight</b><div class="v">' + (cw != null ? cw + ' kg' : '<span style="opacity:.6">No check-in yet</span>') + '</div><div class="mut" style="font-size:11px">Synced from Weekly Check-ins</div></div></div>'; })() + cell('level', 'Fitness Level', '📶', '#e0e7ff', d.level) + cell('lang', 'Preferred Language', '🌐', '#f3e8ff', d.lang) + cell('country', 'Country', '🚩', '#dcfce7', d.country) + cell('tz', 'Time Zone', '🕒', '#dbeafe', tz) + '</div>';
+  o += '<div class="bug">' + cell('height', 'Height', '📏', '#dcfce7', d.height ? d.height + ' cm' : '') + cell('startW', 'Starting Weight', '⚖️', '#fef3c7', d.startW ? d.startW + ' kg' : '') + cell('targetW', 'Target Weight', '🎯', '#fee2e2', d.targetW ? d.targetW + ' kg' : '') + cell('fitnessGoal', 'Fitness Goal', '🏆', '#dbeafe', buGoalTxt(d)) + cell('level', 'Fitness Level', '📶', '#e0e7ff', d.level) + cell('lang', 'Preferred Language', '🌐', '#f3e8ff', d.lang) + cell('country', 'Country', '🚩', '#dcfce7', d.country) + cell('tz', 'Time Zone', '🕒', '#dbeafe', tz) + '</div>';
   o += '<div class="bu-note"><span class="bui" style="background:#7c3aed;color:#fff">i</span><span>Your information helps us personalize your workout plan and nutrition recommendations.</span></div>' + '<button class="bu-save" id="bu_save" data-k="save">Save Changes</button>';
   $('bu').innerHTML = o;
 }
@@ -2277,6 +2283,7 @@ function buValidate(d){
   if (d.startW !== '' && !(+d.startW >= 30 && +d.startW <= 250)) return 'Starting weight must be between 30 and 250 kg.';
   if (d.targetW !== '' && !(+d.targetW >= 30 && +d.targetW <= 250)) return 'Target weight must be between 30 and 250 kg.';
   if (d.startW !== '' && d.targetW !== '' && +d.startW === +d.targetW) return 'Target weight must be different from starting weight.';
+  if (d.fitnessGoal === 'Other (Specify)' && !String(d.fitnessGoalOther || '').trim()) return 'Please specify your fitness goal.';
   return '';
 }
 function buNumSheet(k, title, unit, lo, hi, conv, chk){
@@ -2304,7 +2311,20 @@ function buEdit(k){
   else if (k === 'height') buNumSheet('height', 'Height', 'cm', 50, 250, buFtIn);
   else if (k === 'startW') buNumSheet('startW', 'Starting Weight', 'kg', 30, 250, function(x){ return trR1(x * 2.20462) + ' lb'; }, function(x){ return d.targetW !== '' && x === +d.targetW ? 'Starting weight must be different from target weight.' : ''; });
   else if (k === 'targetW') buNumSheet('targetW', 'Target Weight', 'kg', 30, 250, function(x){ return trR1(x * 2.20462) + ' lb'; }, function(x){ return d.startW !== '' && x === +d.startW ? 'Target weight must be different from starting weight.' : ''; });
-  else if (k === 'curw') buMsg('Current weight updates automatically from your Weekly Check-ins.', false);
+  else if (k === 'fitnessGoal') {
+    var fgOpts = '<option value="">Select fitness goal</option>' + FGOALS.map(function(g){ return '<option value="' + esc(g) + '"' + (g === d.fitnessGoal ? ' selected' : '') + '>' + esc(g) + '</option>'; }).join('');
+    var showOw = d.fitnessGoal === 'Other (Specify)';
+    buSheet('Fitness Goal', '<label for="bs_fg" style="margin-top:0">Primary Fitness Goal</label><select id="bs_fg">' + fgOpts + '</select><div id="bs_fg_ow" class="' + (showOw ? '' : 'hidden') + '"><label for="bs_fgo">Specify your fitness goal</label><input id="bs_fgo" maxlength="80" placeholder="Enter your fitness goal" value="' + esc(d.fitnessGoalOther || '') + '"></div>', function(){
+      var sel = val('bs_fg'), oth = val('bs_fgo').trim();
+      if (sel === 'Other (Specify)' && !oth) return 'Please specify your fitness goal.';
+      d.fitnessGoal = sel;
+      d.fitnessGoalOther = sel === 'Other (Specify)' ? oth : '';
+      return '';
+    }, function(ov){
+      var s = ov.querySelector('#bs_fg'), w = ov.querySelector('#bs_fg_ow'), i = ov.querySelector('#bs_fgo');
+      s.onchange = function(){ var on = s.value === 'Other (Specify)'; w.classList.toggle('hidden', !on); if (on && i) i.focus(); };
+    });
+  }
   else if (k === 'level') buPick('Fitness level', LVS.map(function(g){ return { v: g, t: g }; }), d.level, function(v){ d.level = v; });
   else if (k === 'lang') buPick('Preferred language', LANGS.map(function(g){ return { v: g, t: g }; }), d.lang, function(v){ d.lang = v; });
   else if (k === 'country') buPick('Country', buCountries().map(function(g){ return { v: g, t: g }; }), d.country, function(v){ d.country = v; }, true);
@@ -2359,6 +2379,8 @@ function buSave(){
   try {
     var eff = {};
     ['cc', 'mobile', 'dob', 'gender', 'height', 'weight', 'startW', 'targetW', 'level', 'lang', 'country', 'tz'].forEach(function(k){ eff[k] = d[k] === '' || d[k] == null ? o[k] : d[k]; });
+    eff.fitnessGoal = d.fitnessGoal === '' || d.fitnessGoal == null ? o.fitnessGoal : d.fitnessGoal;
+    eff.fitnessGoalOther = eff.fitnessGoal === 'Other (Specify)' ? String(d.fitnessGoalOther || '').trim() : '';
     if (String(eff.startW) !== String(o.startW)) eff.weight = eff.startW;
     var changed = Object.keys(eff).filter(function(k){ return String(eff[k]) !== String(o[k]); });
     if (d.fname.trim() !== o.fname || d.lname.trim() !== o.lname) changed.push('name');
@@ -2366,9 +2388,17 @@ function buSave(){
     if (!changed.length) { msg = 'No changes to save.'; ok = true; }
     else {
       var all = load('fit_profiles', {}), p = all[u.email] || {}, now = Date.now();
-      var np = Object.assign({}, p, eff, { fname: d.fname.trim(), lname: d.lname.trim(), updated: now });
+      var gd = buGoalTxt(eff);
+      var np = Object.assign({}, p, eff, { goalDisplay: gd, fname: d.fname.trim(), lname: d.lname.trim(), updated: now });
       if (!p.created) np.created = now;
       all[u.email] = np;
+      if (gd) {
+        try {
+          var tcAll = load('fit_tclients', {}), tcCh = false;
+          Object.keys(tcAll).forEach(function(te){ (tcAll[te] || []).forEach(function(cl){ if (cl && String(cl.email || '').toLowerCase() === String(u.email).toLowerCase()) { cl.goal = gd; cl.cloudGoal = gd; tcCh = true; } }); });
+          if (tcCh) localStorage.setItem('fit_tclients', JSON.stringify(tcAll));
+        } catch (x) {}
+      }
       var av = load('fit_avatar', {}); if (d.photo) av[u.email] = d.photo; else delete av[u.email];
       var name = (np.fname + ' ' + np.lname).trim(), us = load('fit_users', {});
       if (us[u.email]) us[u.email].name = name;
@@ -3783,8 +3813,13 @@ function detailV(u){
         : '<button type="button" class="tbtn" data-rq="reconn:' + esc(String(c.email || '').toLowerCase()) + '|' + encodeURIComponent(c.name || '') + '">Send Connection Request</button>') +
       '</div>';
   }
+  if (c.email && window.FT_PROFILE_SYNC && window.FT_PROFILE_SYNC.pullClientBasic) {
+    try { window.FT_PROFILE_SYNC.pullClientBasic(c.email); } catch (e) {}
+  }
+  var cg = c.cloudGoal || c.goal || 'Not set';
   return '<button class="back2" data-a="back">‹ Clients</button>' +
-    '<div class="tcard"><div class="thead" style="margin:0">' + cav(c, 56) + '<div class="tt"><b>' + esc(c.name) + '</b><small>' + esc(c.goal) + (c.email ? ' • ' + esc(c.email) : '') + '</small></div></div>' +
+    '<div class="tcard"><div class="thead" style="margin:0">' + cav(c, 56) + '<div class="tt"><b>' + esc(c.name) + '</b><small>' + esc(c.email || '') + '</small></div></div>' +
+    '<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:12px;padding-top:10px;border-top:1px solid var(--line);font-size:14px"><span style="color:var(--muted)">🎯 Fitness Goal</span><b style="text-align:right;overflow-wrap:anywhere">' + esc(cg) + '</b></div>' +
     '</div>' + (window.tMGCard ? window.tMGCard(c.id) : '') +
     (window.tTrackMenu ? window.tTrackMenu(c.id) : '') + (window.tSessionCard ? window.tSessionCard(c.id) : '') + (window.tWGCard ? window.tWGCard(c.id) : '') + (window.tAchCard ? window.tAchCard(c.id) : '') +
     '<button class="tbtn danger" data-a="delc">Remove client</button>';
@@ -6592,7 +6627,7 @@ window.tRefreshNow = function(){ last = snap(); refresh(true); };
 /* ---------- Weekly Check-in (client submits, trainer views) ---------- */
 (function(){
 var DAY = 864e5, W = { cid: null, m: 'weight', flash: '' };
-var MET = [['weight', 'Weight', 'kg', 1, 20, 400], ['waist', 'Waist', 'cm', 1, 30, 250], ['bf', 'Body fat', '%', 0, 2, 75], ['muscle', 'Muscle mass', 'kg', 0, 5, 200], ['hip', 'Hip', 'cm', 0, 30, 250]];
+var MET = [['weight', 'Weight', 'kg', 1, 20, 400], ['waist', 'Waist', 'cm', 0, 30, 250], ['bf', 'Body fat', '%', 0, 2, 75], ['muscle', 'Muscle mass', 'kg', 0, 5, 200], ['hip', 'Hip', 'cm', 0, 30, 250]];
 function E(s){ return String(s == null ? '' : s).replace(/[&<>"']/g, function(c){ return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
 function sess(){ return load('fit_session', null); }
 function uid(){ return Date.now().toString(36) + Math.random().toString(36).slice(2, 7); }
@@ -6622,7 +6657,7 @@ function sweep(){
     Object.keys(all).forEach(function(te){ (all[te] || []).forEach(function(c){
       if (!c.email) return; var s = info(c.email, c.joined); if (s.st === 'Updated') return;
       var k1 = 'wk:due:' + s.due, ek1 = 'wkdue:' + String(c.email).toLowerCase() + ':' + s.due, l1 = nf[c.email] || [];
-      if (!(window.tNfHasKey && window.tNfHasKey(c.email, ek1)) && !l1.some(function(n){ return (n.key === ek1) || (n.ref && n.ref.wk === k1); })) { l1.push({ id: uid(), key: ek1, t: now, title: 'Weekly check-in', msg: s.st === 'Overdue' ? 'Your weekly check-in was due on ' + fY(s.due) + '. Please update your weight and waist.' : 'Your weekly check-in is due. Update your weight and waist.', ref: { wk: k1 }, read: false, status: 'pending' }); nf[c.email] = l1.slice(-200); ch = true; }
+      if (!(window.tNfHasKey && window.tNfHasKey(c.email, ek1)) && !l1.some(function(n){ return (n.key === ek1) || (n.ref && n.ref.wk === k1); })) { l1.push({ id: uid(), key: ek1, t: now, title: 'Weekly check-in', msg: s.st === 'Overdue' ? 'Your weekly check-in was due on ' + fY(s.due) + '. Please update your weight (other measurements optional).' : 'Your weekly check-in is due. Update your weight (other measurements optional).', ref: { wk: k1 }, read: false, status: 'pending' }); nf[c.email] = l1.slice(-200); ch = true; }
       if (s.st === 'Overdue') {
         var k2 = 'wk:od:' + c.id + ':' + s.due, ek2 = 'wkod:' + c.id + ':' + s.due, l2 = nf[te] || [];
         if (!(window.tNfHasKey && window.tNfHasKey(te, ek2)) && !l2.some(function(n){ return (n.key === ek2) || (n.ref && n.ref.wk === k2); })) { l2.push({ id: uid(), key: ek2, t: now, title: 'Missed weekly check-in', msg: c.name + ' missed their weekly check-in (was due ' + fY(s.due) + ').', ref: { wk: k2, cid: c.id }, read: false, status: 'pending' }); nf[te] = l2.slice(-200); ch = true; }
@@ -6704,7 +6739,9 @@ document.getElementById('tbody').addEventListener('click', function(e){
     rec[m[0]] = v;
   }
   rec.id = uid(); rec.t = Date.now(); rec.d = tk();
-  var all = load('fit_wchk', {}); all[u.email] = (all[u.email] || []).concat([rec]); save('fit_wchk', all); try { if (window.tReqDoneSec) window.tReqDoneSec('wchk'); } catch (e) {}
+  var all = load('fit_wchk', {}); all[u.email] = (all[u.email] || []).concat([rec]); save('fit_wchk', all);
+  try { if (window.FT_SYNC && window.FT_SYNC.now) window.FT_SYNC.now(); } catch (e) {}
+  try { if (window.tReqDoneSec) window.tReqDoneSec('wchk'); } catch (e) {}
   if (f) { var nf = load('fit_tnotifs', {}), l = nf[f.te] || [], sk = 'wksub:' + rec.id; if (!l.some(function(n){ return n && n.key === sk; })) { l.push({ id: uid(), key: sk, t: Date.now(), title: 'Weekly check-in submitted', msg: f.c.name + ' submitted their weekly check-in.', ref: { wk: 'sub:' + rec.id, cid: f.c.id }, read: false, status: 'pending' }); nf[f.te] = l.slice(-200); save('fit_tnotifs', nf); } }
   FLASH = 'Check-in submitted ✓ Next check-in ' + fY(addD(rec.d, 7)) + '.'; renderTool(); upd(); window.scrollTo(0, 0);
 });
