@@ -2712,7 +2712,7 @@ document.head.appendChild(css);
 var pg = document.createElement('section'); pg.id = 'nutpage'; pg.className = 'hidden';
 pg.innerHTML = '<div class="top"><h1 style="font-size:22px">🍎 Nutrition Log</h1></div><div id="nutBody"></div>';
 var dash = document.getElementById('dash'); dash.insertAdjacentElement('afterend', pg);
-var nb = document.createElement('button'); nb.dataset.t = 'nutrition'; nb.id = 'nlNav'; nb.innerHTML = '🍎<br>Nutrition Log';
+var nb = document.createElement('button'); nb.dataset.t = 'nutrition'; nb.id = 'nlNav'; nb.innerHTML = window.FT_NAV_HTML ? window.FT_NAV_HTML('nutrition', 'Nutrition') : 'Nutrition';
 var nav = document.getElementById('nav'); nav.insertBefore(nb, nav.querySelector('[data-t="home"]').nextSibling);
 var was = false;
 function sync(){

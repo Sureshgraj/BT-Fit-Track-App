@@ -232,8 +232,32 @@ input,select,textarea{border-radius:14px;border-color:var(--line)}
 .hhead{background:var(--grad);padding:16px;border-radius:26px;box-shadow:0 10px 26px rgba(255,87,34,.3)}
 .hhead .lvl{background:rgba(255,255,255,.25)}
 .hhead h1{color:#fff}
-.nav{left:12px;right:12px;bottom:calc(10px + env(safe-area-inset-bottom,0px));border:0;border-radius:26px;box-shadow:0 8px 28px rgba(0,0,0,.14);padding:8px}
-.nav button.on{background:var(--lo);border-radius:18px;color:var(--accent)}
+/* Client App 5-tab bottom navigation: Home, Nutrition, Community, My Trainer, Profile */
+#nav{position:fixed;left:10px;right:10px;bottom:calc(10px + env(safe-area-inset-bottom,0px));display:grid;grid-template-columns:repeat(5,minmax(0,1fr));align-items:stretch;gap:2px;background:var(--card);border:0;border-radius:24px;box-shadow:0 8px 28px rgba(0,0,0,.14);padding:7px 6px;z-index:80}
+#nav button{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;width:100%;min-width:0;margin:0;padding:7px 2px;border:0;border-radius:16px;background:none;box-shadow:none;color:var(--muted);font-size:10.5px;font-weight:500;line-height:1.1;white-space:nowrap;overflow:visible;-webkit-tap-highlight-color:transparent}
+#nav button.on{background:var(--lo);color:var(--accent);font-weight:700}
+#nav button .nv-ic{position:relative;display:flex;align-items:center;justify-content:center;width:28px;height:28px;flex:none;overflow:visible}
+#nav button .nv-ic svg{width:25px;height:25px;display:block;overflow:visible}
+#nav button .nv-ic .ic-fill{display:none}
+#nav button .nv-ic .ic-line{display:block}
+#nav button .nv-lbl{display:block;max-width:100%;overflow:hidden;text-overflow:ellipsis;letter-spacing:-.01em}
+#nav #cmNav .cmsoon{position:absolute;top:-5px;right:-11px;background:#ff7a1a;color:#fff;font-size:8px;font-weight:800;line-height:1;padding:2px 4px;border-radius:6px;letter-spacing:.01em;pointer-events:none}
+#nav button .bdg,#nav button .mtb2{position:absolute;top:-4px;right:-9px;min-width:16px;height:16px;line-height:16px;padding:0 4px;margin:0!important;font-size:9.5px;font-weight:700;border-radius:999px;background:#ef4444;color:#fff;display:inline-flex;align-items:center;justify-content:center;pointer-events:none}
+:root[data-theme="dark"] #nav{box-shadow:0 10px 30px rgba(0,0,0,.45)}
+:root[data-theme="dark"] #nav button .nv-ic .ic-line{display:none}
+:root[data-theme="dark"] #nav button .nv-ic .ic-fill{display:block}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]) #nav{box-shadow:0 10px 30px rgba(0,0,0,.45)}
+  :root:not([data-theme="light"]) #nav button .nv-ic .ic-line{display:none}
+  :root:not([data-theme="light"]) #nav button .nv-ic .ic-fill{display:block}
+}
+@media (max-width:359px){
+  #nav{left:6px;right:6px;padding:6px 4px;gap:1px}
+  #nav button{font-size:9.5px;padding:6px 1px;gap:2px}
+  #nav button .nv-ic{width:24px;height:24px}
+  #nav button .nv-ic svg{width:22px;height:22px}
+  #nav #cmNav .cmsoon{top:-4px;right:-8px;font-size:7.5px;padding:2px 3px}
+}
 .tabs{border-radius:14px}
 button.trb{background:var(--grad)}
 button.trbo{color:var(--accent);border-color:var(--accent)}
@@ -816,7 +840,19 @@ body.tp{background:linear-gradient(180deg,#e9edff 0%,#f5f2ff 100%) fixed}
 </section>
 
 </div>
-<nav class="nav hidden" id="nav"><button data-t="home">🏠<br>Home</button><button data-t="profile">👤<br>Profile</button></nav>
+<nav class="nav hidden" id="nav"><button data-t="home"><span class="nv-ic"><svg class="ic-line" viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linejoin="round" stroke-linecap="round"><path d="M3.2 13.4L14 4.2l10.8 9.2-1.2 1.4-2.1-1.8V23.4a.8.8 0 0 1-.8.8h-4.6v-6.2h-4.2v6.2H7.3a.8.8 0 0 1-.8-.8V13l-2.1 1.8z"/></svg><svg class="ic-fill" viewBox="0 0 28 28" fill="currentColor"><path fill-rule="evenodd" d="M14 3.6L2.8 13.2l1.6 1.8 1.9-1.6v10.2c0 .6.4 1 1 1h13.4c.6 0 1-.4 1-1V13.4l1.9 1.6 1.6-1.8L14 3.6zm-2.3 13.9h4.6v7.1h-4.6v-7.1z"/></svg></span><span class="nv-lbl">Home</span></button><button data-t="profile"><span class="nv-ic"><svg class="ic-line" viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><circle cx="14" cy="14" r="10.8"/><circle cx="14" cy="10.8" r="3.4"/><path d="M7.1 21.8c1.2-3.2 3.8-5.1 6.9-5.1s5.7 1.9 6.9 5.1"/></svg><svg class="ic-fill" viewBox="0 0 28 28" fill="currentColor"><path fill-rule="evenodd" d="M14 2.8a11.2 11.2 0 1 1 0 22.4 11.2 11.2 0 0 1 0-22.4zm0 4.3a3.6 3.6 0 1 0 0 7.2 3.6 3.6 0 0 0 0-7.2zm0 9c-3.1 0-5.8 1.6-7 4.2a9.4 9.4 0 0 0 14 0c-1.2-2.6-3.9-4.2-7-4.2z"/></svg></span><span class="nv-lbl">Profile</span></button></nav>
+<script>
+window.FT_NAV_IC = {
+  home: '<svg class="ic-line" viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linejoin="round" stroke-linecap="round"><path d="M3.2 13.4L14 4.2l10.8 9.2-1.2 1.4-2.1-1.8V23.4a.8.8 0 0 1-.8.8h-4.6v-6.2h-4.2v6.2H7.3a.8.8 0 0 1-.8-.8V13l-2.1 1.8z"/></svg><svg class="ic-fill" viewBox="0 0 28 28" fill="currentColor"><path fill-rule="evenodd" d="M14 3.6L2.8 13.2l1.6 1.8 1.9-1.6v10.2c0 .6.4 1 1 1h13.4c.6 0 1-.4 1-1V13.4l1.9 1.6 1.6-1.8L14 3.6zm-2.3 13.9h4.6v7.1h-4.6v-7.1z"/></svg>',
+  nutrition: '<svg class="ic-line" viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="M14 8.7c-1.8-1.4-4.2-1.6-6-.3-2.6 1.7-3.4 5.5-2.1 9.1 1 2.8 2.9 6.2 5.2 6.4 1.1.1 1.8-.6 2.9-.6s1.8.7 2.9.6c2.3-.2 4.2-3.6 5.2-6.4 1.3-3.6.5-7.4-2.1-9.1-1.8-1.3-4.2-1.1-6 .3z"/><path d="M14 8.7c0-2 .4-3.7 1.3-4.9"/><path d="M15.1 7.6c.8-2.4 2.8-3.8 5.2-3.7-.3 2.4-1.9 4.1-4.3 4.3z"/></svg><svg class="ic-fill" viewBox="0 0 28 28" fill="currentColor"><path fill-rule="evenodd" d="M14 8.5c-1.8-1.4-4.2-1.6-6.1-.3-2.6 1.8-3.4 5.6-2 9.3 1 2.8 2.9 6.3 5.3 6.5 1.1.1 1.8-.6 2.8-.6s1.7.7 2.8.6c2.4-.2 4.3-3.7 5.3-6.5 1.4-3.7.6-7.5-2-9.3-1.9-1.3-4.3-1.1-6.1.3zm-4.7 2.1c-1.2 1.1-1.7 2.8-1.4 4.6.1.4-.4.6-.7.2-.7-1.4-.6-3.7.9-5.2.5-.5 1.7-.1 1.2.4z"/><path d="M14 8.6c0-2.1.4-3.8 1.4-5.1" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" fill="none"/><path d="M14.9 7.8c.7-2.6 2.9-4.1 5.6-4-.3 2.6-2 4.4-4.7 4.6z"/></svg>',
+  community: '<svg class="ic-line" viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><circle cx="14" cy="9.5" r="3.4"/><path d="M7.6 22.8c0-3.7 2.8-6.4 6.4-6.4s6.4 2.7 6.4 6.4z"/><circle cx="6.7" cy="11.6" r="2.4"/><path d="M2.2 21.4c0-2.8 2-4.8 4.5-4.8 1.1 0 2.1.3 2.9.9"/><path d="M2.2 21.4h5.4"/><circle cx="21.3" cy="11.6" r="2.4"/><path d="M25.8 21.4c0-2.8-2-4.8-4.5-4.8-1.1 0-2.1.3-2.9.9"/><path d="M25.8 21.4h-5.4"/></svg><svg class="ic-fill" viewBox="0 0 28 28" fill="currentColor"><circle cx="14" cy="9.2" r="3.6"/><path d="M7.2 23.2c0-4 3-6.8 6.8-6.8s6.8 2.8 6.8 6.8z"/><circle cx="6.6" cy="11.6" r="2.6"/><path d="M1.8 21.6c0-2.9 2.1-5 4.8-5 1.1 0 2.1.3 2.9.9-1.8 1-3 2.4-3.6 4.1z"/><circle cx="21.4" cy="11.6" r="2.6"/><path d="M26.2 21.6c0-2.9-2.1-5-4.8-5-1.1 0-2.1.3-2.9.9 1.8 1 3 2.4 3.6 4.1z"/></svg>',
+  mytrainer: '<svg class="ic-line" viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><circle cx="14" cy="7.6" r="2.8"/><path d="M9.1 15.1c.4-2.6 2.3-4.2 4.9-4.2s4.5 1.6 4.9 4.2"/><path d="M1.6 16.5h1.6M24.8 16.5h1.6"/><rect x="3.2" y="12.8" width="2.3" height="7.4" rx=".6"/><rect x="5.9" y="10.8" width="2.7" height="11.4" rx=".7"/><rect x="8.6" y="15.4" width="10.8" height="2.2" rx=".3"/><rect x="19.4" y="10.8" width="2.7" height="11.4" rx=".7"/><rect x="22.5" y="12.8" width="2.3" height="7.4" rx=".6"/></svg><svg class="ic-fill" viewBox="0 0 28 28" fill="currentColor"><circle cx="14" cy="7.2" r="3"/><path d="M8.8 14.3c.4-2.6 2.4-4.2 5.2-4.2s4.8 1.6 5.2 4.2z"/><rect x="1.5" y="15.4" width="25" height="2.4" rx=".8"/><rect x="3.2" y="12.4" width="2.5" height="8.4" rx=".8"/><rect x="6.2" y="10.2" width="2.9" height="12.8" rx=".9"/><rect x="18.9" y="10.2" width="2.9" height="12.8" rx=".9"/><rect x="22.3" y="12.4" width="2.5" height="8.4" rx=".8"/></svg>',
+  profile: '<svg class="ic-line" viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><circle cx="14" cy="14" r="10.8"/><circle cx="14" cy="10.8" r="3.4"/><path d="M7.1 21.8c1.2-3.2 3.8-5.1 6.9-5.1s5.7 1.9 6.9 5.1"/></svg><svg class="ic-fill" viewBox="0 0 28 28" fill="currentColor"><path fill-rule="evenodd" d="M14 2.8a11.2 11.2 0 1 1 0 22.4 11.2 11.2 0 0 1 0-22.4zm0 4.3a3.6 3.6 0 1 0 0 7.2 3.6 3.6 0 0 0 0-7.2zm0 9c-3.1 0-5.8 1.6-7 4.2a9.4 9.4 0 0 0 14 0c-1.2-2.6-3.9-4.2-7-4.2z"/></svg>'
+};
+window.FT_NAV_HTML = function(k, lbl, extra){
+  return '<span class="nv-ic">' + (window.FT_NAV_IC[k] || '') + (extra || '') + '</span><span class="nv-lbl">' + lbl + '</span>';
+};
+</script>
 <div id="cpanel" class="hidden"><div class="cwrap" id="cmain"></div></div>
 <section id="trainer" class="hidden"><div class="wrap" id="tmain"></div></section>
 <nav class="nav hidden" id="tnav"><button data-tt="home"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 11.5L12 4l8.5 7.5"/><path d="M6 10v10h4.5v-6h3v6H18V10"/></svg><span>Home</span></button><button data-tt="clients"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.4"/><path d="M2.8 19.5c0-3.5 2.8-5.8 6.2-5.8s6.2 2.3 6.2 5.8"/><circle cx="17.5" cy="9" r="2.6"/><path d="M17 14c2.6 0 4.4 1.8 4.4 4.5"/></svg><span>Clients</span></button><button data-tt="reports"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="4.5" width="14" height="16.5" rx="2.5"/><path d="M9 4.5h6V7H9z"/><path d="M8.8 14l2.2 2.2 4.2-4.4"/></svg><span>Reports</span></button><button data-tt="profile"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-8 8-8s8 3.6 8 8"/></svg><span>Profile</span></button></nav>
@@ -6035,7 +6071,7 @@ function page(){
 var pg = document.createElement('section'); pg.id = 'mtpage'; pg.className = 'hidden';
 pg.innerHTML = '<div class="top"><h1 id="mtTitle" style="font-size:22px">My Trainer</h1></div><div id="mtBody"></div>';
 el('dash').insertAdjacentElement('afterend', pg);
-var nb = document.createElement('button'); nb.dataset.t = 'mytrainer'; nb.id = 'mtNav'; nb.innerHTML = '🧑‍🏫<br>My Trainer';
+var nb = document.createElement('button'); nb.dataset.t = 'mytrainer'; nb.id = 'mtNav'; nb.innerHTML = window.FT_NAV_HTML ? window.FT_NAV_HTML('mytrainer', 'My Trainer') : 'My Trainer';
 el('nav').insertBefore(nb, el('nav').querySelector('[data-t="profile"]'));
 var RESP = null, armed = null, ARM = { saveLife: 'life', saveHealth: 'health', csave: 'comp', as_save: 'assess', saveLog: 'log', m_save: 'meas' };
 function closeNative(){ tool = ''; el('htool').classList.add('hidden'); el('hmain').classList.remove('hidden'); sub = ''; try { showPg(); } catch (e) {} var lp = el('logp'); if (lp) lp.classList.add('hidden'); }
@@ -6059,7 +6095,8 @@ window.tMTReqDone = function(m){ MT.view = 'reqs'; if (tab !== 'mytrainer') { ta
 window.tReqDoneSec = function(sec){ var x = ctxNow(); if (!x || x.none) return; var all = load('fit_tprog', {}), rec = ((all[x.te] || {})[x.c.id]); if (!rec) return; var ch = false; (rec.reqs || []).forEach(function(r){ if (r.status === 'open' && r.sec === sec) { r.status = 'done'; r.doneAt = Date.now(); ch = true; } }); if (ch) { save('fit_tprog', all); try { paintBadge(); } catch (e) {} } if (sec === 'wchk' && RESP && RESP.sec === 'wchk') { RESP = null; setTimeout(function(){ window.tMTReqDone('Update submitted ✓ Request completed'); }, 900); } };
 function paintBadge(){
   var x = ctxNow(), n = x && !x.none ? openReqs(x.rec).length : 0;
-  nb.innerHTML = '🧑‍🏫' + (n ? '<span class="mtb2" style="margin-left:4px">' + n + '</span>' : '') + '<br>My Trainer';
+  var bdg = n ? '<span class="mtb2">' + n + '</span>' : '';
+  nb.innerHTML = window.FT_NAV_HTML ? window.FT_NAV_HTML('mytrainer', 'My Trainer', bdg) : ('My Trainer' + bdg);
 }
 function sync(){
   var u = sess(), on = !!u && u.role !== 'trainer' && tab === 'mytrainer';
@@ -8495,10 +8532,21 @@ var FLAG_DEF = { community_enabled: false };
 function flagGet(k){ var r = J('fit_flags_remote', {}), l = J('fit_flags', {}); if (r && typeof r[k] === 'boolean') return r[k]; if (l && typeof l[k] === 'boolean') return l[k]; return !!FLAG_DEF[k]; }
 function cmOn(){ return flagGet('community_enabled'); }
 window.tFlags = { get: flagGet, set: function(k, v){ var l = J('fit_flags', {}); l[k] = !!v; W('fit_flags', l); try { sync(); } catch (e) {} } };
-var nb = document.createElement('button'); nb.dataset.t = 'community'; nb.id = 'cmNav';
+var nb = document.createElement('button'); nb.dataset.t = 'community'; nb.id = 'cmNav'; nb.innerHTML = window.FT_NAV_HTML ? window.FT_NAV_HTML('community', 'Community') : 'Community';
 el('nav').insertBefore(nb, el('nav').querySelector('[data-t="home"]').nextSibling);
 function avatar(e, sz, cls){ var a = prof(e).pic ? (J('fit_avatar', {}))[e] : '', n = nameOf(e); return '<span class="av ' + (cls || '') + '" style="width:' + sz + 'px;height:' + sz + 'px;font-size:' + Math.round(sz * .42) + 'px">' + (a ? '<img src="' + X(a) + '" alt="">' : X(n.charAt(0).toUpperCase())) + '</span>'; }
-function paintNav(){ if (!cmOn()) { nb.innerHTML = '\ud83d\udc65<span class="cmsoon">Soon</span><br>Community'; nb.setAttribute('aria-label', 'Community, coming soon'); return; } nb.removeAttribute('aria-label'); var u = me(), n = u ? unread(u.email) : 0; nb.innerHTML = '👥' + (n ? '<span class="bdg" style="position:static;display:inline-flex;margin-left:4px;vertical-align:top">' + n + '</span>' : '') + '<br>Community'; paintDm(); }
+function paintNav(){
+  if (!cmOn()) {
+    nb.innerHTML = window.FT_NAV_HTML ? window.FT_NAV_HTML('community', 'Community', '<span class="cmsoon">Soon</span>') : 'Community';
+    nb.setAttribute('aria-label', 'Community, coming soon');
+    return;
+  }
+  nb.removeAttribute('aria-label');
+  var u = me(), n = u ? unread(u.email) : 0;
+  var bdg = n ? '<span class="bdg">' + n + '</span>' : '';
+  nb.innerHTML = window.FT_NAV_HTML ? window.FT_NAV_HTML('community', 'Community', bdg) : 'Community';
+  paintDm();
+}
 function toast(m){ Array.prototype.forEach.call(pg.querySelectorAll('.toast'), function(x){ x.remove(); }); var t = document.createElement('div'); t.className = 'toast'; t.setAttribute('role', 'status'); t.textContent = m; pg.appendChild(t); setTimeout(function(){ t.remove(); }, 2200); }
 function shell(){
   var u = me(), n = unread(u.email);
