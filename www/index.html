@@ -1824,100 +1824,152 @@ $('tbody').addEventListener('click', function(e){
     else if (id.indexOf('as_') === 0 && ev === 'input') { AS.vals[id === 'as_end_in' ? 'end' : id.slice(3)] = e.target.value; asUpdate(); }
   });
 });
-var TS = null, TD = null, ZS = [1, 1.5, 2, 3];
+var TS = null, TD = null, TRC = null, ZS = [1, 1.5, 2, 3];
 var TF = [['weight', 'Weight', 'kg'], ['bf', 'Body fat', '%'], ['waist', 'Waist'], ['chest', 'Chest'], ['arms', 'Arms'], ['thighs', 'Thighs'], ['hips', 'Hips']];
+var TR_MON = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
 function trNum(x){ var s = String(x == null ? '' : x).trim(); return s !== '' && isFinite(s) ? +s : null; }
 function trR1(x){ return Math.round(x * 10) / 10; }
 function slug(s){ return String(s || '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'client'; }
-function trDays(s, e){ return Math.round((Date.parse(e) - Date.parse(s)) / 864e5); }
-function trDur(s, e){
-  var d = trDays(s, e), a = new Date(s), b = new Date(e);
-  var mo = (b.getUTCFullYear() - a.getUTCFullYear()) * 12 + b.getUTCMonth() - a.getUTCMonth() - (b.getUTCDate() < a.getUTCDate() ? 1 : 0);
-  return d + ' Day' + (d === 1 ? '' : 's') + (mo > 0 ? ' / ' + mo + ' Month' + (mo > 1 ? 's' : '') : '');
+function trCurYm(){ var d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0'); }
+function trStartYm(r){ return (r && r.startYm) || String((r && r.start) || '').slice(0, 7) || trCurYm(); }
+function trEndYm(r){ return (r && r.endYm) || String((r && r.end) || '').slice(0, 7) || trCurYm(); }
+function trMonthLabel(ym){
+  var p = String(ym || '').split('-');
+  if (p.length >= 2 && +p[1] >= 1 && +p[1] <= 12) return TR_MON[+p[1] - 1] + ' ' + p[0];
+  return ym || '—';
 }
-function trUnitOf(k, u){ return k === 'weight' ? 'kg' : k === 'bf' ? '%' : u; }
-function trDiff(k, b, a, u){
+function trMonthCount(sYm, eYm){
+  var a = String(sYm || '').split('-'), b = String(eYm || '').split('-');
+  if (a.length < 2 || b.length < 2) return 0;
+  return (+b[0] - +a[0]) * 12 + (+b[1] - +a[1]);
+}
+function trMonthDur(sYm, eYm){
+  var mo = trMonthCount(sYm, eYm);
+  if (mo <= 0) return 'Same month';
+  return mo + ' Month' + (mo === 1 ? '' : 's');
+}
+function trDur(r){ return trMonthDur(trStartYm(r), trEndYm(r)); }
+function trDays(s, e){ var a = Date.parse(s), b = Date.parse(e); return (isFinite(a) && isFinite(b)) ? Math.round((b - a) / 864e5) : 0; }
+function trWUnit(r){ return (r && r.wunit === 'lbs') ? 'lbs' : 'kg'; }
+function trUnitOf(k, u, wu){ return k === 'weight' ? (wu === 'lbs' ? 'lbs' : 'kg') : k === 'bf' ? '%' : (u === 'in' ? 'in' : 'cm'); }
+function trDiff(k, b, a, u, wu){
   if (b == null || a == null) return '—';
   var d = trR1(a - b), s = (d > 0 ? '+' : d < 0 ? '-' : '') + Math.abs(d);
   if (k === 'bf') { var p = b ? trR1((a - b) / b * 100) : null; return s + ' pp' + (p == null ? '' : ' (' + (p > 0 ? '+' : p < 0 ? '-' : '') + Math.abs(p) + '% rel.)'); }
-  return s + ' ' + trUnitOf(k, u);
+  return s + ' ' + trUnitOf(k, u, wu);
 }
-function trVal(k, v, u){ return v == null ? '—' : v + ' ' + trUnitOf(k, u); }
+function trVal(k, v, u, wu){ return v == null ? '—' : v + ' ' + trUnitOf(k, u, wu); }
 function trRecs(){ var u = load('fit_session', null); return u ? (load('fit_trans', {}))[u.email] || [] : []; }
 function trStore(a){
   var u = load('fit_session', null); if (!u) return false;
   var all = load('fit_trans', {}); all[u.email] = a;
-  try { localStorage.setItem('fit_trans', JSON.stringify(all)); return true; } catch (e) { return false; }
+  try { localStorage.setItem('fit_trans', JSON.stringify(all)); return true; } catch (e) {
+    // If localStorage quota is tight, strip inline base64 from records that already have cloud paths.
+    try {
+      all[u.email] = a.map(function(x){
+        var c = Object.assign({}, x);
+        if (c.beforePath && /^data:/.test(c.bp || '')) c.bp = '';
+        if (c.afterPath && /^data:/.test(c.ap || '')) c.ap = '';
+        if (c.posterPath && /^data:/.test(c.poster || '')) c.poster = '';
+        return c;
+      });
+      localStorage.setItem('fit_trans', JSON.stringify(all));
+      return true;
+    } catch (e2) { return false; }
+  }
 }
 function trGet(id){ return trRecs().filter(function(r){ return r.id === id; })[0]; }
 function trHtml(){ return '<div id="tr_main"></div>'; }
-function trInit(){ TS = { view: 'dash', id: null, q: '', fc: '', from: '', to: '', sort: 'new', cm: 'slider', zoom: 1, confirm: false, vis: {}, drag: false }; TD = null; trShow(); }
+function trInit(){
+  TS = { view: 'dash', id: null, q: '', fc: '', sort: 'new', cm: 'slider', zoom: 1, confirm: false, vis: {}, drag: false, saveFmt: false, syncMsg: '' };
+  TD = null;
+  trShow();
+  if (window.FT_TRANS_SYNC && window.FT_TRANS_SYNC.pullAll) {
+    window.FT_TRANS_SYNC.pullAll().then(function(res){
+      if (res && res.ok && res.changed && tool === 'trans' && TS && (TS.view === 'dash' || TS.view === 'list' || TS.view === 'detail')) trShow();
+    });
+  }
+}
 function trShow(){
   var v = TS.view;
   if (v === 'dash') trDash(); else if (v === 'list') trList(); else if (v === 'form') trForm(); else if (v === 'saved') trSaved(); else if (v === 'detail') trDetail(); else if (v === 'compare') trCompare();
   window.scrollTo(0, 0);
 }
-function trEntered(r){ return TF.filter(function(f){ var v = r.m[f[0]]; return v.b != null || v.a != null; }); }
+function trEntered(r){ return TF.filter(function(f){ var v = r.m[f[0]]; return v && (v.b != null || v.a != null); }); }
 function trVisible(r){ return trEntered(r).filter(function(f){ return TS.vis[f[0]] !== false; }); }
 function trCard(r){
-  var w = trDiff('weight', r.m.weight.b, r.m.weight.a, r.unit), f = trDiff('bf', r.m.bf.b, r.m.bf.a, r.unit).split(' (')[0];
-  return '<div class="trc" data-id="' + r.id + '"><div class="thm"><img src="' + r.bp + '" alt="Before"><img src="' + r.ap + '" alt="After"></div><div style="flex:1;min-width:0"><b>' + esc(r.title) + '</b><div class="mut" style="font-size:12px">' + esc(r.client) + ' · ' + trDur(r.start, r.end) + '</div><div class="mut" style="font-size:12px">' + mFmt(r.start) + ' – ' + mFmt(r.end) + '</div><div style="font-size:13px;margin-top:2px">' + w + ' · ' + f + ' body fat</div><div style="font-size:12px;color:#4f46e5;font-weight:600;margin-top:2px">View details ›</div></div></div>';
+  var wu = trWUnit(r), sYm = trStartYm(r), eYm = trEndYm(r);
+  var w = trDiff('weight', r.m.weight && r.m.weight.b, r.m.weight && r.m.weight.a, r.unit, wu);
+  var f = r.m.bf && (r.m.bf.b != null || r.m.bf.a != null) ? ' · ' + trDiff('bf', r.m.bf.b, r.m.bf.a, r.unit, wu).split(' (')[0] + ' BF' : '';
+  return '<div class="trc" data-id="' + esc(r.id) + '"><div class="thm">' + (r.bp ? '<img src="' + esc(r.bp) + '" alt="Before">' : '') + (r.ap ? '<img src="' + esc(r.ap) + '" alt="After">' : '') + '</div><div style="flex:1;min-width:0"><b>' + esc(r.title) + '</b><div class="mut" style="font-size:12px">' + esc(r.client) + ' · ' + esc(trMonthDur(sYm, eYm)) + '</div><div class="mut" style="font-size:12px">' + esc(trMonthLabel(sYm)) + ' – ' + esc(trMonthLabel(eYm)) + '</div><div style="font-size:13px;margin-top:2px">' + esc(w + f) + '</div><div style="font-size:12px;color:var(--accent);font-weight:600;margin-top:2px">View poster &amp; details ›</div></div></div>';
 }
 function trDash(){
-  var a = trRecs(), t = dkey(), act = a.filter(function(r){ return r.end > t; }).length;
-  var rec = a.slice().sort(function(x, y){ return y.created - x.created; }), last = rec[0];
+  var a = trRecs();
+  var rec = a.slice().sort(function(x, y){ return (y.created || 0) - (x.created || 0); }), last = rec[0];
   var st = function(n, l){ return '<div class="trs"><b>' + n + '</b><span>' + l + '</span></div>'; };
-  var o = '<div class="trs-row">' + st(a.length, 'Total') + st(act, 'Active') + st(a.length - act, 'Completed') + st(last ? esc(last.client) : '—', 'Latest') + '</div><button class="trb" data-tr="new">+ ADD TRANSFORMATION</button>';
-  o += '<div class="sec"><h2>Recent client progress</h2>' + (a.length ? '<button class="link" data-tr="all">View all ›</button>' : '') + '</div>';
-  o += a.length ? rec.slice(0, 3).map(trCard).join('') : '<div class="card"><span class="mut">No transformations yet. Tap + Add Transformation to create the first one.</span></div>';
+  var o = '<div class="trs-row">' + st(a.length, 'Total') + st(a.filter(function(r){ return !!(r.poster || r.posterPath); }).length, 'Posters') + st(last ? esc(trMonthDur(trStartYm(last), trEndYm(last))) : '—', 'Latest dur.') + st(last ? esc(last.client) : '—', 'Latest') + '</div><button class="trb" data-tr="new">+ ADD TRANSFORMATION</button>';
+  o += '<div class="sec"><h2>Saved transformations</h2>' + (a.length ? '<button class="link" data-tr="all">View all ›</button>' : '') + '</div>';
+  o += a.length ? rec.slice(0, 3).map(trCard).join('') : '<div class="card"><span class="mut">No transformations yet. Tap + Add Transformation to create your first one.</span></div>';
   $('tr_main').innerHTML = o;
 }
 function trFiltered(){
   var q = TS.q.trim().toLowerCase();
-  var a = trRecs().filter(function(r){ return (!q || r.client.toLowerCase().indexOf(q) >= 0) && (!TS.fc || r.cid === TS.fc) && (!TS.from || r.end >= TS.from) && (!TS.to || r.start <= TS.to); });
-  a.sort(function(x, y){ var k = x.start === y.start ? x.created - y.created : (x.start < y.start ? -1 : 1); return TS.sort === 'new' ? -k : k; });
+  var a = trRecs().filter(function(r){ return (!q || String(r.client || '').toLowerCase().indexOf(q) >= 0 || String(r.title || '').toLowerCase().indexOf(q) >= 0) && (!TS.fc || r.cid === TS.fc); });
+  a.sort(function(x, y){ var k = (trStartYm(x) === trStartYm(y)) ? ((x.created || 0) - (y.created || 0)) : (trStartYm(x) < trStartYm(y) ? -1 : 1); return TS.sort === 'new' ? -k : k; });
   return a;
 }
 function trListFill(){ var a = trFiltered(); $('tl_list').innerHTML = a.length ? a.map(trCard).join('') : '<div class="card"><span class="mut">No transformations match.</span></div>'; }
 function trList(){
   var cl = {}; trRecs().forEach(function(r){ cl[r.cid] = r.client; });
   var sel = function(v, t){ return '<option value="' + v + '"' + (TS.sort === v ? ' selected' : '') + '>' + t + '</option>'; };
-  $('tr_main').innerHTML = '<div class="card"><input id="tl_q" placeholder="Search by client name" value="' + esc(TS.q) + '"><div class="grid"><div><label for="tl_c">Client</label><select id="tl_c"><option value="">All clients</option>' + Object.keys(cl).map(function(k){ return '<option value="' + k + '"' + (TS.fc === k ? ' selected' : '') + '>' + esc(cl[k]) + '</option>'; }).join('') + '</select></div><div><label for="tl_s">Sort</label><select id="tl_s">' + sel('new', 'Latest first') + sel('old', 'Oldest first') + '</select></div><div><label for="tl_f">From</label><input id="tl_f" type="date" value="' + TS.from + '"></div><div><label for="tl_t">To</label><input id="tl_t" type="date" value="' + TS.to + '"></div></div></div><div id="tl_list"></div><button class="trb" data-tr="new">+ Add transformation</button><button class="link" data-tr="home">‹ Back to Progress</button>';
+  $('tr_main').innerHTML = '<div class="card"><input id="tl_q" placeholder="Search by name or title" value="' + esc(TS.q) + '"><div class="grid"><div><label for="tl_c">Client</label><select id="tl_c"><option value="">All</option>' + Object.keys(cl).map(function(k){ return '<option value="' + esc(k) + '"' + (TS.fc === k ? ' selected' : '') + '>' + esc(cl[k]) + '</option>'; }).join('') + '</select></div><div><label for="tl_s">Sort</label><select id="tl_s">' + sel('new', 'Latest first') + sel('old', 'Oldest first') + '</select></div></div></div><div id="tl_list"></div><button class="trb" data-tr="new">+ Add transformation</button><button class="link" data-tr="home">‹ Back to Progress</button>';
   trListFill();
 }
 function trNewDraft(r){
-  var m = {};
-  TF.forEach(function(f){ var v = r ? r.m[f[0]] : null; m[f[0]] = { b: v && v.b != null ? String(v.b) : '', a: v && v.a != null ? String(v.a) : '' }; });
-  TD = r ? { id: r.id, created: r.created, client: r.client, title: r.title, bp: r.bp, ap: r.ap, bw: r.bw, bh: r.bh, aw: r.aw, ah: r.ah, unit: r.unit, m: m, start: r.start, end: r.end, note: r.note || '', step: 1 }
-    : { id: null, created: 0, client: '', title: '', bp: '', ap: '', bw: 0, bh: 0, aw: 0, ah: 0, unit: 'cm', m: m, start: '', end: dkey(), note: '', step: 1 };
+  var m = {}, u = load('fit_session', null);
+  TF.forEach(function(f){ var v = r && r.m ? r.m[f[0]] : null; m[f[0]] = { b: v && v.b != null ? String(v.b) : '', a: v && v.a != null ? String(v.a) : '' }; });
+  var sYm = r ? trStartYm(r) : trCurYm(), eYm = r ? trEndYm(r) : trCurYm();
+  TD = r ? { id: r.id, created: r.created, client: r.client, title: r.title, bp: r.bp, ap: r.ap, bpOrig: r.bp, apOrig: r.ap, bw: r.bw, bh: r.bh, aw: r.aw, ah: r.ah, beforePath: r.beforePath || '', afterPath: r.afterPath || '', posterPath: r.posterPath || '', upB: false, upA: false, unit: r.unit === 'in' ? 'in' : 'cm', wunit: r.wunit === 'lbs' ? 'lbs' : 'kg', m: m, startYm: sYm, endYm: eYm, note: r.note || '', step: 1 }
+    : { id: null, created: 0, client: (u && u.name) || '', title: '', bp: '', ap: '', bpOrig: '', apOrig: '', bw: 0, bh: 0, aw: 0, ah: 0, beforePath: '', afterPath: '', posterPath: '', upB: false, upA: false, unit: 'cm', wunit: 'kg', m: m, startYm: sYm, endYm: eYm, note: '', step: 1 };
   TS.view = 'form'; trShow();
 }
 function trDraftRec(){
   var d = TD, m = {};
   TF.forEach(function(f){ m[f[0]] = { b: trNum(d.m[f[0]].b), a: trNum(d.m[f[0]].a) }; });
-  return { client: d.client.trim(), title: d.title.trim() || ('My ' + trDays(d.start, d.end) + '-Day Transformation'), bp: d.bp, ap: d.ap, bw: d.bw, bh: d.bh, aw: d.aw, ah: d.ah, unit: d.unit, m: m, start: d.start, end: d.end, note: d.note.trim() };
+  var dur = trMonthDur(d.startYm, d.endYm);
+  return { client: d.client.trim(), title: d.title.trim() || (dur === 'Same month' ? 'My Transformation' : 'My ' + dur + ' Transformation'), bp: d.bp, ap: d.ap, bw: d.bw, bh: d.bh, aw: d.aw, ah: d.ah, beforePath: d.beforePath || '', afterPath: d.afterPath || '', posterPath: d.posterPath || '', unit: d.unit, wunit: d.wunit, m: m, startYm: d.startYm, endYm: d.endYm, start: d.startYm + '-01', end: d.endYm + '-01', note: d.note.trim() };
 }
 function trReportBody(r){
-  var rows = trEntered(r);
-  return '<div><b>' + esc(r.client) + '</b> · ' + esc(r.title) + '</div><div class="pair"><figure><img src="' + r.bp + '" alt="Before"><figcaption>Before · ' + mFmt(r.start) + '</figcaption></figure><figure><img src="' + r.ap + '" alt="After"><figcaption>After · ' + mFmt(r.end) + '</figcaption></figure></div><div style="overflow-x:auto"><table class="sct"><tr><th>Measurement</th><th>Before</th><th>After</th><th>Change</th></tr>' + rows.map(function(f){ var v = r.m[f[0]]; return '<tr><td>' + f[1] + '</td><td>' + trVal(f[0], v.b, r.unit) + '</td><td>' + trVal(f[0], v.a, r.unit) + '</td><td>' + trDiff(f[0], v.b, v.a, r.unit) + '</td></tr>'; }).join('') + '</table></div><div class="hist"><b>Duration:</b> ' + trDur(r.start, r.end) + '</div><div class="hist"><b>Dates:</b> ' + mFmt(r.start) + ' – ' + mFmt(r.end) + '</div>' + (r.note ? '<div class="hist"><b>Trainer note:</b> ' + esc(r.note) + '</div>' : '');
+  var rows = trEntered(r), wu = trWUnit(r), sYm = trStartYm(r), eYm = trEndYm(r);
+  return '<div><b>' + esc(r.client) + '</b> · ' + esc(r.title) + '</div><div class="pair"><figure><img src="' + esc(r.bp) + '" alt="Before"><figcaption>Before · ' + esc(trMonthLabel(sYm)) + '</figcaption></figure><figure><img src="' + esc(r.ap) + '" alt="After"><figcaption>After · ' + esc(trMonthLabel(eYm)) + '</figcaption></figure></div><div style="overflow-x:auto"><table class="sct"><tr><th>Measurement</th><th>Before</th><th>After</th><th>Change</th></tr>' + rows.map(function(f){ var v = r.m[f[0]]; return '<tr><td>' + f[1] + '</td><td>' + trVal(f[0], v.b, r.unit, wu) + '</td><td>' + trVal(f[0], v.a, r.unit, wu) + '</td><td>' + trDiff(f[0], v.b, v.a, r.unit, wu) + '</td></tr>'; }).join('') + '</table></div><div class="hist"><b>Duration:</b> ' + esc(trMonthDur(sYm, eYm)) + '</div><div class="hist"><b>Months:</b> ' + esc(trMonthLabel(sYm)) + ' – ' + esc(trMonthLabel(eYm)) + '</div>' + (r.note ? '<div class="hist"><b>Note:</b> ' + esc(r.note) + '</div>' : '');
 }
 function trStep1(){
   var d = TD, cl = {}, u = load('fit_session', null);
   trRecs().forEach(function(r){ cl[r.client] = 1; }); if (u) cl[u.name] = 1;
-  var pb = function(w, t, src){ return '<div class="card"><h2>' + t + '</h2><div class="pbox">' + (src ? '<img src="' + src + '" alt="' + t + '">' : '<span class="mut">No photo selected</span>') + '</div><div class="trow" style="margin-top:10px"><span class="upl"><span class="btnlike">' + (src ? 'Replace photo' : 'Select photo') + '</span><input id="tr_f' + w + '" type="file" accept="image/*"></span>' + (src ? '<button class="link" data-tr="rm" data-w="' + w + '" style="width:auto;margin:0">Remove</button>' : '') + '</div></div>'; };
-  return '<div class="card"><label for="tr_client" style="margin-top:0">Client</label><input id="tr_client" list="tr_cl" value="' + esc(d.client) + '" placeholder="Client name"><datalist id="tr_cl">' + Object.keys(cl).map(function(n){ return '<option value="' + esc(n) + '">'; }).join('') + '</datalist><label for="tr_title">Title (optional)</label><input id="tr_title" value="' + esc(d.title) + '" placeholder="e.g. My 90-Day Transformation"></div>' + pb('b', 'Before photo', d.bp) + pb('a', 'After photo', d.ap) + '<div class="card"><h2>Photo guidelines</h2><div class="fm">✓ Use similar lighting<br>✓ Use similar camera angles<br>✓ Keep a similar distance from the camera<br>✓ Wear comparable clothing<br>✓ Use the same photo orientation<br><br>Photos are used exactly as taken. They are only reduced to a maximum of 1000 px on the longest side for storage, and nothing is edited or generated.</div></div>';
+  var pb = function(w, t, src){ return '<div class="card"><h2>' + t + '</h2><div class="pbox" style="aspect-ratio:3/4;max-height:360px;margin:0 auto">' + (src ? '<img src="' + esc(src) + '" alt="' + t + '" style="width:100%;height:100%;object-fit:cover">' : '<span class="mut">No photo selected</span>') + '</div><div class="trow" style="margin-top:10px;flex-wrap:wrap"><span class="upl"><span class="btnlike">' + (src ? 'Replace photo' : 'Select photo') + '</span><input id="tr_f' + w + '" type="file" accept="image/*"></span>' + (src ? '<button type="button" class="trbo" data-tr="crop" data-w="' + w + '" style="width:auto;margin:0;padding:10px 14px">Crop / Adjust</button><button type="button" class="link" data-tr="rm" data-w="' + w + '" style="width:auto;margin:0">Remove</button>' : '') + '</div></div>'; };
+  return '<div class="card"><label for="tr_client" style="margin-top:0">Name</label><input id="tr_client" list="tr_cl" value="' + esc(d.client) + '" placeholder="Your name"><datalist id="tr_cl">' + Object.keys(cl).map(function(n){ return '<option value="' + esc(n) + '">'; }).join('') + '</datalist><label for="tr_title">Title (optional)</label><input id="tr_title" value="' + esc(d.title) + '" placeholder="e.g. My 7-Month Transformation"></div>' + pb('b', 'Before photo', d.bp) + pb('a', 'After photo', d.ap) + '<div class="card"><h2>Photo guidelines</h2><div class="fm">✓ Use similar lighting and camera angles<br>✓ Keep a similar distance from the camera<br>✓ Drag to position and zoom to crop cleanly before saving</div></div>';
+}
+function trMonthSelects(prefix, ym){
+  var p = String(ym || trCurYm()).split('-'), curY = +p[0] || new Date().getFullYear(), curM = +p[1] || (new Date().getMonth() + 1);
+  var maxY = new Date().getFullYear() + 1, yrs = [];
+  for (var y = maxY; y >= 2018; y--) yrs.push('<option value="' + y + '"' + (y === curY ? ' selected' : '') + '>' + y + '</option>');
+  var mos = TR_MON.map(function(nm, i){ var mv = String(i + 1).padStart(2, '0'); return '<option value="' + mv + '"' + ((i + 1) === curM ? ' selected' : '') + '>' + nm + '</option>'; }).join('');
+  return '<div class="grid" style="gap:6px"><select id="' + prefix + '_m" aria-label="Month">' + mos + '</select><select id="' + prefix + '_y" aria-label="Year">' + yrs.join('') + '</select></div>';
 }
 function trStep2(){
-  var d = TD, u = d.unit;
-  var rows = TF.map(function(f){ var k = f[0]; return '<span class="ml2">' + f[1] + ' (' + trUnitOf(k, u) + ')' + (k === 'weight' || k === 'bf' ? ' *' : '') + '</span><input id="tm_' + k + '_b" inputmode="decimal" value="' + esc(d.m[k].b) + '"><input id="tm_' + k + '_a" inputmode="decimal" value="' + esc(d.m[k].a) + '"><span class="md2" id="td_' + k + '"></span>'; }).join('');
-  return '<div class="card"><div class="trow"><span class="mut">Unit</span><div class="tabs" style="flex:1"><button data-tr="unit" data-u2="cm"' + (u === 'cm' ? ' class="on"' : '') + '>Centimeters</button><button data-tr="unit" data-u2="in"' + (u === 'in' ? ' class="on"' : '') + '>Inches</button></div></div><div class="mgrid"><span></span><b>Before</b><b>After</b><b>Change</b>' + rows + '</div><div class="mut" style="font-size:12px;margin-top:8px">* Required. All other measurements are optional. Changes are shown neutrally. Body fat is shown in percentage points (pp), with the relative % change in brackets.</div></div><div class="card"><h2>Transformation duration</h2><div class="grid"><div><label for="tr_start" style="margin-top:0">Start date</label><input id="tr_start" type="date" value="' + d.start + '"></div><div><label for="tr_end" style="margin-top:0">End date</label><input id="tr_end" type="date" value="' + d.end + '"></div></div><div id="tr_dur" style="margin-top:8px;font-weight:600"></div></div>';
+  var d = TD, u = d.unit, wu = d.wunit;
+  var rows = TF.map(function(f){ var k = f[0]; return '<span class="ml2">' + f[1] + ' (' + trUnitOf(k, u, wu) + ')' + (k === 'weight' ? ' *' : '') + '</span><input id="tm_' + k + '_b" inputmode="decimal" placeholder="' + (k === 'weight' ? 'Required' : 'Optional') + '" value="' + esc(d.m[k].b) + '"><input id="tm_' + k + '_a" inputmode="decimal" placeholder="' + (k === 'weight' ? 'Required' : 'Optional') + '" value="' + esc(d.m[k].a) + '"><span class="md2" id="td_' + k + '"></span>'; }).join('');
+  return '<div class="card"><div class="trow" style="margin-bottom:8px"><span class="mut" style="min-width:52px">Weight</span><div class="tabs" style="flex:1"><button type="button" data-tr="wunit" data-wu="kg"' + (wu === 'kg' ? ' class="on"' : '') + '>kg</button><button type="button" data-tr="wunit" data-wu="lbs"' + (wu === 'lbs' ? ' class="on"' : '') + '>lbs</button></div></div>' +
+    '<div class="trow"><span class="mut" style="min-width:52px">Length</span><div class="tabs" style="flex:1"><button type="button" data-tr="unit" data-u2="cm"' + (u === 'cm' ? ' class="on"' : '') + '>cm</button><button type="button" data-tr="unit" data-u2="in"' + (u === 'in' ? ' class="on"' : '') + '>in</button></div></div>' +
+    '<div class="mgrid"><span></span><b>Before</b><b>After</b><b>Change</b>' + rows + '</div><div class="mut" style="font-size:12px;margin-top:8px">* Only Weight is required. Body fat, waist, chest, arms, thighs and hips are all optional.</div></div>' +
+    '<div class="card"><h2>Transformation duration</h2><label style="margin-top:0">Before Month</label>' + trMonthSelects('tr_bm', d.startYm) + '<label style="margin-top:10px">After Month</label>' + trMonthSelects('tr_am', d.endYm) + '<div id="tr_dur" style="margin-top:10px;font-weight:600"></div></div>';
 }
 function trStep3(){
   var d = TD, r = trDraftRec();
   return '<div class="card"><label for="tr_note" style="margin-top:0">Your note (optional)</label><textarea id="tr_note" rows="3" maxlength="500" placeholder="Write a short transformation summary...">' + esc(d.note) + '</textarea><div class="mut" style="text-align:right;font-size:12px" id="tr_cnt">' + d.note.length + '/500</div></div><div class="card"><h2>Transformation preview</h2>' + trReportBody(r) + '</div>';
 }
 function trForm(){
-  var d = TD, o = '<div class="mut" style="margin-bottom:8px">Step ' + d.step + ' of 3 · ' + ['Client & photos', 'Measurements & dates', 'Note & preview'][d.step - 1] + '</div>';
+  var d = TD, o = '<div class="mut" style="margin-bottom:8px">Step ' + d.step + ' of 3 · ' + ['Photos & name', 'Measurements & months', 'Note & preview'][d.step - 1] + '</div>';
   o += d.step === 1 ? trStep1() : d.step === 2 ? trStep2() : trStep3();
   var nav = d.step === 1 ? '<button class="trb" data-tr="next">Next</button><button class="link" data-tr="cancel">Cancel</button>' : d.step === 2 ? '<div class="grid"><button class="trbo" data-tr="back">Back</button><button class="trb" data-tr="next" style="margin-top:10px">Next</button></div>' : '<div class="grid"><button class="trbo" data-tr="back1">Edit details</button><button class="trb" data-tr="save" style="margin-top:10px">Save transformation</button></div>';
   $('tr_main').innerHTML = o + '<div class="err" id="tr_err"></div>' + nav;
@@ -1925,76 +1977,151 @@ function trForm(){
   window.scrollTo(0, 0);
 }
 function trLive(){
-  TF.forEach(function(f){ var k = f[0], e = $('td_' + k); if (e) e.textContent = trDiff(k, trNum(TD.m[k].b), trNum(TD.m[k].a), TD.unit); });
+  TF.forEach(function(f){ var k = f[0], e = $('td_' + k); if (e) e.textContent = trDiff(k, trNum(TD.m[k].b), trNum(TD.m[k].a), TD.unit, TD.wunit); });
   var el = $('tr_dur'); if (!el) return;
-  if (!TD.start || !TD.end) { el.style.color = ''; el.textContent = 'Select both dates to see the duration.'; }
-  else if (TD.end < TD.start) { el.style.color = '#dc2626'; el.textContent = 'End date cannot be earlier than the start date.'; }
-  else { el.style.color = ''; el.textContent = 'Transformation duration: ' + trDur(TD.start, TD.end); }
+  if (!TD.startYm || !TD.endYm) { el.style.color = ''; el.textContent = 'Select both months to see the duration.'; }
+  else if (TD.endYm < TD.startYm) { el.style.color = '#dc2626'; el.textContent = 'After month cannot be earlier than Before month.'; }
+  else { el.style.color = ''; el.textContent = 'Duration: ' + trMonthDur(TD.startYm, TD.endYm) + ' (' + trMonthLabel(TD.startYm) + ' – ' + trMonthLabel(TD.endYm) + ')'; }
 }
 function trVal1(){
-  if (!TD.client.trim()) return 'Enter the client name.';
-  if (!TD.bp) return 'Select the before photo.';
-  if (!TD.ap) return 'Select the after photo.';
+  if (!TD.client.trim()) return 'Enter your name.';
+  if (!TD.bp) return 'Select and crop the before photo.';
+  if (!TD.ap) return 'Select and crop the after photo.';
   return '';
 }
 function trVal2(){
-  var d = TD, cm = d.unit === 'cm', lim = { weight: [20, 400], bf: [2, 70] }, sd = ['b', 'a'], i, j, k, raw, v, L;
+  var d = TD, cm = d.unit === 'cm', lbs = d.wunit === 'lbs';
+  var lim = { weight: lbs ? [44, 882] : [20, 400], bf: [2, 70] }, sd = ['b', 'a'], i, j, k, raw, v, L;
   for (i = 0; i < TF.length; i++) {
     k = TF[i][0];
     for (j = 0; j < 2; j++) {
       raw = d.m[k][sd[j]].trim();
-      if (raw === '') { if (k === 'weight' || k === 'bf') return TF[i][1] + ' (' + (j ? 'after' : 'before') + ') is required.'; continue; }
+      if (raw === '') { if (k === 'weight') return 'Weight (' + (j ? 'after' : 'before') + ') is required.'; continue; }
       v = trNum(raw); L = lim[k] || [5, cm ? 300 : 120];
       if (v == null || v <= 0) return 'Enter a valid positive number for ' + TF[i][1] + '.';
-      if (v < L[0] || v > L[1]) return TF[i][1] + ' should be between ' + L[0] + ' and ' + L[1] + '.';
+      if (v < L[0] || v > L[1]) return TF[i][1] + ' should be between ' + L[0] + ' and ' + L[1] + ' ' + trUnitOf(k, d.unit, d.wunit) + '.';
     }
   }
-  if (!d.start || !d.end) return 'Choose a start and an end date.';
-  if (d.end < d.start) return 'End date cannot be earlier than the start date.';
+  if (!d.startYm || !d.endYm) return 'Choose both Before and After months.';
+  if (d.endYm < d.startYm) return 'After month cannot be earlier than Before month.';
   return '';
 }
-function trPhoto(file, cb){
-  if (!/^image\/(jpeg|png|webp)$/.test(file.type)) return cb('Use a JPG, PNG or WebP image.');
-  var fr = new FileReader();
-  fr.onerror = function(){ cb('Could not read that file.'); };
-  fr.onload = function(){
-    var im = new Image();
-    im.onerror = function(){ cb('Could not open that image.'); };
-    im.onload = function(){
-      var s = Math.min(1, 1000 / Math.max(im.width, im.height)), w = Math.round(im.width * s), h = Math.round(im.height * s), c = document.createElement('canvas');
-      c.width = w; c.height = h; c.getContext('2d').drawImage(im, 0, 0, w, h);
-      cb(null, c.toDataURL('image/jpeg', 0.85), w, h);
+function trCropDraw(){
+  var c = document.getElementById('trc_c'); if (!c || !TRC) return;
+  var g = c.getContext('2d'), CW = c.width, CH = c.height, im = TRC.im;
+  var k = Math.max(CW / im.width, CH / im.height) * TRC.z, w = im.width * k, h = im.height * k;
+  var x = Math.min(0, Math.max(CW - w, (CW - w) / 2 + TRC.x));
+  var y = Math.min(0, Math.max(CH - h, (CH - h) / 2 + TRC.y));
+  TRC.x = x - (CW - w) / 2; TRC.y = y - (CH - h) / 2; TRC.k = k; TRC.px = x; TRC.py = y;
+  g.fillStyle = '#0f172a'; g.fillRect(0, 0, CW, CH); g.drawImage(im, x, y, w, h);
+  g.strokeStyle = 'rgba(255,255,255,.35)'; g.lineWidth = 1;
+  g.strokeRect(0.5, 0.5, CW - 1, CH - 1);
+}
+function trCropClose(){ var o = document.getElementById('trc_ov'); if (o) o.remove(); TRC = null; }
+function trCropOpen(src, w){
+  var im = new Image();
+  if (/^https?:/.test(src)) im.crossOrigin = 'anonymous';
+  im.onerror = function(){ if ($('tr_err')) $('tr_err').textContent = 'Could not open that photo for cropping.'; };
+  im.onload = function(){
+    trCropClose();
+    TRC = { im: im, w: w, z: 1, x: 0, y: 0 };
+    var ov = document.createElement('div'); ov.className = 'bu-ov'; ov.id = 'trc_ov';
+    ov.innerHTML = '<div class="bu-sh"><h2>Adjust ' + (w === 'b' ? 'Before' : 'After') + ' photo</h2>' +
+      '<canvas id="trc_c" width="270" height="360" style="width:270px;max-width:100%;aspect-ratio:3/4;border-radius:16px;display:block;margin:0 auto;touch-action:none;background:#0f172a"></canvas>' +
+      '<div class="mut" style="text-align:center;font-size:12px;margin-top:8px">Drag to reposition, use slider to zoom</div>' +
+      '<label for="trc_z">Zoom (<span id="trc_zv">1.0</span>x)</label><input id="trc_z" type="range" min="1" max="3" step="0.05" value="1">' +
+      '<div class="grid" style="margin-top:8px"><button type="button" class="trbo" id="trc_rs" style="margin:0">Reset</button><button type="button" class="trbo" id="trc_cx" style="margin:0">Cancel</button></div>' +
+      '<button type="button" class="trb" id="trc_dn" style="margin-top:10px">Use Photo</button></div>';
+    document.body.appendChild(ov);
+    var c = ov.querySelector('#trc_c'), z = ov.querySelector('#trc_z'), zv = ov.querySelector('#trc_zv'), sx = 0, sy = 0, drag = false;
+    c.onpointerdown = function(e){ drag = true; sx = e.clientX; sy = e.clientY; try { c.setPointerCapture(e.pointerId); } catch (x) {} };
+    c.onpointermove = function(e){ if (!drag) return; var rc = c.getBoundingClientRect(), fx = c.width / (rc.width || c.width); TRC.x += (e.clientX - sx) * fx; TRC.y += (e.clientY - sy) * fx; sx = e.clientX; sy = e.clientY; trCropDraw(); };
+    c.onpointerup = c.onpointercancel = function(){ drag = false; };
+    z.oninput = function(){ TRC.z = +z.value; zv.textContent = (+z.value).toFixed(1); trCropDraw(); };
+    ov.querySelector('#trc_rs').onclick = function(){ TRC.z = 1; TRC.x = 0; TRC.y = 0; z.value = '1'; zv.textContent = '1.0'; trCropDraw(); };
+    ov.querySelector('#trc_cx').onclick = trCropClose;
+    ov.querySelector('#trc_dn').onclick = function(){
+      try {
+        var o = document.createElement('canvas'), OW = 750, OH = 1000, fx = OW / c.width, fy = OH / c.height;
+        o.width = OW; o.height = OH;
+        var og = o.getContext('2d'); og.fillStyle = '#0f172a'; og.fillRect(0, 0, OW, OH);
+        og.drawImage(TRC.im, TRC.px * fx, TRC.py * fy, TRC.im.width * TRC.k * fx, TRC.im.height * TRC.k * fy);
+        var url = o.toDataURL('image/jpeg', 0.86);
+        if (TRC.w === 'b') { TD.bp = url; TD.bw = OW; TD.bh = OH; TD.upB = true; }
+        else { TD.ap = url; TD.aw = OW; TD.ah = OH; TD.upA = true; }
+        trCropClose(); trForm();
+      } catch (e) { trCropClose(); if ($('tr_err')) $('tr_err').textContent = 'Could not crop this image. Try selecting it from your gallery again.'; }
     };
-    im.src = fr.result;
+    trCropDraw();
   };
-  fr.readAsDataURL(file);
+  im.src = src;
 }
 function trUpload(inp, w){
   var f = inp.files && inp.files[0]; inp.value = '';
   if (!f) return;
-  trPhoto(f, function(err, url, pw, ph){
-    if (err) { if ($('tr_err')) $('tr_err').textContent = err; return; }
-    if (w === 'b') { TD.bp = url; TD.bw = pw; TD.bh = ph; } else { TD.ap = url; TD.aw = pw; TD.ah = ph; }
-    trForm();
-  });
+  if (!/^image\/(jpeg|png|webp)$/.test(f.type)) { if ($('tr_err')) $('tr_err').textContent = 'Use a JPG, PNG or WebP image.'; return; }
+  var fr = new FileReader();
+  fr.onerror = function(){ if ($('tr_err')) $('tr_err').textContent = 'Could not read that file.'; };
+  fr.onload = function(){
+    if (w === 'b') TD.bpOrig = fr.result; else TD.apOrig = fr.result;
+    trCropOpen(fr.result, w);
+  };
+  fr.readAsDataURL(f);
 }
-function trSave(){
+async function trSave(){
   var d = TD, a = trRecs(), now = Date.now(), r = trDraftRec();
   r.id = d.id || 't' + now.toString(36) + Math.random().toString(36).slice(2, 6);
-  r.cid = slug(r.client); r.days = trDays(r.start, r.end); r.created = d.created || now; r.updated = now;
+  r.cid = slug(r.client); r.created = d.created || now; r.updated = now;
+  var btn = document.querySelector('[data-tr="save"]');
+  if (btn) { btn.disabled = true; btn.textContent = 'Saving & creating poster…'; }
+  // Automatically generate and store the transformation poster inside the app.
+  var posterDataUrl = '';
+  try {
+    var pb = await trPosterBlob(r, 'image/jpeg', 0.86);
+    if (pb) posterDataUrl = await new Promise(function(res){ var fr = new FileReader(); fr.onload = function(){ res(String(fr.result || '')); }; fr.onerror = function(){ res(''); }; fr.readAsDataURL(pb); });
+  } catch (e) {}
+  if (posterDataUrl) r.poster = posterDataUrl;
   if (d.id) a = a.map(function(x){ return x.id === d.id ? r : x; }); else a.push(r);
-  if (!trStore(a)) { $('tr_err').textContent = 'Storage is full on this device. Delete an older transformation, then try again.'; return; }
-  TS.id = r.id; TS.view = 'saved'; TS.vis = {}; trShow();
+  if (!trStore(a)) {
+    if (btn) { btn.disabled = false; btn.textContent = 'Save transformation'; }
+    if ($('tr_err')) $('tr_err').textContent = 'Storage is full on this device. Delete an older transformation, then try again.';
+    return;
+  }
+  TS.id = r.id; TS.view = 'saved'; TS.vis = {}; TS.saveFmt = false;
+  TS.syncMsg = window.FT_TRANS_SYNC && window.FT_TRANS_SYNC.cloudReady() ? 'Syncing to cloud…' : '';
+  trShow();
+  if (window.FT_TRANS_SYNC && window.FT_TRANS_SYNC.saveCloud) {
+    window.FT_TRANS_SYNC.saveCloud(r, { uploadBefore: !d.id || d.upB, uploadAfter: !d.id || d.upA, posterDataUrl: posterDataUrl }).then(function(res){
+      var list = trRecs();
+      if (res && res.ok) {
+        list = list.map(function(x){ return x.id === r.id ? Object.assign({}, x, { beforePath: res.beforePath, afterPath: res.afterPath, posterPath: res.posterPath || x.posterPath }) : x; });
+        trStore(list);
+        TS.syncMsg = 'Saved & synced to cloud ✓';
+      } else if (res && res.error) {
+        TS.syncMsg = res.error;
+      } else TS.syncMsg = '';
+      var sm = $('tr_sync'); if (sm) { sm.style.color = (res && res.ok) ? 'var(--good)' : '#d97706'; sm.textContent = TS.syncMsg; }
+    });
+  }
 }
 function trSaved(){
-  $('tr_main').innerHTML = '<div style="text-align:center;padding:24px 0"><div style="font-size:56px">✅</div><h2>Transformation Saved!</h2><div class="mut">Your client’s transformation report is ready.</div></div><button class="trb" data-tr="det">View Transformation</button><button class="trbo" data-tr="pdf">Download Report</button><button class="trbo" data-tr="sposter">Share Transformation</button><div class="err" id="tr_msg"></div><button class="link" data-tr="home">‹ Back to Progress</button>';
+  $('tr_main').innerHTML = '<div style="text-align:center;padding:24px 0"><div style="font-size:56px">✅</div><h2>Transformation Saved!</h2><div class="mut">Your transformation poster is saved and ready to share.</div><div id="tr_sync" class="mut" style="font-size:13px;margin-top:6px">' + esc(TS.syncMsg || '') + '</div></div>' +
+    '<button class="trb" data-tr="det">View Transformation &amp; Poster</button>' +
+    '<div class="grid"><button class="trbo" data-tr="poster-ask">Save Poster</button><button class="trbo" data-tr="sposter">Share Poster</button></div>' +
+    (TS.saveFmt ? '<div class="card" style="margin-top:8px"><div class="mut" style="font-size:13px;margin-bottom:6px">Choose image format:</div><div class="grid"><button class="trb" data-tr="poster-png" style="margin:0">Save as PNG</button><button class="trbo" data-tr="poster-jpg" style="margin:0">Save as JPEG</button></div></div>' : '') +
+    '<div class="err" id="tr_msg"></div><button class="link" data-tr="home">‹ Back to Progress</button>';
 }
 function trDetail(){
   var r = trGet(TS.id); if (!r) { TS.view = 'dash'; trDash(); return; }
   var o = '<button class="link" data-tr="home" style="width:auto;margin:0 0 6px">‹ Back to Progress</button><div class="card">' + trReportBody(r) + '</div>';
-  o += '<div class="card"><h2>Show in shared report &amp; poster</h2>' + trEntered(r).map(function(f){ return '<label class="chk"><input type="checkbox" data-vis="' + f[0] + '"' + (TS.vis[f[0]] === false ? '' : ' checked') + '> ' + f[1] + '</label>'; }).join('') + '</div>';
-  o += '<button class="trb" data-tr="cmp">Before vs After comparison</button><div class="grid"><button class="trbo" data-tr="pdf">Download PDF</button><button class="trbo" data-tr="spdf">Share PDF</button><button class="trbo" data-tr="poster">Save poster</button><button class="trbo" data-tr="sposter">Share poster</button></div><div class="err" id="tr_msg"></div>';
-  o += TS.confirm ? '<div class="card" style="border-color:#dc2626"><b>Delete this transformation?</b><div class="mut">This permanently removes its photos, measurements and report.</div><div class="grid"><button class="trbo" data-tr="delno">Cancel</button><button data-tr="delyes" style="background:#dc2626">Delete</button></div></div>' : '<div class="grid"><button class="trbo" data-tr="edit">Edit details</button><button class="trbo" data-tr="del" style="color:#dc2626;border-color:#dc2626">Delete</button></div>';
+  if (r.poster || r.posterPath) {
+    o += '<div class="card"><h2>Saved Poster</h2>' + (r.poster ? '<img src="' + esc(r.poster) + '" alt="Saved transformation poster" data-tr="viewposter" style="width:100%;max-height:360px;object-fit:contain;border-radius:12px;background:#0f172a;cursor:pointer;display:block;margin-bottom:8px">' : '') + '<button type="button" class="trbo" data-tr="viewposter" style="margin:0">View Saved Poster</button></div>';
+  }
+  o += '<div class="card"><h2>Show on poster</h2>' + trEntered(r).map(function(f){ return '<label class="chk"><input type="checkbox" data-vis="' + f[0] + '"' + (TS.vis[f[0]] === false ? '' : ' checked') + '> ' + f[1] + '</label>'; }).join('') + '</div>';
+  o += '<button class="trb" data-tr="cmp">Before vs After comparison</button><div class="grid"><button class="trbo" data-tr="poster-ask">Save Poster</button><button class="trbo" data-tr="sposter">Share Poster</button></div>' +
+    (TS.saveFmt ? '<div class="card" style="margin-top:8px"><div class="mut" style="font-size:13px;margin-bottom:6px">Choose image format to save to your phone:</div><div class="grid"><button class="trb" data-tr="poster-png" style="margin:0">Save as PNG</button><button class="trbo" data-tr="poster-jpg" style="margin:0">Save as JPEG</button></div></div>' : '') +
+    '<div class="err" id="tr_msg"></div>';
+  o += TS.confirm ? '<div class="card" style="border-color:#dc2626"><b>Delete this transformation?</b><div class="mut">This permanently removes its photos, measurements and saved poster.</div><div class="grid"><button class="trbo" data-tr="delno">Cancel</button><button data-tr="delyes" style="background:#dc2626">Delete</button></div></div>' : '<div class="grid"><button class="trbo" data-tr="edit">Edit details</button><button class="trbo" data-tr="del" style="color:#dc2626;border-color:#dc2626">Delete</button></div>';
   $('tr_main').innerHTML = o;
 }
 function trZoom(){
@@ -2003,9 +2130,10 @@ function trZoom(){
 }
 function trCompare(){
   var r = trGet(TS.id); if (!r) { TS.view = 'dash'; trDash(); return; }
-  var one = function(src, lab, dt){ return '<figure><div class="cmpbox"><div class="zl"><img src="' + src + '" alt="' + lab + '"></div><span class="ctag" style="left:8px">' + lab + '</span></div><figcaption>' + dt + '</figcaption></figure>'; };
-  var media = TS.cm === 'slider' ? '<div class="cmpbox" id="cmpbox"><div class="zl"><img src="' + r.ap + '" alt="After"></div><div class="cmpclip" id="cmpclip"><div class="zl"><img src="' + r.bp + '" alt="Before"></div></div><div class="cmphdl" id="cmphdl"><span>↔</span></div><span class="ctag" style="left:8px">Before</span><span class="ctag" style="right:8px">After</span></div><div class="mut" style="text-align:center;font-size:13px;margin-top:6px">↔ Drag to compare · Before ' + mFmt(r.start) + ' · After ' + mFmt(r.end) + '</div>' : '<div class="pair">' + one(r.bp, 'Before', mFmt(r.start)) + one(r.ap, 'After', mFmt(r.end)) + '</div>';
-  var rows = trEntered(r).map(function(f){ var v = r.m[f[0]]; return '<div class="hist" style="display:flex;justify-content:space-between;gap:8px"><b>' + f[1] + '</b><span>' + trVal(f[0], v.b, r.unit) + ' → ' + trVal(f[0], v.a, r.unit) + '</span><span style="color:#4f46e5;font-weight:600">' + trDiff(f[0], v.b, v.a, r.unit) + '</span></div>'; }).join('');
+  var wu = trWUnit(r), sYm = trStartYm(r), eYm = trEndYm(r);
+  var one = function(src, lab, dt){ return '<figure><div class="cmpbox"><div class="zl"><img src="' + esc(src) + '" alt="' + lab + '"></div><span class="ctag" style="left:8px">' + lab + '</span></div><figcaption>' + esc(dt) + '</figcaption></figure>'; };
+  var media = TS.cm === 'slider' ? '<div class="cmpbox" id="cmpbox"><div class="zl"><img src="' + esc(r.ap) + '" alt="After"></div><div class="cmpclip" id="cmpclip"><div class="zl"><img src="' + esc(r.bp) + '" alt="Before"></div></div><div class="cmphdl" id="cmphdl"><span>↔</span></div><span class="ctag" style="left:8px">Before</span><span class="ctag" style="right:8px">After</span></div><div class="mut" style="text-align:center;font-size:13px;margin-top:6px">↔ Drag to compare · ' + esc(trMonthLabel(sYm)) + ' → ' + esc(trMonthLabel(eYm)) + '</div>' : '<div class="pair">' + one(r.bp, 'Before', trMonthLabel(sYm)) + one(r.ap, 'After', trMonthLabel(eYm)) + '</div>';
+  var rows = trEntered(r).map(function(f){ var v = r.m[f[0]]; return '<div class="hist" style="display:flex;justify-content:space-between;gap:8px"><b>' + f[1] + '</b><span>' + trVal(f[0], v.b, r.unit, wu) + ' → ' + trVal(f[0], v.a, r.unit, wu) + '</span><span style="color:var(--accent);font-weight:600">' + trDiff(f[0], v.b, v.a, r.unit, wu) + '</span></div>'; }).join('');
   var tb = function(m, t){ return '<button data-tr="cm" data-m="' + m + '"' + (TS.cm === m ? ' class="on"' : '') + '>' + t + '</button>'; };
   $('tr_main').innerHTML = '<button class="link" data-tr="det" style="width:auto;margin:0 0 6px">‹ Back</button><div class="tabs">' + tb('slider', 'Slider') + tb('side', 'Side by side') + '</div><div style="margin-top:10px">' + media + '</div><div class="trow" style="justify-content:center;margin:10px 0"><button class="trbo" data-tr="zoom" data-z="-1" style="width:auto;margin:0;padding:8px 18px">−</button><span class="mut">Zoom <b id="zv">1</b>x</span><button class="trbo" data-tr="zoom" data-z="1" style="width:auto;margin:0;padding:8px 18px">+</button></div><div class="card"><h2>Measurements</h2>' + rows + '</div><button class="trb" data-tr="det">View details</button>';
   trZoom();
@@ -2015,116 +2143,144 @@ function cmpSet(e){
   var rc = b.getBoundingClientRect(), p = Math.max(0, Math.min(100, (e.clientX - rc.left) / rc.width * 100));
   $('cmpclip').style.clipPath = 'inset(0 ' + (100 - p) + '% 0 0)'; $('cmphdl').style.left = p + '%';
 }
-async function trPdf(r){
-  var J = window.jspdf && window.jspdf.jsPDF;
-  if (!J) throw new Error('The PDF library could not be loaded. Check your connection and reload the page.');
-  var doc = new J({ unit: 'mm', format: 'a4' }), W = 210, y = 42, rows = trVisible(r);
-  var tx = function(t, x, yy, o){ doc.text(String(t), x, yy, o); };
-  doc.setFillColor(11, 31, 77); doc.rect(0, 0, W, 36, 'F');
-  doc.setTextColor(255, 255, 255); doc.setFont('helvetica', 'bold'); doc.setFontSize(15); tx('BT FIT TRACK - BODY TRANSFORMATION REPORT', 14, 14);
-  doc.setFont('helvetica', 'normal'); doc.setFontSize(10); tx('Client: ' + r.client, 14, 22); tx('Transformation period: ' + mFmt(r.start) + ' - ' + mFmt(r.end), 14, 28); tx('Report generated: ' + mFmt(dkey()), 14, 33);
-  doc.setTextColor(30, 30, 40);
-  var sec = function(t){ doc.setFillColor(79, 70, 229); doc.rect(14, y, 182, 7, 'F'); doc.setTextColor(255, 255, 255); doc.setFont('helvetica', 'bold'); doc.setFontSize(10); tx(t, 17, y + 5); doc.setTextColor(30, 30, 40); doc.setFont('helvetica', 'normal'); y += 12; };
-  var need = function(h){ if (y + h > 275) { doc.addPage(); y = 16; } };
-  sec('BEFORE & AFTER PHOTOS');
-  var fit = function(w, h){ var s = Math.min(84 / w, 82 / h); return [w * s, h * s]; }, bd = fit(r.bw, r.bh), ad = fit(r.aw, r.ah), mh = Math.max(bd[1], ad[1]);
-  doc.setFont('helvetica', 'bold'); doc.setFontSize(9); tx('BEFORE - ' + mFmt(r.start), 56, y, { align: 'center' }); tx('AFTER - ' + mFmt(r.end), 154, y, { align: 'center' }); y += 3;
-  doc.addImage(r.bp, 'JPEG', 14 + (84 - bd[0]) / 2, y, bd[0], bd[1]); doc.addImage(r.ap, 'JPEG', 112 + (84 - ad[0]) / 2, y, ad[0], ad[1]); y += mh + 8;
-  var w = r.m.weight, f = r.m.bf, sw = TS.vis.weight !== false, sf = TS.vis.bf !== false;
-  if (sw || sf) {
-    need(36); sec('BODY COMPOSITION'); doc.setFont('helvetica', 'normal'); doc.setFontSize(10);
-    if (sw) { tx('Starting weight: ' + trVal('weight', w.b), 14, y); tx('Current weight: ' + trVal('weight', w.a), 80, y); tx('Difference: ' + trDiff('weight', w.b, w.a), 140, y); y += 6; }
-    if (sf) { tx('Starting body fat: ' + trVal('bf', f.b), 14, y); tx('Current body fat: ' + trVal('bf', f.a), 80, y); y += 6; tx('Body fat difference: ' + trDiff('bf', f.b, f.a), 14, y); y += 6; }
-    y += 4;
-  }
-  need(14 + rows.length * 7); sec('BODY MEASUREMENTS');
-  doc.setFont('helvetica', 'bold'); doc.setFontSize(9); tx('Measurement', 17, y); tx('Before', 70, y); tx('After', 105, y); tx('Difference', 140, y); y += 2; doc.setDrawColor(200, 200, 210); doc.line(14, y, 196, y); y += 5;
-  doc.setFont('helvetica', 'normal'); doc.setFontSize(10);
-  rows.forEach(function(x, i){ var v = r.m[x[0]]; if (i % 2 === 0) { doc.setFillColor(243, 244, 250); doc.rect(14, y - 4.5, 182, 7, 'F'); } tx(x[1], 17, y); tx(trVal(x[0], v.b, r.unit), 70, y); tx(trVal(x[0], v.a, r.unit), 105, y); tx(trDiff(x[0], v.b, v.a, r.unit), 140, y); y += 7; });
-  y += 4; need(40); sec('TRANSFORMATION SUMMARY');
-  tx('Total duration: ' + trDur(r.start, r.end), 14, y); y += 6; tx('Starting date: ' + mFmt(r.start), 14, y); tx('Ending date: ' + mFmt(r.end), 100, y); y += 8;
-  if (r.note) { doc.setFont('helvetica', 'bold'); tx('Trainer note', 14, y); y += 5; doc.setFont('helvetica', 'italic'); doc.splitTextToSize(r.note, 180).forEach(function(l){ need(6); tx(l, 14, y); y += 5; }); }
-  var n = doc.getNumberOfPages();
-  for (var p = 1; p <= n; p++) {
-    doc.setPage(p); doc.setFillColor(11, 31, 77); doc.rect(0, 281, W, 16, 'F'); doc.setTextColor(255, 255, 255);
-    doc.setFont('helvetica', 'bold'); doc.setFontSize(11); tx('BT FIT TRACK', W / 2, 287, { align: 'center' });
-    doc.setFont('helvetica', 'normal'); doc.setFontSize(8.5); tx('Track Progress. Celebrate Consistency. Build Better Habits.', W / 2, 292, { align: 'center' });
-  }
-  return doc.output('blob');
-}
-async function trPoster(r){
-  var ld = function(s){ return new Promise(function(res, rej){ var i = new Image(); i.onload = function(){ res(i); }; i.onerror = rej; i.src = s; }); };
-  var B = await ld(r.bp), A = await ld(r.ap), c = document.createElement('canvas'), W = 1080, H = 1350;
+async function trPosterBlob(r, mime, qual){
+  var ld = function(s){
+    return new Promise(function(res, rej){
+      var i = new Image();
+      if (/^https?:/.test(s)) i.crossOrigin = 'anonymous';
+      i.onload = function(){ res(i); };
+      i.onerror = rej;
+      i.src = s;
+    });
+  };
+  var B = await ld(r.bp), A = await ld(r.ap);
+  var logo = null; try { logo = await ld('poster-logo.png'); } catch (e) {}
+  var wu = trWUnit(r), sYm = trStartYm(r), eYm = trEndYm(r);
+  var c = document.createElement('canvas'), W = 1080, H = 1350;
   c.width = W; c.height = H;
-  var g = c.getContext('2d'), gr = g.createLinearGradient(0, 0, 0, H);
-  gr.addColorStop(0, '#0b1f4d'); gr.addColorStop(1, '#4338ca'); g.fillStyle = gr; g.fillRect(0, 0, W, H);
-  g.fillStyle = '#fff'; g.textAlign = 'center'; g.font = 'bold 64px sans-serif'; g.fillText('MY TRANSFORMATION', W / 2, 100);
-  g.font = '34px sans-serif'; g.fillText(r.client + '  ·  ' + trDur(r.start, r.end), W / 2, 152);
+  var g = c.getContext('2d');
+  var gr = g.createLinearGradient(0, 0, 0, H);
+  gr.addColorStop(0, '#0f172a'); gr.addColorStop(0.65, '#1e293b'); gr.addColorStop(1, '#0b1120');
+  g.fillStyle = gr; g.fillRect(0, 0, W, H);
+  // Subtle top accent bar matching BT FitTrack branding.
+  var ab = g.createLinearGradient(0, 0, W, 0);
+  ab.addColorStop(0, '#ff3d00'); ab.addColorStop(1, '#ff8c00');
+  g.fillStyle = ab; g.fillRect(0, 0, W, 10);
+  g.fillStyle = '#fff'; g.textAlign = 'center'; g.font = 'bold 58px sans-serif'; g.fillText('MY TRANSFORMATION', W / 2, 92);
+  g.fillStyle = 'rgba(255,255,255,.88)'; g.font = '32px sans-serif'; g.fillText(r.client + '  ·  ' + trMonthDur(sYm, eYm), W / 2, 142);
   var cover = function(im, x, y, w, h, lab, dt){
     var s = Math.max(w / im.width, h / im.height), sw = w / s, sh = h / s;
     g.save(); g.beginPath(); if (g.roundRect) g.roundRect(x, y, w, h, 24); else g.rect(x, y, w, h); g.clip();
     g.drawImage(im, (im.width - sw) / 2, (im.height - sh) / 2, sw, sh, x, y, w, h); g.restore();
-    g.fillStyle = 'rgba(0,0,0,.55)'; g.fillRect(x + 16, y + 16, 160, 46); g.fillStyle = '#fff'; g.textAlign = 'left'; g.font = 'bold 28px sans-serif'; g.fillText(lab, x + 30, y + 49);
-    g.textAlign = 'center'; g.font = '26px sans-serif'; g.fillText(dt, x + w / 2, y + h + 38);
+    g.fillStyle = 'rgba(0,0,0,.6)';
+    g.beginPath(); if (g.roundRect) g.roundRect(x + 18, y + 18, 154, 46, 12); else g.rect(x + 18, y + 18, 154, 46); g.fill();
+    g.fillStyle = '#fff'; g.textAlign = 'left'; g.font = 'bold 26px sans-serif'; g.fillText(lab, x + 36, y + 50);
+    g.fillStyle = 'rgba(255,255,255,.9)'; g.textAlign = 'center'; g.font = '26px sans-serif'; g.fillText(dt, x + w / 2, y + h + 38);
   };
-  cover(B, 50, 190, 480, 640, 'BEFORE', mFmt(r.start)); cover(A, 550, 190, 480, 640, 'AFTER', mFmt(r.end));
-  var rows = trVisible(r).slice(0, 7), y = 925; g.textAlign = 'center'; g.fillStyle = '#fff'; g.font = '32px sans-serif';
-  rows.forEach(function(f){ var v = r.m[f[0]]; g.fillText(f[1] + ': ' + trVal(f[0], v.b, r.unit) + ' → ' + trVal(f[0], v.a, r.unit) + '   (' + trDiff(f[0], v.b, v.a, r.unit).split(' (')[0] + ')', W / 2, y); y += 46; });
-  g.font = 'bold 44px sans-serif'; g.fillText('BT FIT TRACK', W / 2, 1290); g.font = '24px sans-serif'; g.fillText('Track Progress. Celebrate Consistency. Build Better Habits.', W / 2, 1326);
-  return await new Promise(function(res){ c.toBlob(res, 'image/png'); });
-}
-async function trOut(blob, name, mime, share){
-  if (share) {
-    try {
-      var f = new File([blob], name, { type: mime });
-      if (navigator.canShare && navigator.canShare({ files: [f] })) { await navigator.share({ files: [f], title: 'BT Fit Track' }); return 'Shared ✓'; }
-    } catch (e) { if (e && e.name === 'AbortError') return 'Sharing cancelled.'; }
+  cover(B, 50, 178, 480, 640, 'BEFORE', trMonthLabel(sYm));
+  cover(A, 550, 178, 480, 640, 'AFTER', trMonthLabel(eYm));
+  var rows = trVisible(r).slice(0, 7), y = 918;
+  g.textAlign = 'center'; g.font = '30px sans-serif';
+  rows.forEach(function(f){
+    var v = r.m[f[0]];
+    g.fillStyle = '#fff';
+    g.fillText(f[1] + ': ' + trVal(f[0], v.b, r.unit, wu) + '  →  ' + trVal(f[0], v.a, r.unit, wu) + '   (' + trDiff(f[0], v.b, v.a, r.unit, wu).split(' (')[0] + ')', W / 2, y);
+    y += 45;
+  });
+  // Clean footer divider + fully transparent BT FitTrack logo (no background rectangle).
+  g.strokeStyle = 'rgba(255,255,255,.14)'; g.lineWidth = 2;
+  g.beginPath(); g.moveTo(60, 1228); g.lineTo(W - 60, 1228); g.stroke();
+  g.fillStyle = 'rgba(255,255,255,.65)'; g.textAlign = 'left'; g.font = '24px sans-serif';
+  g.fillText('Created with', 60, 1296);
+  if (logo && logo.naturalWidth && logo.naturalHeight) {
+    var lh = 70, lw = Math.round(lh * (logo.naturalWidth / logo.naturalHeight));
+    if (lw > 320) { lw = 320; lh = Math.round(lw * (logo.naturalHeight / logo.naturalWidth)); }
+    g.drawImage(logo, W - 60 - lw, 1288 - lh / 2, lw, lh);
+  } else {
+    g.fillStyle = '#ff7043'; g.textAlign = 'right'; g.font = 'bold 34px sans-serif'; g.fillText('BT FitTrack', W - 60, 1298);
   }
-  var d = window.claude && window.claude.use ? await window.claude.use('downloads') : null;
-  if (d) { await d.save({ filename: name, data: blob }); return share ? 'Direct sharing is not available here, so the file was offered for saving instead ✓' : 'Saved ✓'; }
-  var a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); a.remove();
-  return 'Download started.';
+  return await new Promise(function(res){ c.toBlob(res, mime || 'image/png', qual); });
+}
+async function trViewPosterModal(r){
+  var old = document.getElementById('trp_ov'); if (old) old.remove();
+  var ov = document.createElement('div'); ov.id = 'trp_ov';
+  ov.style.cssText = 'position:fixed;inset:0;z-index:320;background:rgba(0,0,0,.92);display:flex;flex-direction:column;align-items:center;justify-content:center;padding:16px';
+  ov.innerHTML = '<div style="color:#fff;font-weight:700;margin-bottom:10px">' + esc(r.title || 'Saved Poster') + '</div>' +
+    '<div id="trp_box" style="flex:1;min-height:0;display:flex;align-items:center;justify-content:center;width:100%"><div style="color:#cbd5e1">Loading poster…</div></div>' +
+    '<div class="grid" style="width:100%;max-width:380px;margin-top:12px;gap:8px"><button type="button" class="trb" id="trp_sp" style="margin:0">Share</button><button type="button" class="trbo" id="trp_cl" style="margin:0;color:#fff;border-color:rgba(255,255,255,.45)">Close</button></div>';
+  document.body.appendChild(ov);
+  ov.querySelector('#trp_cl').onclick = function(){ ov.remove(); };
+  ov.querySelector('#trp_sp').onclick = function(){ ov.remove(); trAct('sposter', r); };
+  var src = r.poster || (r.posterPath && window.FT_TRANS_SYNC ? await window.FT_TRANS_SYNC.signUrl(r.posterPath) : '');
+  if (!src) {
+    try { var b = await trPosterBlob(r, 'image/jpeg', 0.88); if (b) src = URL.createObjectURL(b); } catch (e) {}
+  }
+  var box = ov.querySelector('#trp_box');
+  if (box) box.innerHTML = src ? '<img src="' + esc(src) + '" alt="Transformation poster" style="max-width:100%;max-height:74vh;border-radius:12px;object-fit:contain">' : '<div style="color:#f87171">Could not load poster.</div>';
 }
 async function trAct(act, r){
   var m = $('tr_msg'); if (!m || !r) return;
-  m.style.color = 'var(--muted)'; m.textContent = 'Working...';
+  m.style.color = 'var(--muted)'; m.textContent = 'Generating poster…';
   try {
-    var base = 'BT-Fit-Track-' + slug(r.client) + '-' + r.end, res;
-    if (act === 'pdf' || act === 'spdf') res = await trOut(await trPdf(r), base + '-report.pdf', 'application/pdf', act === 'spdf');
-    else res = await trOut(await trPoster(r), base + '-poster.png', 'image/png', act === 'sposter');
-    m.style.color = 'var(--accent)'; m.textContent = res;
-  } catch (e) { m.style.color = ''; m.textContent = e && e.code === 'declined' ? 'Cancelled.' : (e && e.message) || 'Something went wrong. Please try again.'; }
+    var base = 'BT-FitTrack-' + slug(r.client) + '-' + trEndYm(r), res;
+    if (act === 'poster-png') {
+      var bp = await trPosterBlob(r, 'image/png');
+      res = await window.FT_TRANS_SYNC.savePosterBlob(bp, base + '-poster.png', 'image/png');
+      TS.saveFmt = false;
+    } else if (act === 'poster-jpg') {
+      var bj = await trPosterBlob(r, 'image/jpeg', 0.92);
+      res = await window.FT_TRANS_SYNC.savePosterBlob(bj, base + '-poster.jpg', 'image/jpeg');
+      TS.saveFmt = false;
+    } else if (act === 'sposter') {
+      var bs = await trPosterBlob(r, 'image/png');
+      res = await window.FT_TRANS_SYNC.sharePosterBlob(bs, base + '-poster.png', 'image/png', r.title || 'BT FitTrack Transformation');
+    }
+    if (TS.view === 'detail') trDetail(); else if (TS.view === 'saved') trSaved();
+    var m2 = $('tr_msg'); if (m2) { m2.style.color = 'var(--accent)'; m2.textContent = res || 'Done ✓'; }
+  } catch (e) { m.style.color = '#dc2626'; m.textContent = (e && e.message) || 'Could not generate poster. Please try again.'; }
 }
 function trClick(a, b){
   var r, i;
   if (a === 'new') trNewDraft(null);
   else if (a === 'all') { TS.view = 'list'; trShow(); }
-  else if (a === 'home') { TS.view = 'dash'; TD = null; trShow(); }
+  else if (a === 'home') { TS.view = 'dash'; TD = null; TS.saveFmt = false; trShow(); }
   else if (a === 'cancel') { TS.view = TD && TD.id ? 'detail' : 'dash'; if (TD && TD.id) TS.id = TD.id; TD = null; trShow(); }
   else if (a === 'next') { var er = TD.step === 1 ? trVal1() : trVal2(); if (er) { $('tr_err').textContent = er; return; } TD.step++; trForm(); }
   else if (a === 'back') { TD.step--; trForm(); }
   else if (a === 'back1') { TD.step = 1; trForm(); }
   else if (a === 'save') trSave();
-  else if (a === 'rm') { TD[b.dataset.w === 'b' ? 'bp' : 'ap'] = ''; trForm(); }
+  else if (a === 'rm') { if (b.dataset.w === 'b') { TD.bp = ''; TD.bpOrig = ''; } else { TD.ap = ''; TD.apOrig = ''; } trForm(); }
+  else if (a === 'crop') { var cw = b.dataset.w, csrc = cw === 'b' ? (TD.bpOrig || TD.bp) : (TD.apOrig || TD.ap); if (csrc) trCropOpen(csrc, cw); }
   else if (a === 'unit') {
     var nu = b.dataset.u2;
     if (nu !== TD.unit) { var k = nu === 'in' ? 1 / 2.54 : 2.54; ['waist', 'chest', 'arms', 'thighs', 'hips'].forEach(function(key){ ['b', 'a'].forEach(function(s){ var v = trNum(TD.m[key][s]); if (v != null) TD.m[key][s] = String(trR1(v * k)); }); }); TD.unit = nu; trForm(); }
   }
-  else if (a === 'det') { TS.view = 'detail'; TS.confirm = false; trShow(); }
+  else if (a === 'wunit') {
+    var nwu = b.dataset.wu;
+    if (nwu !== TD.wunit) { var wk = nwu === 'lbs' ? 2.20462 : 1 / 2.20462; ['b', 'a'].forEach(function(s){ var v = trNum(TD.m.weight[s]); if (v != null) TD.m.weight[s] = String(trR1(v * wk)); }); TD.wunit = nwu; trForm(); }
+  }
+  else if (a === 'det') { TS.view = 'detail'; TS.confirm = false; TS.saveFmt = false; trShow(); }
   else if (a === 'cmp') { TS.view = 'compare'; TS.zoom = 1; trShow(); }
   else if (a === 'cm') { TS.cm = b.dataset.m; trCompare(); }
   else if (a === 'zoom') { i = ZS.indexOf(TS.zoom) + (+b.dataset.z); TS.zoom = ZS[Math.max(0, Math.min(ZS.length - 1, i))]; trZoom(); }
   else if (a === 'edit') { r = trGet(TS.id); if (r) trNewDraft(r); }
   else if (a === 'del') { TS.confirm = true; trDetail(); }
   else if (a === 'delno') { TS.confirm = false; trDetail(); }
-  else if (a === 'delyes') { trStore(trRecs().filter(function(x){ return x.id !== TS.id; })); TS.view = 'list'; TS.confirm = false; trShow(); }
-  else if (a === 'pdf' || a === 'spdf' || a === 'poster' || a === 'sposter') trAct(a, trGet(TS.id));
+  else if (a === 'delyes') {
+    var delRec = trGet(TS.id);
+    trStore(trRecs().filter(function(x){ return x.id !== TS.id; }));
+    if (delRec && window.FT_TRANS_SYNC && window.FT_TRANS_SYNC.deleteCloud) window.FT_TRANS_SYNC.deleteCloud(delRec);
+    TS.view = 'list'; TS.confirm = false; trShow();
+  }
+  else if (a === 'viewposter') { r = trGet(TS.id); if (r) trViewPosterModal(r); }
+  else if (a === 'poster-ask') { TS.saveFmt = !TS.saveFmt; if (TS.view === 'detail') trDetail(); else if (TS.view === 'saved') trSaved(); }
+  else if (a === 'poster-png' || a === 'poster-jpg' || a === 'sposter') trAct(a, trGet(TS.id));
 }
 $('tbody').addEventListener('click', function(e){
   if (tool !== 'trans' || !TS) return;
   var b = e.target.closest('[data-tr]'), c = e.target.closest('.trc');
   if (b) trClick(b.dataset.tr, b);
-  else if (c) { TS.id = c.dataset.id; TS.view = 'detail'; TS.confirm = false; TS.vis = {}; trShow(); }
+  else if (c) { TS.id = c.dataset.id; TS.view = 'detail'; TS.confirm = false; TS.vis = {}; TS.saveFmt = false; trShow(); }
 });
 ['input', 'change'].forEach(function(ev){
   $('tbody').addEventListener(ev, function(e){
@@ -2134,8 +2290,6 @@ $('tbody').addEventListener('click', function(e){
       if (id === 'tr_client') TD.client = t.value;
       else if (id === 'tr_title') TD.title = t.value;
       else if (id === 'tr_note') { TD.note = t.value; $('tr_cnt').textContent = t.value.length + '/500'; }
-      else if (id === 'tr_start') { TD.start = t.value; trLive(); }
-      else if (id === 'tr_end') { TD.end = t.value; trLive(); }
       else if (id.indexOf('tm_') === 0) { var p = id.split('_'); TD.m[p[1]][p[2]] = t.value; trLive(); }
       else if (id === 'tl_q') { TS.q = t.value; trListFill(); }
     } else {
@@ -2143,10 +2297,8 @@ $('tbody').addEventListener('click', function(e){
       else if (t.dataset && t.dataset.vis) TS.vis[t.dataset.vis] = t.checked;
       else if (id === 'tl_c') { TS.fc = t.value; trListFill(); }
       else if (id === 'tl_s') { TS.sort = t.value; trListFill(); }
-      else if (id === 'tl_f') { TS.from = t.value; trListFill(); }
-      else if (id === 'tl_t') { TS.to = t.value; trListFill(); }
-      else if (id === 'tr_start') { TD.start = t.value; trLive(); }
-      else if (id === 'tr_end') { TD.end = t.value; trLive(); }
+      else if (id === 'tr_bm_m' || id === 'tr_bm_y') { TD.startYm = ($('tr_bm_y').value || '') + '-' + ($('tr_bm_m').value || '01'); trLive(); }
+      else if (id === 'tr_am_m' || id === 'tr_am_y') { TD.endYm = ($('tr_am_y').value || '') + '-' + ($('tr_am_m').value || '01'); trLive(); }
     }
   });
 });
@@ -2436,7 +2588,7 @@ var SUP = {
   supportEmail: '',
   storeUrl: { android: '', ios: '' },
   appLink: '',
-  appVersion: '2.2.3',
+  appVersion: '2.2.4',
   cats: ['Account Problem', 'Workout Related', 'Nutrition Related', 'Fitness Assessment', 'Body Transformation', 'App Technical Issue', 'Other'],
   about: {
     intro: 'BT Fit Track is a fitness management platform designed to help individuals and fitness trainers manage workouts, nutrition, fitness assessments and transformation journeys in one place.',
@@ -2447,7 +2599,7 @@ var SUP = {
   },
   terms: { updated: '', sections: [] },
   privacy: { updated: '', sections: [] },
-  releases: [{ v: '2.2.3', date: '2026-12-27', title: 'Permanent history, daily deduplication & reviews', desc: 'Reliable permanent Supabase history, permanent review status, and one latest entry per day.', features: ['Trainer App → Progress Tracking now has a Review button directly below the latest submission for Today’s Log, Lifestyle Profile, Health Profile, Body Composition, Body Measurements and Fitness Assessments', 'Historical Records are now view-only (status badge & expandable details without duplicate Review buttons)', 'Body Composition colour indicators: green for normal range, red for above or below normal range', 'Permanent Supabase storage for all historical records and trainer review statuses across restarts, logout/login and devices', 'One latest entry per day across all 6 tracking sections — same-day updates replace that day’s displayed entry cleanly'], improvements: ['Sequential versioning updated to 2.2.3 across app and Android build'], fixes: ['Fixed review statuses reverting to Pending after syncing or restarting', 'Fixed historical records disappearing on new logins or devices'] }, { v: '2.2.1', date: '2026-12-27', title: 'Cloud profile sync & name updates', desc: 'Permanent Supabase storage for profiles, goals and settings with automatic name sync.', features: ['Client Basic Update, Lifestyle Profile, Health Profile, Daily Goal Set and Settings now save permanently to Supabase and restore on any device', 'Trainer profile and settings stay synced across phones and browsers without overwriting cloud data', 'Updating your full name in Basic Update automatically updates your name in Trainer App → My Clients', 'Clear offline and sync-error messages so changes are never silently lost'], improvements: ['Preserved existing client IDs, links and history on profile updates'], fixes: ['Fixed Client App About screen displaying an outdated version number', 'Fixed Basic Update dropping account role metadata when saving'] }, { v: '2.2.0', date: '2026-12-26', title: 'Achievements, challenges & rewards', desc: 'Earn points and badges, join challenges and redeem rewards.', features: ['Nutrition Log: offline food DB, macros, diet streak, Water/Supplements/Habits, AI Assistant, Meal Planner, Reports & PDF diet plans', 'Trainer Nutrition Monitoring with targets, feedback and review', 'Achievements & Rewards: automatic badges, points and trainer awards (badges, certificates, rewards, bonus points)', 'Challenges from your trainer, a Reward Store with approval-based redemption and weekly / monthly / all-time leaderboards', 'New Weekly Goal Champion badge (50 points per completed weekly goal); Goal Crusher now needs 3 weekly goals', 'Home 6-card dashboard and redesigned Assessment hub'] }, { v: '2.0.0', date: '2026-12-17', title: 'Version 2', desc: 'Weekly schedules, a 700+ exercise library and simpler workout logging.', features: ['Workout Management redesigned into four sections: Weekly Schedule, Exercise Library, Assigned Workouts, Progress & Performance', 'Weekly Mon–Sun schedules with copy-day, reuse and publish, shown in the client app', 'Exercise Library imported with 700+ exercises, images, muscles, equipment and instructions (data by RepDB)', 'Reminder 3 days before a schedule expires'] }, { v: '1.0.0', date: '2026-11-12', title: 'First release', desc: 'The first version of BT Fit Track.', features: ['Home dashboard with Today\u2019s Log, daily goals and a progress chart', 'Body Composition (BMI, body fat, muscle mass, visceral fat) and Body Measurements', 'Physical Fitness Assessment with scoring, history and comparison', 'Body Transformation with photo comparison, PDF report and poster', 'Profile: Basic Update with photo, Lifestyle, Health and Daily Goals', 'Support & About section'], improvements: [], fixes: [] }],
+  releases: [{ v: '2.2.4', date: '2026-12-28', title: 'Body Transformation overhaul & 5-tab nav', desc: 'Interactive photo cropper, weight/length units, month selection, transparent branded posters, and permanent Supabase sync.', features: ['Body Transformation: drag-and-zoom cropping for Before & After photos', 'Only Weight is required; Body fat, waist, chest, arms, thighs and hips are optional, with kg/lbs and cm/in conversion', 'Replaced date pickers with Before Month and After Month selectors', 'Removed PDF export; fixed Save Poster (PNG/JPEG) and Share Poster on Android & Web with auto-saved posters inside history', 'Added transparent BT FitTrack logo branding on the poster footer', 'Permanent Supabase Storage & database sync for transformations and saved posters across devices'] }, { v: '2.2.3', date: '2026-12-27', title: 'Permanent history, daily deduplication & reviews', desc: 'Reliable permanent Supabase history, permanent review status, and one latest entry per day.', features: ['Trainer App → Progress Tracking now has a Review button directly below the latest submission for Today’s Log, Lifestyle Profile, Health Profile, Body Composition, Body Measurements and Fitness Assessments', 'Historical Records are now view-only (status badge & expandable details without duplicate Review buttons)', 'Body Composition colour indicators: green for normal range, red for above or below normal range', 'Permanent Supabase storage for all historical records and trainer review statuses across restarts, logout/login and devices', 'One latest entry per day across all 6 tracking sections — same-day updates replace that day’s displayed entry cleanly'], improvements: ['Sequential versioning updated to 2.2.3 across app and Android build'], fixes: ['Fixed review statuses reverting to Pending after syncing or restarting', 'Fixed historical records disappearing on new logins or devices'] }, { v: '2.2.1', date: '2026-12-27', title: 'Cloud profile sync & name updates', desc: 'Permanent Supabase storage for profiles, goals and settings with automatic name sync.', features: ['Client Basic Update, Lifestyle Profile, Health Profile, Daily Goal Set and Settings now save permanently to Supabase and restore on any device', 'Trainer profile and settings stay synced across phones and browsers without overwriting cloud data', 'Updating your full name in Basic Update automatically updates your name in Trainer App → My Clients', 'Clear offline and sync-error messages so changes are never silently lost'], improvements: ['Preserved existing client IDs, links and history on profile updates'], fixes: ['Fixed Client App About screen displaying an outdated version number', 'Fixed Basic Update dropping account role metadata when saving'] }, { v: '2.2.0', date: '2026-12-26', title: 'Achievements, challenges & rewards', desc: 'Earn points and badges, join challenges and redeem rewards.', features: ['Nutrition Log: offline food DB, macros, diet streak, Water/Supplements/Habits, AI Assistant, Meal Planner, Reports & PDF diet plans', 'Trainer Nutrition Monitoring with targets, feedback and review', 'Achievements & Rewards: automatic badges, points and trainer awards (badges, certificates, rewards, bonus points)', 'Challenges from your trainer, a Reward Store with approval-based redemption and weekly / monthly / all-time leaderboards', 'New Weekly Goal Champion badge (50 points per completed weekly goal); Goal Crusher now needs 3 weekly goals', 'Home 6-card dashboard and redesigned Assessment hub'] }, { v: '2.0.0', date: '2026-12-17', title: 'Version 2', desc: 'Weekly schedules, a 700+ exercise library and simpler workout logging.', features: ['Workout Management redesigned into four sections: Weekly Schedule, Exercise Library, Assigned Workouts, Progress & Performance', 'Weekly Mon–Sun schedules with copy-day, reuse and publish, shown in the client app', 'Exercise Library imported with 700+ exercises, images, muscles, equipment and instructions (data by RepDB)', 'Reminder 3 days before a schedule expires'] }, { v: '1.0.0', date: '2026-11-12', title: 'First release', desc: 'The first version of BT Fit Track.', features: ['Home dashboard with Today\u2019s Log, daily goals and a progress chart', 'Body Composition (BMI, body fat, muscle mass, visceral fat) and Body Measurements', 'Physical Fitness Assessment with scoring, history and comparison', 'Body Transformation with photo comparison, PDF report and poster', 'Profile: Basic Update with photo, Lifestyle, Health and Daily Goals', 'Support & About section'], improvements: [], fixes: [] }],
   help: [
     { id: 'h1', cat: 'Profile & goals', title: 'Update your profile', body: ['Open the Profile tab and tap Basic Update.', 'Tap any card, such as Full Name or Height, change the value and tap Done.', 'Tap Save Changes at the bottom. Only the fields you changed are updated, and blank optional fields never erase saved information.', 'To change your photo, tap the camera or Change Profile Photo, pick or take a photo, adjust it and save.'] },
     { id: 'h2', cat: 'Profile & goals', title: 'Set daily goals and log your day', body: ['Profile, then Daily Goal Set, lets you set targets for steps, calories burned, workout minutes, water and sleep.', 'On Home, tap Update log to enter today\u2019s numbers. The tiles fill toward your goals, and the bell lists the goals you have not met yet.'] },
@@ -11033,6 +11185,7 @@ function bulk(btn){
 <script src="ft-cloud.js"></script>
 <script src="ft-profile-sync.js"></script>
 <script src="ft-progress-sync.js"></script>
+<script src="ft-trans-sync.js"></script>
 <script src="ft-sync.js"></script>
 <script src="ft-trainer.js"></script>
 <script src="ft-community.js"></script>

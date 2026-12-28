@@ -375,6 +375,9 @@
       if (st.role !== 'trainer' && window.FT_PROGRESS_SYNC && window.FT_PROGRESS_SYNC.pullMine) {
         try { await window.FT_PROGRESS_SYNC.pullMine({ noRender: true }); } catch (e) {}
       }
+      if (st.role !== 'trainer' && window.FT_TRANS_SYNC && window.FT_TRANS_SYNC.pullAll) {
+        try { await window.FT_TRANS_SYNC.pullAll(); } catch (e) {}
+      }
       var sNow = load('fit_session', null) || { email: email, name: nm, role: st.role };
       await syncLinks(sNow);
       await hydrateNotifications(sNow);
@@ -439,6 +442,12 @@
         try {
           var hr = await window.FT_PROGRESS_SYNC.pullMine({ noRender: true });
           if (hr && hr.ok && hr.changed) profChanged = true;
+        } catch (e) {}
+      }
+      if (s.role !== 'trainer' && window.FT_TRANS_SYNC && window.FT_TRANS_SYNC.pullAll) {
+        try {
+          var trr = await window.FT_TRANS_SYNC.pullAll();
+          if (trr && trr.ok && trr.changed) profChanged = true;
         } catch (e) {}
       }
       s = load('fit_session', null) || s;
