@@ -678,6 +678,126 @@ body.tp{background:linear-gradient(180deg,#e9edff 0%,#f5f2ff 100%) fixed}
 #ft_boot img{width:100%;height:100%;object-fit:cover;display:block}
 .ft-logo-box{display:inline-flex;align-items:center;justify-content:center;background:#fff;border-radius:18px;padding:6px 14px;box-shadow:0 4px 16px rgba(0,0,0,.1)}
 .ft-logo-box img{display:block;width:auto;max-width:100%;object-fit:contain}
+/* ===== BT FitTrack Auth Screens (Sign In / Sign Up — shared tokens, dark & light) ===== */
+#auth{
+  --au-bg:#f8f8f8;--au-in:#ffffff;--au-bd:#dfdfe4;--au-bd-f:#111111;
+  --au-tx:#111111;--au-lbl:#1c1c1e;--au-mut:#666670;--au-ph:#9898a2;--au-ic:#4a4a55;
+  --au-seg-bg:#ffffff;--au-seg-bd:#dfdfe4;--au-err:#dc2626;--au-ok:#16a34a;
+  --au-or:#ff6a00;--au-or-grad:linear-gradient(135deg,#ff8a2b 0%,#ff6a00 58%,#ee5b00 100%);
+  --au-or-glow:0 10px 24px rgba(255,106,0,.34);--au-teal:#14b8a6;
+  --au-glow-si1:rgba(255,168,112,.48);--au-glow-si2:rgba(255,196,154,.30);
+  --au-glow-su1:rgba(20,184,166,.26);--au-glow-su2:rgba(110,231,215,.30);
+  --au-cb-bg:#ffffff;--au-cb-bd:#c8c8d0;
+  --au-lock-bg:rgba(255,106,0,.13);--au-lock-bd:rgba(255,106,0,.38);
+  position:fixed;inset:0;z-index:200;overflow-y:auto;-webkit-overflow-scrolling:touch;
+  background:var(--au-bg);color:var(--au-tx);
+  font-family:Rubik,system-ui,-apple-system,"Segoe UI",sans-serif;
+}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]) #auth{
+    --au-bg:#0e0e10;--au-in:#17181a;--au-bd:rgba(255,255,255,.11);--au-bd-f:rgba(255,106,0,.68);
+    --au-tx:#ffffff;--au-lbl:#e5e5ea;--au-mut:#9a9aa2;--au-ph:#74747e;--au-ic:#9a9aa2;
+    --au-seg-bg:#17181a;--au-seg-bd:rgba(255,255,255,.11);--au-err:#f87171;--au-ok:#4ade80;
+    --au-glow-si1:rgba(255,106,0,.44);--au-glow-si2:rgba(255,106,0,.22);
+    --au-glow-su1:rgba(20,184,166,.38);--au-glow-su2:rgba(255,106,0,.36);
+    --au-cb-bg:#17181a;--au-cb-bd:rgba(255,255,255,.28);
+    --au-lock-bg:rgba(255,106,0,.16);--au-lock-bd:rgba(255,106,0,.48);
+  }
+}
+:root[data-theme="dark"] #auth{
+  --au-bg:#0e0e10;--au-in:#17181a;--au-bd:rgba(255,255,255,.11);--au-bd-f:rgba(255,106,0,.68);
+  --au-tx:#ffffff;--au-lbl:#e5e5ea;--au-mut:#9a9aa2;--au-ph:#74747e;--au-ic:#9a9aa2;
+  --au-seg-bg:#17181a;--au-seg-bd:rgba(255,255,255,.11);--au-err:#f87171;--au-ok:#4ade80;
+  --au-glow-si1:rgba(255,106,0,.44);--au-glow-si2:rgba(255,106,0,.22);
+  --au-glow-su1:rgba(20,184,166,.38);--au-glow-su2:rgba(255,106,0,.36);
+  --au-cb-bg:#17181a;--au-cb-bd:rgba(255,255,255,.28);
+  --au-lock-bg:rgba(255,106,0,.16);--au-lock-bd:rgba(255,106,0,.48);
+}
+.au-bg{position:fixed;inset:0;pointer-events:none;overflow:hidden;z-index:0}
+.au-bg svg{position:absolute;inset:0;width:100%;height:100%;display:block}
+#auth[data-mode="login"] .au-glow-su{display:none}
+#auth[data-mode="signup"] .au-glow-si{display:none}
+.au-orb{position:absolute;border-radius:50%;filter:blur(58px);opacity:.72}
+.au-glow-si .au-orb1{width:300px;height:220px;top:-70px;right:-60px;background:var(--au-glow-si1)}
+.au-glow-si .au-orb2{width:280px;height:240px;bottom:-90px;left:-90px;background:var(--au-glow-si2)}
+.au-glow-su .au-orb1{width:320px;height:220px;top:-80px;right:-40px;background:var(--au-glow-su1)}
+.au-glow-su .au-orb2{width:320px;height:220px;bottom:-90px;left:-40px;background:var(--au-glow-su2)}
+.au-scroll{position:relative;z-index:1;min-height:100%;display:flex;flex-direction:column;justify-content:center;align-items:center;padding:calc(28px + env(safe-area-inset-top,0px)) 20px calc(28px + env(safe-area-inset-bottom,0px))}
+.au-inner{width:100%;max-width:390px;display:flex;flex-direction:column;margin:auto 0}
+.au-logo{text-align:center;font-size:32px;font-weight:800;font-style:italic;letter-spacing:-.03em;line-height:1.1;margin:4px 0 22px;color:var(--au-tx);user-select:none}
+.au-logo span{color:var(--au-or)}
+#auth[data-mode="signup"] .au-logo{font-size:29px;margin:2px 0 14px}
+.au-title{text-align:center;font-size:30px;font-weight:700;letter-spacing:-.02em;margin:0 0 6px;color:var(--au-tx);line-height:1.15}
+#auth[data-mode="signup"] .au-title{font-size:27px;margin-bottom:4px}
+.au-sub{text-align:center;font-size:13.5px;color:var(--au-mut);margin:0 0 24px;line-height:1.4}
+#auth[data-mode="signup"] .au-sub{margin-bottom:16px;font-size:13px}
+.au-field{margin-bottom:14px}
+#auth[data-mode="signup"] .au-field{margin-bottom:10px}
+.au-field>label{display:block;font-size:13px;font-weight:500;color:var(--au-lbl);margin:0 0 6px}
+#auth[data-mode="signup"] .au-field>label{margin-bottom:5px;font-size:12.5px}
+.au-inw{position:relative;display:flex;align-items:center;background:var(--au-in);border:1.25px solid var(--au-bd);border-radius:14px;min-height:48px;transition:border-color .15s,box-shadow .15s}
+#auth[data-mode="signup"] .au-inw{min-height:45px;border-radius:13px}
+.au-inw:focus-within{border-color:var(--au-bd-f);box-shadow:0 0 0 3px color-mix(in srgb,var(--au-or) 14%,transparent)}
+.au-inw.bad{border-color:var(--au-err)}
+.au-ic{flex:none;width:44px;display:flex;align-items:center;justify-content:center;color:var(--au-ic)}
+.au-ic svg{width:19px;height:19px;display:block}
+#auth[data-mode="login"] .au-ic-pw{width:34px;height:34px;margin-left:7px;margin-right:3px;border-radius:50%;background:var(--au-lock-bg);border:1px solid var(--au-lock-bd);color:var(--au-or)}
+#auth[data-mode="login"] .au-ic-pw svg{width:17px;height:17px}
+#auth .au-inw input{flex:1;min-width:0;width:auto;border:0;background:transparent;color:var(--au-tx);font-size:14.5px;padding:12px 12px 12px 0;margin:0;outline:0;box-shadow:none;border-radius:14px}
+#auth[data-mode="signup"] .au-inw input{padding:10px 12px 10px 0;font-size:14px}
+#auth .au-inw input::placeholder{color:var(--au-ph)}
+#auth .au-inw.has-eye input{padding-right:44px}
+#auth .au-eye{position:absolute;right:4px;top:50%;transform:translateY(-50%);width:38px;height:38px;margin:0;padding:0;border:0;border-radius:10px;background:transparent;color:var(--au-mut);display:flex;align-items:center;justify-content:center;box-shadow:none;cursor:pointer}
+#auth .au-eye:active{opacity:.7}
+#auth .au-eye svg{width:19px;height:19px}
+.au-ferr{font-size:12px;color:var(--au-err);margin:4px 2px 0;min-height:0;line-height:1.3}
+.au-ferr:empty{display:none}
+.au-row{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:2px 0 18px;font-size:13px}
+.au-rem{display:inline-flex;align-items:center;gap:8px;margin:0;color:var(--au-lbl);cursor:pointer;user-select:none;font-size:13px;font-weight:400}
+.au-rem input{position:absolute;opacity:0;width:0;height:0;pointer-events:none}
+.au-cb{width:17px;height:17px;border-radius:5px;border:1.5px solid var(--au-cb-bd);background:var(--au-cb-bg);display:inline-flex;align-items:center;justify-content:center;flex:none;transition:background .15s,border-color .15s}
+.au-cb svg{width:11px;height:11px;opacity:0;color:#fff}
+.au-rem input:checked + .au-cb{background:var(--au-or);border-color:var(--au-or)}
+.au-rem input:checked + .au-cb svg{opacity:1}
+#auth .au-forgot{width:auto;margin:0;padding:4px 0;background:none;border:0;box-shadow:none;color:var(--au-or);font-size:13px;font-weight:500;cursor:pointer}
+#auth .au-roles-lbl{display:block;font-size:12.5px;font-weight:500;color:var(--au-lbl);margin:2px 0 6px}
+.au-roles{display:grid;grid-template-columns:1fr 1fr;padding:0;background:var(--au-seg-bg);border:1.25px solid var(--au-seg-bd);border-radius:14px;overflow:hidden;margin-bottom:14px}
+#auth .au-rb{width:100%;margin:0;padding:11px 8px;border:0;border-radius:12px;background:transparent;color:var(--au-lbl);font-size:14px;font-weight:600;box-shadow:none;display:flex;align-items:center;justify-content:center;gap:7px;cursor:pointer;transition:background .18s,color .18s,box-shadow .18s}
+#auth .au-rb svg{width:18px;height:18px;flex:none}
+#auth .au-rb[data-r="client"] svg{color:var(--au-teal)}
+#auth .au-rb.on{background:var(--au-or-grad);color:#ffffff;box-shadow:0 6px 18px rgba(255,106,0,.35)}
+#auth .au-rb.on svg{color:#ffffff}
+#auth .au-gerr{color:var(--au-err);font-size:13px;text-align:center;min-height:0;margin:0 0 10px;line-height:1.35}
+#auth .au-gerr.ok{color:var(--au-ok)}
+#auth .au-gerr:empty{display:none}
+#auth .au-btn{width:100%;margin:0;padding:14px 20px;border:0;border-radius:999px;background:var(--au-or-grad);color:#fff;font-size:16px;font-weight:600;box-shadow:var(--au-or-glow);position:relative;display:flex;align-items:center;justify-content:center;gap:8px;cursor:pointer;transition:opacity .15s,transform .1s}
+#auth .au-btn:active{transform:scale(.99)}
+#auth .au-btn:disabled{opacity:.75;cursor:not-allowed}
+#auth .au-btn .au-arr{position:absolute;right:18px;top:50%;transform:translateY(-50%);width:20px;height:20px;display:flex;align-items:center;justify-content:center}
+#auth .au-spin{width:17px;height:17px;border-radius:50%;border:2.2px solid rgba(255,255,255,.38);border-top-color:#fff;animation:auSpin .7s linear infinite;flex:none}
+@keyframes auSpin{to{transform:rotate(360deg)}}
+.au-terms{text-align:center;font-size:11.5px;color:var(--au-mut);line-height:1.5;margin:12px 6px 0}
+.au-terms button{width:auto;margin:0;padding:0;display:inline;background:none;border:0;box-shadow:none;color:var(--au-lbl);font-size:11.5px;font-weight:500;text-decoration:underline;text-underline-offset:2px;cursor:pointer}
+.au-foot{text-align:center;font-size:13px;color:var(--au-mut);margin:18px 0 4px}
+#auth[data-mode="signup"] .au-foot{margin:12px 0 2px}
+#auth .au-foot button{width:auto;margin:0 0 0 3px;padding:2px 0;display:inline;background:none;border:0;box-shadow:none;color:var(--au-or);font-size:13px;font-weight:600;cursor:pointer}
+.au-ov{
+  --au-bg:#f8f8f8;--au-in:#ffffff;--au-bd:#dfdfe4;--au-tx:#111111;--au-mut:#666670;
+  position:fixed;inset:0;z-index:600;background:rgba(0,0,0,.58);display:flex;align-items:flex-end;justify-content:center;padding:16px
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .au-ov{--au-bg:#0e0e10;--au-in:#17181a;--au-bd:rgba(255,255,255,.12);--au-tx:#ffffff;--au-mut:#9a9aa2}}
+:root[data-theme="dark"] .au-ov{--au-bg:#0e0e10;--au-in:#17181a;--au-bd:rgba(255,255,255,.12);--au-tx:#ffffff;--au-mut:#9a9aa2}
+.au-modal{width:100%;max-width:420px;background:var(--au-in,#fff);color:var(--au-tx,#111);border:1px solid var(--au-bd,#e2e2e6);border-radius:20px;padding:20px 18px calc(20px + env(safe-area-inset-bottom,0px));max-height:82vh;overflow-y:auto;box-shadow:0 20px 50px rgba(0,0,0,.35)}
+.au-modal h3{margin:0 0 6px;font-size:18px}
+.au-modal p{margin:0 0 12px;font-size:13.5px;color:var(--au-mut,#666);line-height:1.5}
+.au-modal .au-mbtn{margin-top:10px;border-radius:14px;padding:12px;width:100%;background:linear-gradient(135deg,#ff8a2b,#ff6a00);color:#fff;border:0;font-weight:600;font-size:15px;box-shadow:none}
+.au-modal .au-mcx{margin-top:8px;border-radius:14px;padding:11px;width:100%;background:transparent;color:var(--au-tx,#111);border:1px solid var(--au-bd,#ccc);font-weight:500;font-size:14px;box-shadow:none}
+@media (max-height:700px){
+  .au-scroll{justify-content:flex-start;padding-top:calc(16px + env(safe-area-inset-top,0px))}
+  .au-logo{margin-bottom:12px;font-size:27px}
+  .au-title{font-size:24px}
+  .au-sub{margin-bottom:12px}
+}
 </style>
 </head>
 <body>
@@ -715,19 +835,135 @@ body.tp{background:linear-gradient(180deg,#e9edff 0%,#f5f2ff 100%) fixed}
 </script>
 <div class="wrap" id="appwrap">
 
-<section id="auth" class="hidden">
-  <div style="text-align:center;margin:4px 0 12px"><div class="ft-logo-box"><img src="logo-light.webp" alt="BT FitTrack" style="height:144px"></div></div>
-  <h1 id="authTitle">Create account</h1>
-  <p class="sub">Track your fitness progress.</p>
-  <div class="card">
-    <div id="nameRow"><label for="name">Name</label><input id="name" autocomplete="name"></div>
-    <div id="roleRow"><label>I am a</label><div class="roles"><button type="button" class="rb on" data-r="client">🏃 Client</button><button type="button" class="rb" data-r="trainer">🧑‍🏫 Trainer</button></div></div>
-    <label for="email">Email</label><input id="email" type="email" autocomplete="email">
-    <label for="pw">Password (6+ characters)</label><input id="pw" type="password" autocomplete="current-password">
-    <div id="tfaRow" class="hidden"><label for="tfa">Authentication code</label><input id="tfa" inputmode="numeric" maxlength="6" autocomplete="one-time-code"></div>
-    <div class="err" id="err"></div>
-    <button id="go">Sign up</button>
-    <button class="link" id="toggle">I already have an account</button>
+<section id="auth" class="hidden" data-mode="login">
+  <div class="au-bg" aria-hidden="true">
+    <div class="au-glow-si">
+      <div class="au-orb au-orb1"></div>
+      <div class="au-orb au-orb2"></div>
+      <svg viewBox="0 0 400 860" preserveAspectRatio="none">
+        <defs>
+          <linearGradient id="auSiG1" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" stop-color="var(--au-glow-si1)" stop-opacity="0"/>
+            <stop offset="55%" stop-color="var(--au-glow-si1)" stop-opacity=".85"/>
+            <stop offset="100%" stop-color="var(--au-glow-si1)" stop-opacity="0"/>
+          </linearGradient>
+          <linearGradient id="auSiG2" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" stop-color="var(--au-glow-si2)" stop-opacity=".9"/>
+            <stop offset="70%" stop-color="var(--au-glow-si2)" stop-opacity="0"/>
+          </linearGradient>
+          <filter id="auBlur1" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="16"/></filter>
+        </defs>
+        <path d="M120,-20 C210,85 320,30 430,130 L430,-20 Z" fill="url(#auSiG1)" filter="url(#auBlur1)"/>
+        <path d="M85,-10 C190,115 315,70 420,185" fill="none" stroke="var(--au-glow-si1)" stroke-width="2.2" opacity=".7"/>
+        <path d="M150,-10 C235,92 330,62 425,148" fill="none" stroke="var(--au-glow-si1)" stroke-width="1.2" opacity=".45"/>
+        <path d="M-20,660 C70,730 140,790 250,880 L-20,880 Z" fill="url(#auSiG2)" filter="url(#auBlur1)"/>
+        <path d="M-10,635 C68,725 105,780 185,870" fill="none" stroke="var(--au-glow-si1)" stroke-width="1.8" opacity=".45"/>
+      </svg>
+    </div>
+    <div class="au-glow-su">
+      <div class="au-orb au-orb1"></div>
+      <div class="au-orb au-orb2"></div>
+      <svg viewBox="0 0 400 860" preserveAspectRatio="none">
+        <defs>
+          <linearGradient id="auSuG1" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" stop-color="var(--au-glow-su1)" stop-opacity="0"/>
+            <stop offset="55%" stop-color="var(--au-glow-su1)" stop-opacity=".9"/>
+            <stop offset="100%" stop-color="var(--au-glow-su1)" stop-opacity="0"/>
+          </linearGradient>
+          <linearGradient id="auSuG2" x1="0" y1="1" x2="1" y2="0">
+            <stop offset="0%" stop-color="var(--au-glow-su2)" stop-opacity=".95"/>
+            <stop offset="65%" stop-color="var(--au-glow-su2)" stop-opacity="0"/>
+          </linearGradient>
+          <filter id="auBlur2" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="18"/></filter>
+        </defs>
+        <path d="M40,-20 C170,95 290,25 430,150 L430,-20 Z" fill="url(#auSuG1)" filter="url(#auBlur2)"/>
+        <path d="M90,-10 C210,115 320,65 425,180" fill="none" stroke="var(--au-glow-su1)" stroke-width="2" opacity=".65"/>
+        <path d="M-20,760 C110,830 270,840 420,745 L420,880 L-20,880 Z" fill="url(#auSuG2)" filter="url(#auBlur2)"/>
+        <path d="M-10,775 C120,845 275,850 415,755" fill="none" stroke="var(--au-glow-su2)" stroke-width="1.8" opacity=".5"/>
+      </svg>
+    </div>
+  </div>
+  <div class="au-scroll">
+    <div class="au-inner">
+      <div class="au-logo" aria-label="BT FitTrack"><b>BT</b> <span>FitTrack</span></div>
+      <h1 class="au-title" id="authTitle">Welcome Back</h1>
+      <p class="au-sub" id="authSub">Sign in to continue your fitness journey</p>
+
+      <form id="authForm" novalidate autocomplete="on">
+        <div class="au-field hidden" id="nameRow">
+          <label for="name">Full Name</label>
+          <div class="au-inw" id="nameBox">
+            <span class="au-ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4.5 20a7.5 7.5 0 0 1 15 0"/></svg></span>
+            <input id="name" type="text" placeholder="Enter your full name" autocomplete="name">
+          </div>
+          <div class="au-ferr" id="errName"></div>
+        </div>
+
+        <div class="au-field">
+          <label for="email">Email</label>
+          <div class="au-inw" id="emailBox">
+            <span class="au-ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="m4 7 8 6 8-6"/></svg></span>
+            <input id="email" type="email" inputmode="email" placeholder="Enter your email" autocomplete="email" autocapitalize="none" spellcheck="false">
+          </div>
+          <div class="au-ferr" id="errEmail"></div>
+        </div>
+
+        <div class="au-field hidden" id="phoneRow">
+          <label for="phone">Phone Number</label>
+          <div class="au-inw" id="phoneBox">
+            <span class="au-ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6A19.79 19.79 0 0 1 2.12 4.18 2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/></svg></span>
+            <input id="phone" type="tel" inputmode="tel" placeholder="Enter your phone number" autocomplete="tel">
+          </div>
+          <div class="au-ferr" id="errPhone"></div>
+        </div>
+
+        <div class="au-field">
+          <label for="pw">Password</label>
+          <div class="au-inw has-eye" id="pwBox">
+            <span class="au-ic au-ic-pw" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="11" width="16" height="10" rx="2.5"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/><circle cx="12" cy="16" r="1.2" fill="currentColor" stroke="none"/></svg></span>
+            <input id="pw" type="password" placeholder="Enter your password" autocomplete="current-password">
+            <button type="button" class="au-eye" data-eye="pw" aria-label="Show password"></button>
+          </div>
+          <div class="au-ferr" id="errPw"></div>
+        </div>
+
+        <div class="au-field hidden" id="pw2Row">
+          <label for="pw2">Confirm Password</label>
+          <div class="au-inw has-eye" id="pw2Box">
+            <span class="au-ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="11" width="16" height="10" rx="2.5"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/><circle cx="12" cy="16" r="1.2" fill="currentColor" stroke="none"/></svg></span>
+            <input id="pw2" type="password" placeholder="Confirm your password" autocomplete="new-password">
+            <button type="button" class="au-eye" data-eye="pw2" aria-label="Show confirm password"></button>
+          </div>
+          <div class="au-ferr" id="errPw2"></div>
+        </div>
+
+        <div class="au-row" id="siExtras">
+          <label class="au-rem"><input id="remember" type="checkbox"><span class="au-cb" aria-hidden="true"><svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m2 6.5 2.5 2.5L10 3"/></svg></span><span>Remember me</span></label>
+          <button type="button" class="au-forgot" id="forgotBtn">Forgot Password?</button>
+        </div>
+
+        <div class="hidden" id="roleRow">
+          <span class="au-roles-lbl">I am a</span>
+          <div class="au-roles" role="group" aria-label="Account role">
+            <button type="button" class="au-rb rb on" data-r="trainer" aria-pressed="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 10v4M8 7v10M12 9v6M16 7v10M20 10v4"/></svg><span>Trainer</span></button>
+            <button type="button" class="au-rb rb" data-r="client" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4.5 20a7.5 7.5 0 0 1 15 0"/></svg><span>Client</span></button>
+          </div>
+        </div>
+
+        <div class="au-field hidden" id="tfaRow">
+          <label for="tfa">Authentication code</label>
+          <div class="au-inw"><span class="au-ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 4 7v5c0 5 3.4 9.7 8 11 4.6-1.3 8-6 8-11V7l-8-4z"/></svg></span><input id="tfa" inputmode="numeric" maxlength="6" placeholder="6-digit code" autocomplete="one-time-code"></div>
+        </div>
+
+        <div class="au-gerr" id="err" role="alert"></div>
+
+        <button type="submit" class="au-btn" id="go"><span id="goLbl">Sign In</span><span class="au-arr" id="goArr" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14m-6-6 6 6-6 6"/></svg></span></button>
+
+        <div class="au-terms hidden" id="auTerms">By continuing, you agree to our <button type="button" data-au-legal="terms">Terms of Service</button> and <button type="button" data-au-legal="privacy">Privacy Policy</button></div>
+      </form>
+
+      <div class="au-foot"><span id="togglePre">Don't have an account?</span><button type="button" id="toggle">Sign Up</button></div>
+    </div>
   </div>
 </section>
 
@@ -936,7 +1172,7 @@ window.tRdb = { all: meta, get: get, imgs: imgs, text: text, search: search, mat
 })();
 </script>
 <script>
-var mode = "signup";
+var mode = "login";
 var tab = "home";
 var $ = function(id){ return document.getElementById(id); };
 
@@ -962,12 +1198,26 @@ function render(){
   Array.prototype.forEach.call($("nav").children, function(b){ b.classList.toggle("on", b.dataset.t === tab); });
   if (user) { $("hello").textContent = "Hi, " + user.name + " 👋"; fillProfile(user); fillLife(user); fillHealth(user); fillGoals(user); fillAvatar(user); renderHome(user); }
   var signup = mode === "signup";
-  $("authTitle").textContent = signup ? "Create account" : "Welcome back";
-  $("nameRow").classList.toggle("hidden", !signup); $("roleRow").classList.toggle("hidden", !signup);
-  $("go").textContent = signup ? "Sign up" : "Log in";
-  $("toggle").textContent = signup ? "I already have an account" : "Create a new account";
-  $("err").textContent = "";
+  $("auth").setAttribute("data-mode", signup ? "signup" : "login");
+  $("authTitle").textContent = signup ? "Create Account" : "Welcome Back";
+  if ($("authSub")) $("authSub").textContent = signup ? "Join BT FitTrack and start your transformation" : "Sign in to continue your fitness journey";
+  $("nameRow").classList.toggle("hidden", !signup);
+  if ($("phoneRow")) $("phoneRow").classList.toggle("hidden", !signup);
+  if ($("pw2Row")) $("pw2Row").classList.toggle("hidden", !signup);
+  if ($("siExtras")) $("siExtras").classList.toggle("hidden", signup);
+  $("roleRow").classList.toggle("hidden", !signup);
+  if ($("auTerms")) $("auTerms").classList.toggle("hidden", !signup);
+  $("pw").placeholder = signup ? "Create a password" : "Enter your password";
+  $("pw").autocomplete = signup ? "new-password" : "current-password";
+  if (window.FT_AUTH_UI && window.FT_AUTH_UI.setLoading) window.FT_AUTH_UI.setLoading(false);
+  else if ($("goLbl")) $("goLbl").textContent = signup ? "Create Account" : "Sign In";
+  if ($("togglePre")) $("togglePre").textContent = signup ? "Already have an account?" : "Don't have an account?";
+  $("toggle").textContent = signup ? "Sign In" : "Sign Up";
+  if (window.FT_AUTH_UI && window.FT_AUTH_UI.clearErrors) window.FT_AUTH_UI.clearErrors();
+  else $("err").textContent = "";
+  if ($("err")) $("err").classList.remove("ok");
   $("tfaRow").classList.add("hidden"); $("tfa").value = "";
+  if (!signup && !$("email").value && window.FT_AUTH_UI && window.FT_AUTH_UI.loadRemember) window.FT_AUTH_UI.loadRemember();
 }
 function getAge(dob){
   var d = new Date(dob), n = new Date();
@@ -2667,7 +2917,7 @@ var SUP = {
   supportEmail: '',
   storeUrl: { android: '', ios: '' },
   appLink: '',
-  appVersion: '2.2.7',
+  appVersion: '2.2.8',
   cats: ['Account Problem', 'Workout Related', 'Nutrition Related', 'Fitness Assessment', 'Body Transformation', 'App Technical Issue', 'Other'],
   about: {
     intro: 'BT Fit Track is a fitness management platform designed to help individuals and fitness trainers manage workouts, nutrition, fitness assessments and transformation journeys in one place.',
@@ -2678,7 +2928,7 @@ var SUP = {
   },
   terms: { updated: '', sections: [] },
   privacy: { updated: '', sections: [] },
-  releases: [{ v: '2.2.7', date: '2026-12-28', title: 'Accent gradients, crop fix & profile save improvements', desc: '7 Client App bug fixes and appearance upgrades.', features: ['Basic Update: tapping a Fitness Goal now saves immediately and closes the popup', 'Body Transformation: fixed photo cropper bottom navigation overlap with clear Done / Save, Crop Again, and Cancel buttons', 'Nutrition Log: buttons, tabs, rings, progress bars, and charts now follow your selected accent colour or gradient', 'Assessments: consistent accent colour & gradient across Body Composition, Body Measurements, and Fitness Assessments', 'Appearance Settings: added Solid Colour / Gradient toggle with 6 curated gradients', 'Lifestyle Profile: removed Working Hours field', 'Profile sections (Basic Update, Lifestyle, Health, Daily Goal Set): always refresh saved data on open and show green Saved ✓ confirmation'] }, { v: '2.2.6', date: '2026-12-28', title: 'Poster photo size options (1:1, 3:4, 9:16)', desc: 'Choose your ideal transformation poster size before saving or sharing.', features: ['Added 1:1 (Square), 3:4 (Portrait), and 9:16 (Story) size options for Body Transformation posters', 'Available on Live Preview, Saved view, Detail screen, and Before vs After comparison', 'Seamless template backgrounds with zero black bars or cropping across all 6 templates'] }, { v: '2.2.5', date: '2026-12-28', title: 'Body Transformation Poster Templates', desc: 'Choose from 6 clean poster designs with live photo & weight previews.', features: ['6 plain transformation poster templates (Crimson Impact, Charcoal Blaze, Neon Cyber, Midnight Flame, Clean Studio, Teal & Orange)', 'Zero sample people, competitor brands or leftover text — only clean layouts, colours and accents', 'Live poster preview updates automatically as you change photos, weights, units, months or templates', 'Auto-calculates total weight lost, gained or maintained with transparent BT FitTrack footer branding', 'Switch templates anytime on saved transformations and save (PNG/JPEG) or share directly'] }, { v: '2.2.4', date: '2026-12-28', title: 'Body Transformation overhaul & 5-tab nav', desc: 'Interactive photo cropper, weight/length units, month selection, transparent branded posters, and permanent Supabase sync.', features: ['Body Transformation: drag-and-zoom cropping for Before & After photos', 'Only Weight is required; Body fat, waist, chest, arms, thighs and hips are optional, with kg/lbs and cm/in conversion', 'Replaced date pickers with Before Month and After Month selectors', 'Removed PDF export; fixed Save Poster (PNG/JPEG) and Share Poster on Android & Web with auto-saved posters inside history', 'Added transparent BT FitTrack logo branding on the poster footer', 'Permanent Supabase Storage & database sync for transformations and saved posters across devices'] }, { v: '2.2.3', date: '2026-12-27', title: 'Permanent history, daily deduplication & reviews', desc: 'Reliable permanent Supabase history, permanent review status, and one latest entry per day.', features: ['Trainer App → Progress Tracking now has a Review button directly below the latest submission for Today’s Log, Lifestyle Profile, Health Profile, Body Composition, Body Measurements and Fitness Assessments', 'Historical Records are now view-only (status badge & expandable details without duplicate Review buttons)', 'Body Composition colour indicators: green for normal range, red for above or below normal range', 'Permanent Supabase storage for all historical records and trainer review statuses across restarts, logout/login and devices', 'One latest entry per day across all 6 tracking sections — same-day updates replace that day’s displayed entry cleanly'], improvements: ['Sequential versioning updated to 2.2.3 across app and Android build'], fixes: ['Fixed review statuses reverting to Pending after syncing or restarting', 'Fixed historical records disappearing on new logins or devices'] }, { v: '2.2.1', date: '2026-12-27', title: 'Cloud profile sync & name updates', desc: 'Permanent Supabase storage for profiles, goals and settings with automatic name sync.', features: ['Client Basic Update, Lifestyle Profile, Health Profile, Daily Goal Set and Settings now save permanently to Supabase and restore on any device', 'Trainer profile and settings stay synced across phones and browsers without overwriting cloud data', 'Updating your full name in Basic Update automatically updates your name in Trainer App → My Clients', 'Clear offline and sync-error messages so changes are never silently lost'], improvements: ['Preserved existing client IDs, links and history on profile updates'], fixes: ['Fixed Client App About screen displaying an outdated version number', 'Fixed Basic Update dropping account role metadata when saving'] }, { v: '2.2.0', date: '2026-12-26', title: 'Achievements, challenges & rewards', desc: 'Earn points and badges, join challenges and redeem rewards.', features: ['Nutrition Log: offline food DB, macros, diet streak, Water/Supplements/Habits, AI Assistant, Meal Planner, Reports & PDF diet plans', 'Trainer Nutrition Monitoring with targets, feedback and review', 'Achievements & Rewards: automatic badges, points and trainer awards (badges, certificates, rewards, bonus points)', 'Challenges from your trainer, a Reward Store with approval-based redemption and weekly / monthly / all-time leaderboards', 'New Weekly Goal Champion badge (50 points per completed weekly goal); Goal Crusher now needs 3 weekly goals', 'Home 6-card dashboard and redesigned Assessment hub'] }, { v: '2.0.0', date: '2026-12-17', title: 'Version 2', desc: 'Weekly schedules, a 700+ exercise library and simpler workout logging.', features: ['Workout Management redesigned into four sections: Weekly Schedule, Exercise Library, Assigned Workouts, Progress & Performance', 'Weekly Mon–Sun schedules with copy-day, reuse and publish, shown in the client app', 'Exercise Library imported with 700+ exercises, images, muscles, equipment and instructions (data by RepDB)', 'Reminder 3 days before a schedule expires'] }, { v: '1.0.0', date: '2026-11-12', title: 'First release', desc: 'The first version of BT Fit Track.', features: ['Home dashboard with Today\u2019s Log, daily goals and a progress chart', 'Body Composition (BMI, body fat, muscle mass, visceral fat) and Body Measurements', 'Physical Fitness Assessment with scoring, history and comparison', 'Body Transformation with photo comparison, PDF report and poster', 'Profile: Basic Update with photo, Lifestyle, Health and Daily Goals', 'Support & About section'], improvements: [], fixes: [] }],
+  releases: [{ v: '2.2.8', date: '2026-12-28', title: 'Redesigned Sign In & Sign Up screens', desc: 'Modern dark & light mode authentication screens with inline validation and password reset.', features: ['New BT FitTrack bold italic wordmark and curved glow backgrounds for Sign In (orange/peach) and Sign Up (teal+orange/mint)', 'Full Dark (#0E0E10) and Light (#F8F8F8) mode support following system theme', 'Rounded inputs with outline icons, orange lock badge on Sign In, and show/hide password eye toggles', 'Sign Up adds Phone Number (saved to profile) and Confirm Password with inline validation', 'Segmented Trainer (default, orange) / Client (teal icon) role selector', 'Remember me checkbox, Forgot Password Supabase email reset, loading spinner states, and Terms/Privacy modal'] }, { v: '2.2.7', date: '2026-12-28', title: 'Accent gradients, crop fix & profile save improvements', desc: '7 Client App bug fixes and appearance upgrades.', features: ['Basic Update: tapping a Fitness Goal now saves immediately and closes the popup', 'Body Transformation: fixed photo cropper bottom navigation overlap with clear Done / Save, Crop Again, and Cancel buttons', 'Nutrition Log: buttons, tabs, rings, progress bars, and charts now follow your selected accent colour or gradient', 'Assessments: consistent accent colour & gradient across Body Composition, Body Measurements, and Fitness Assessments', 'Appearance Settings: added Solid Colour / Gradient toggle with 6 curated gradients', 'Lifestyle Profile: removed Working Hours field', 'Profile sections (Basic Update, Lifestyle, Health, Daily Goal Set): always refresh saved data on open and show green Saved ✓ confirmation'] }, { v: '2.2.6', date: '2026-12-28', title: 'Poster photo size options (1:1, 3:4, 9:16)', desc: 'Choose your ideal transformation poster size before saving or sharing.', features: ['Added 1:1 (Square), 3:4 (Portrait), and 9:16 (Story) size options for Body Transformation posters', 'Available on Live Preview, Saved view, Detail screen, and Before vs After comparison', 'Seamless template backgrounds with zero black bars or cropping across all 6 templates'] }, { v: '2.2.5', date: '2026-12-28', title: 'Body Transformation Poster Templates', desc: 'Choose from 6 clean poster designs with live photo & weight previews.', features: ['6 plain transformation poster templates (Crimson Impact, Charcoal Blaze, Neon Cyber, Midnight Flame, Clean Studio, Teal & Orange)', 'Zero sample people, competitor brands or leftover text — only clean layouts, colours and accents', 'Live poster preview updates automatically as you change photos, weights, units, months or templates', 'Auto-calculates total weight lost, gained or maintained with transparent BT FitTrack footer branding', 'Switch templates anytime on saved transformations and save (PNG/JPEG) or share directly'] }, { v: '2.2.4', date: '2026-12-28', title: 'Body Transformation overhaul & 5-tab nav', desc: 'Interactive photo cropper, weight/length units, month selection, transparent branded posters, and permanent Supabase sync.', features: ['Body Transformation: drag-and-zoom cropping for Before & After photos', 'Only Weight is required; Body fat, waist, chest, arms, thighs and hips are optional, with kg/lbs and cm/in conversion', 'Replaced date pickers with Before Month and After Month selectors', 'Removed PDF export; fixed Save Poster (PNG/JPEG) and Share Poster on Android & Web with auto-saved posters inside history', 'Added transparent BT FitTrack logo branding on the poster footer', 'Permanent Supabase Storage & database sync for transformations and saved posters across devices'] }, { v: '2.2.3', date: '2026-12-27', title: 'Permanent history, daily deduplication & reviews', desc: 'Reliable permanent Supabase history, permanent review status, and one latest entry per day.', features: ['Trainer App → Progress Tracking now has a Review button directly below the latest submission for Today’s Log, Lifestyle Profile, Health Profile, Body Composition, Body Measurements and Fitness Assessments', 'Historical Records are now view-only (status badge & expandable details without duplicate Review buttons)', 'Body Composition colour indicators: green for normal range, red for above or below normal range', 'Permanent Supabase storage for all historical records and trainer review statuses across restarts, logout/login and devices', 'One latest entry per day across all 6 tracking sections — same-day updates replace that day’s displayed entry cleanly'], improvements: ['Sequential versioning updated to 2.2.3 across app and Android build'], fixes: ['Fixed review statuses reverting to Pending after syncing or restarting', 'Fixed historical records disappearing on new logins or devices'] }, { v: '2.2.1', date: '2026-12-27', title: 'Cloud profile sync & name updates', desc: 'Permanent Supabase storage for profiles, goals and settings with automatic name sync.', features: ['Client Basic Update, Lifestyle Profile, Health Profile, Daily Goal Set and Settings now save permanently to Supabase and restore on any device', 'Trainer profile and settings stay synced across phones and browsers without overwriting cloud data', 'Updating your full name in Basic Update automatically updates your name in Trainer App → My Clients', 'Clear offline and sync-error messages so changes are never silently lost'], improvements: ['Preserved existing client IDs, links and history on profile updates'], fixes: ['Fixed Client App About screen displaying an outdated version number', 'Fixed Basic Update dropping account role metadata when saving'] }, { v: '2.2.0', date: '2026-12-26', title: 'Achievements, challenges & rewards', desc: 'Earn points and badges, join challenges and redeem rewards.', features: ['Nutrition Log: offline food DB, macros, diet streak, Water/Supplements/Habits, AI Assistant, Meal Planner, Reports & PDF diet plans', 'Trainer Nutrition Monitoring with targets, feedback and review', 'Achievements & Rewards: automatic badges, points and trainer awards (badges, certificates, rewards, bonus points)', 'Challenges from your trainer, a Reward Store with approval-based redemption and weekly / monthly / all-time leaderboards', 'New Weekly Goal Champion badge (50 points per completed weekly goal); Goal Crusher now needs 3 weekly goals', 'Home 6-card dashboard and redesigned Assessment hub'] }, { v: '2.0.0', date: '2026-12-17', title: 'Version 2', desc: 'Weekly schedules, a 700+ exercise library and simpler workout logging.', features: ['Workout Management redesigned into four sections: Weekly Schedule, Exercise Library, Assigned Workouts, Progress & Performance', 'Weekly Mon–Sun schedules with copy-day, reuse and publish, shown in the client app', 'Exercise Library imported with 700+ exercises, images, muscles, equipment and instructions (data by RepDB)', 'Reminder 3 days before a schedule expires'] }, { v: '1.0.0', date: '2026-11-12', title: 'First release', desc: 'The first version of BT Fit Track.', features: ['Home dashboard with Today\u2019s Log, daily goals and a progress chart', 'Body Composition (BMI, body fat, muscle mass, visceral fat) and Body Measurements', 'Physical Fitness Assessment with scoring, history and comparison', 'Body Transformation with photo comparison, PDF report and poster', 'Profile: Basic Update with photo, Lifestyle, Health and Daily Goals', 'Support & About section'], improvements: [], fixes: [] }],
   help: [
     { id: 'h1', cat: 'Profile & goals', title: 'Update your profile', body: ['Open the Profile tab and tap Basic Update.', 'Tap any card, such as Full Name or Height, change the value and tap Done.', 'Tap Save Changes at the bottom. Only the fields you changed are updated, and blank optional fields never erase saved information.', 'To change your photo, tap the camera or Change Profile Photo, pick or take a photo, adjust it and save.'] },
     { id: 'h2', cat: 'Profile & goals', title: 'Set daily goals and log your day', body: ['Profile, then Daily Goal Set, lets you set targets for steps, calories burned, workout minutes, water and sleep.', 'On Home, tap Update log to enter today\u2019s numbers. The tiles fill toward your goals, and the bell lists the goals you have not met yet.'] },
@@ -3795,33 +4045,185 @@ $('tbody').onclick = function(e){
   var key = 'fit_trk_' + tool, all = load(key, {}); all[u.email] = (all[u.email] || []).concat([rec]); save(key, all);
   renderTool();
 };
-var roleSel = "client";
-$("roleRow").onclick = function(e){ var b = e.target.closest("button"); if (!b || !b.dataset.r) return; roleSel = b.dataset.r; Array.prototype.forEach.call($("roleRow").querySelectorAll(".rb"), function(x){ x.classList.toggle("on", x === b); }); };
+var roleSel = "trainer";
+(function(){
+  var EYE_OPEN = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.8-7 10-7 10 7 10 7-3.8 7-10 7-10-7-10-7z"/><circle cx="12" cy="12" r="3"/></svg>';
+  var EYE_OFF = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M17.94 17.94A10.94 10.94 0 0 1 12 19c-6.2 0-10-7-10-7a18.5 18.5 0 0 1 5.06-5.94M9.9 4.24A10.4 10.4 0 0 1 12 5c6.2 0 10 7 10 7a18.5 18.5 0 0 1-2.16 3.19M14.12 14.12a3 3 0 1 1-4.24-4.24M2 2l20 20"/></svg>';
+  var REM_KEY = 'fit_remember_email';
+  function setFieldErr(errId, boxId, msg){
+    var e = $(errId), b = $(boxId);
+    if (e) e.textContent = msg || '';
+    if (b) b.classList.toggle('bad', !!msg);
+  }
+  function clearErrors(){
+    [['errName','nameBox'],['errEmail','emailBox'],['errPhone','phoneBox'],['errPw','pwBox'],['errPw2','pw2Box']].forEach(function(p){ setFieldErr(p[0], p[1], ''); });
+    var g = $('err'); if (g) { g.textContent = ''; g.classList.remove('ok'); }
+  }
+  function setGlobal(msg, ok){
+    var g = $('err'); if (!g) return;
+    g.textContent = msg || '';
+    g.classList.toggle('ok', !!ok);
+  }
+  function setLoading(on){
+    var btn = $('go'), lbl = $('goLbl'), arr = $('goArr');
+    var signup = mode === 'signup';
+    if (btn) { btn.disabled = !!on; btn.setAttribute('aria-busy', on ? 'true' : 'false'); }
+    if (lbl) lbl.innerHTML = on ? '<span class="au-spin" aria-hidden="true"></span>' : (signup ? 'Create Account' : 'Sign In');
+    if (on && lbl) lbl.innerHTML += signup ? ' Creating Account...' : ' Signing In...';
+    if (arr) arr.style.display = on ? 'none' : 'flex';
+  }
+  function cleanPhoneDigits(s){ return String(s || '').replace(/\D/g, ''); }
+  function validate(isSignup){
+    clearErrors();
+    var ok = true;
+    var name = ($('name') && $('name').value || '').trim();
+    var email = ($('email') && $('email').value || '').trim().toLowerCase();
+    var phone = ($('phone') && $('phone').value || '').trim();
+    var digits = cleanPhoneDigits(phone);
+    var pw = ($('pw') && $('pw').value) || '';
+    var pw2 = ($('pw2') && $('pw2').value) || '';
+    if (isSignup && name.length < 2) { setFieldErr('errName', 'nameBox', 'Enter your full name.'); ok = false; }
+    if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) { setFieldErr('errEmail', 'emailBox', 'Enter a valid email address.'); ok = false; }
+    if (isSignup && (digits.length < 7 || digits.length > 15)) { setFieldErr('errPhone', 'phoneBox', 'Enter a valid phone number (7–15 digits).'); ok = false; }
+    if (pw.length < 6) { setFieldErr('errPw', 'pwBox', 'Password must be at least 6 characters.'); ok = false; }
+    if (isSignup) {
+      if (!pw2) { setFieldErr('errPw2', 'pw2Box', 'Please confirm your password.'); ok = false; }
+      else if (pw2 !== pw) { setFieldErr('errPw2', 'pw2Box', 'Passwords do not match.'); ok = false; }
+    }
+    return { ok: ok, name: name, email: email, phone: phone, pw: pw, pw2: pw2 };
+  }
+  function saveRemember(email){
+    try {
+      var cb = $('remember');
+      if (cb && cb.checked && email) localStorage.setItem(REM_KEY, email);
+      else localStorage.removeItem(REM_KEY);
+    } catch (e) {}
+  }
+  function loadRemember(){
+    try {
+      var em = localStorage.getItem(REM_KEY) || '';
+      if (em && $('email')) $('email').value = em;
+      if ($('remember')) $('remember').checked = !!em;
+    } catch (e) {}
+  }
+  function closeModal(id){ var m = document.getElementById(id); if (m) m.remove(); }
+  function openForgot(){
+    closeModal('au_fp_ov');
+    var pre = ($('email') && $('email').value || '').trim();
+    var ov = document.createElement('div'); ov.className = 'au-ov'; ov.id = 'au_fp_ov';
+    ov.innerHTML = '<div class="au-modal" role="dialog" aria-modal="true" aria-label="Reset password">' +
+      '<h3>Reset Password</h3><p>Enter the email address linked to your BT FitTrack account and we\'ll send you a reset link.</p>' +
+      '<input id="au_fp_em" type="email" inputmode="email" placeholder="Enter your email" value="' + esc(pre) + '" style="width:100%;padding:12px;border-radius:12px;border:1px solid var(--au-bd,#d1d5db);background:var(--au-bg,#f8f8f8);color:var(--au-tx,#111);font-size:15px">' +
+      '<div id="au_fp_msg" style="font-size:13px;margin-top:8px;min-height:18px"></div>' +
+      '<button type="button" class="au-mbtn" id="au_fp_send">Send Reset Link</button>' +
+      '<button type="button" class="au-mcx" id="au_fp_cx">Cancel</button></div>';
+    document.body.appendChild(ov);
+    var msg = ov.querySelector('#au_fp_msg'), inp = ov.querySelector('#au_fp_em'), send = ov.querySelector('#au_fp_send');
+    ov.onclick = function(e){ if (e.target === ov || e.target.id === 'au_fp_cx') closeModal('au_fp_ov'); };
+    send.onclick = async function(){
+      var em = (inp.value || '').trim().toLowerCase();
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(em)) { msg.style.color = '#dc2626'; msg.textContent = 'Enter a valid email address.'; return; }
+      send.disabled = true; send.textContent = 'Sending...'; msg.textContent = '';
+      if (window.FT_CLOUD_API && window.FT_CLOUD_API.resetPassword) {
+        var r = await window.FT_CLOUD_API.resetPassword(em);
+        if (r && r.ok) { msg.style.color = '#16a34a'; msg.textContent = 'Password reset link sent! Check your inbox.'; send.textContent = 'Link Sent'; return; }
+        msg.style.color = '#dc2626'; msg.textContent = (r && r.error) || 'Could not send reset link. Try again.';
+      } else {
+        msg.style.color = '#d97706'; msg.textContent = 'Password recovery requires cloud sync to be configured.';
+      }
+      send.disabled = false; send.textContent = 'Send Reset Link';
+    };
+    setTimeout(function(){ try { inp.focus(); } catch (e) {} }, 60);
+  }
+  function openLegal(kind){
+    closeModal('au_legal_ov');
+    var isT = kind === 'terms';
+    var title = isT ? 'Terms of Service' : 'Privacy Policy';
+    var body = isT
+      ? 'By creating a BT FitTrack account you agree to provide accurate fitness information, keep your login credentials secure, and consult a healthcare professional before beginning any new exercise or nutrition program.'
+      : 'BT FitTrack stores your account details, profile information, and fitness progress securely in our cloud database (Supabase) to sync your data across devices. Your private health and progress records are only shared with a trainer you explicitly approve.';
+    var ov = document.createElement('div'); ov.className = 'au-ov'; ov.id = 'au_legal_ov';
+    ov.innerHTML = '<div class="au-modal" role="dialog" aria-modal="true" aria-label="' + title + '"><h3>' + title + '</h3><p>' + body + '</p><button type="button" class="au-mbtn" id="au_lg_ok">Close</button></div>';
+    document.body.appendChild(ov);
+    ov.onclick = function(e){ if (e.target === ov || e.target.id === 'au_lg_ok') closeModal('au_legal_ov'); };
+  }
+  function saveSignupPhone(email, phone){
+    if (!email || !phone) return;
+    try {
+      var all = load('fit_profiles', {}), p = all[email] || {};
+      var digits = cleanPhoneDigits(phone);
+      if (!p.mobile && digits) {
+        if (phone.charAt(0) === '+' && digits.length > 10) { p.cc = '+' + digits.slice(0, digits.length - 10); p.mobile = digits.slice(-10); }
+        else p.mobile = digits;
+        p.phone = phone;
+        all[email] = p;
+        save('fit_profiles', all);
+      }
+    } catch (e) {}
+  }
+  // Initialize eye buttons
+  Array.prototype.forEach.call(document.querySelectorAll('#auth .au-eye'), function(btn){
+    btn.innerHTML = EYE_OPEN;
+    btn.onclick = function(){
+      var id = btn.dataset.eye, inp = $(id); if (!inp) return;
+      var show = inp.type === 'password';
+      inp.type = show ? 'text' : 'password';
+      btn.innerHTML = show ? EYE_OFF : EYE_OPEN;
+      btn.setAttribute('aria-label', (show ? 'Hide ' : 'Show ') + (id === 'pw2' ? 'confirm password' : 'password'));
+    };
+  });
+  // Live clear field error on input + keyboard scroll safety
+  [['name','errName','nameBox'],['email','errEmail','emailBox'],['phone','errPhone','phoneBox'],['pw','errPw','pwBox'],['pw2','errPw2','pw2Box']].forEach(function(p){
+    var el = $(p[0]); if (!el) return;
+    el.addEventListener('input', function(){ setFieldErr(p[1], p[2], ''); });
+    el.addEventListener('focus', function(){ setTimeout(function(){ try { el.scrollIntoView({ block: 'center', behavior: 'smooth' }); } catch (e) {} }, 250); });
+  });
+  if ($('forgotBtn')) $('forgotBtn').onclick = openForgot;
+  Array.prototype.forEach.call(document.querySelectorAll('[data-au-legal]'), function(b){ b.onclick = function(){ openLegal(b.dataset.auLegal); }; });
+  if ($('authForm')) $('authForm').onsubmit = function(e){ e.preventDefault(); if (typeof $('go').onclick === 'function') $('go').onclick(); };
+  window.FT_AUTH_UI = { validate: validate, setLoading: setLoading, setGlobal: setGlobal, clearErrors: clearErrors, saveRemember: saveRemember, loadRemember: loadRemember, saveSignupPhone: saveSignupPhone };
+  loadRemember();
+})();
+$("roleRow").onclick = function(e){
+  var b = e.target.closest("button"); if (!b || !b.dataset.r) return;
+  roleSel = b.dataset.r;
+  Array.prototype.forEach.call($("roleRow").querySelectorAll(".rb"), function(x){
+    var on = x === b;
+    x.classList.toggle("on", on);
+    x.setAttribute("aria-pressed", on ? "true" : "false");
+  });
+};
 $("toggle").onclick = function(){ mode = mode === "signup" ? "login" : "signup"; render(); };
 $("go").onclick = async function(){
-  var name = $("name").value.trim(), email = $("email").value.trim().toLowerCase(), pw = $("pw").value;
-  if (!/^\S+@\S+\.\S+$/.test(email)) { $("err").textContent = "Enter a valid email."; return; }
-  if (pw.length < 6) { $("err").textContent = "Password must be at least 6 characters."; return; }
-  var users = load("fit_users", {});
-  var h = await hash(pw);
-  if (mode === "signup") {
-    if (!name) { $("err").textContent = "Enter your name."; return; }
-    if (users[email]) { $("err").textContent = "That email already has an account."; return; }
-    users[email] = { name: name, pw: h, role: roleSel };
-    save("fit_users", users);
-    save("fit_session", { name: name, email: email, role: roleSel });
-  } else {
-    if (!users[email] || users[email].pw !== h) { $("err").textContent = "Wrong email or password."; return; }
-    if (users[email].tfa) {
-      var code = $("tfa").value.trim();
-      if (!code) { $("tfaRow").classList.remove("hidden"); $("err").textContent = "Enter the 6-digit code from your authenticator app."; return; }
-      if (!(window.tVerify && await window.tVerify(users[email].tfa, code))) { $("err").textContent = "Invalid code."; return; }
+  var isSignup = mode === "signup";
+  var v = window.FT_AUTH_UI.validate(isSignup);
+  if (!v.ok) return;
+  window.FT_AUTH_UI.setLoading(true);
+  try {
+    var users = load("fit_users", {});
+    var h = await hash(v.pw);
+    if (isSignup) {
+      if (users[v.email]) { window.FT_AUTH_UI.setGlobal("That email already has an account."); return; }
+      users[v.email] = { name: v.name, pw: h, role: roleSel, phone: v.phone };
+      save("fit_users", users);
+      window.FT_AUTH_UI.saveSignupPhone(v.email, v.phone);
+      save("fit_session", { name: v.name, email: v.email, role: roleSel });
+    } else {
+      if (!users[v.email] || users[v.email].pw !== h) { window.FT_AUTH_UI.setGlobal("Wrong email or password."); return; }
+      if (users[v.email].tfa) {
+        var code = $("tfa").value.trim();
+        if (!code) { $("tfaRow").classList.remove("hidden"); window.FT_AUTH_UI.setGlobal("Enter the 6-digit code from your authenticator app."); return; }
+        if (!(window.tVerify && await window.tVerify(users[v.email].tfa, code))) { window.FT_AUTH_UI.setGlobal("Invalid code."); return; }
+      }
+      window.FT_AUTH_UI.saveRemember(v.email);
+      save("fit_session", { name: users[v.email].name, email: v.email, role: users[v.email].role || "client" });
     }
-    save("fit_session", { name: users[email].name, email: email, role: users[email].role || "client" });
+    $("pw").value = ""; if ($("pw2")) $("pw2").value = "";
+    if (window.logLogin) window.logLogin(v.email);
+    render();
+  } finally {
+    window.FT_AUTH_UI.setLoading(false);
   }
-  $("pw").value = "";
-  if (window.logLogin) window.logLogin(email);
-  render();
 };
 $("out").onclick = function(){ try { localStorage.removeItem("fit_session"); } catch(e){} mode = "login"; tab = "home"; render(); };
 render();
@@ -11181,7 +11583,7 @@ function main(){
     '<div class="csr csstack" style="margin-top:2px"><div class="csl"><b>' + (isGrad ? 'Gradient theme' : 'Accent colour') + '</b></div></div><div class="csacc">' + swatches + '</div>');
   h += card('Notifications', row('Workout reminders', '', sw('nWorkout', p.nWorkout)) + row('Weekly Check-in reminders', '', sw('nCheckin', p.nCheckin)) + row('Trainer updates', '', sw('nTrainer', p.nTrainer)) + row('Follow Requests', '', sw('nFollow', p.nFollow)) +
     row('Sound', '', sw('sound', p.sound)) + sndH(p) + row('Vibration', '', sw('vib', p.vib)));
-  h += card('About', row('App Version', '', '<span class="csv">v' + esc((typeof SUP !== 'undefined' && SUP.appVersion) || '2.2.7') + '</span>') + '<div class="csr csstack">' + window.tRdb.credit('') + '</div>');
+  h += card('About', row('App Version', '', '<span class="csv">v' + esc((typeof SUP !== 'undefined' && SUP.appVersion) || '2.2.8') + '</span>') + '<div class="csr csstack">' + window.tRdb.credit('') + '</div>');
   h += '<button type="button" class="cslo" id="sp_lo">Logout</button>';
   return h;
 }

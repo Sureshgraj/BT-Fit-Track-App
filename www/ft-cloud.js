@@ -40,7 +40,19 @@
   var rpc = function (name, args) { return call('/rest/v1/rpc/' + name, 'POST', args || {}); };
   var first = function (r) { return r.ok && Array.isArray(r.json) ? r.json[0] || null : null; };
 
-  function setErr(m) { var e = g('err'); if (e) e.textContent = m || ''; }
+  function setErr(m, ok) {
+    if (window.FT_AUTH_UI && window.FT_AUTH_UI.setGlobal) { window.FT_AUTH_UI.setGlobal(m || '', !!ok); return; }
+    var e = g('err'); if (e) { e.textContent = m || ''; e.classList.toggle('ok', !!ok); }
+  }
+  async function resetPassword(email) {
+    var em = lc(email);
+    if (!/^\S+@\S+\.\S+$/.test(em)) return { ok: false, error: 'Enter a valid email address.' };
+    try {
+      var r = await raw('/auth/v1/recover', 'POST', { email: em });
+      if (!r.ok) return { ok: false, error: r.status === 429 ? 'Too many requests. Please wait a few minutes.' : ((r.json && (r.json.msg || r.json.error_description)) || 'Could not send reset email. Try again.') };
+      return { ok: true };
+    } catch (e) { return { ok: false, error: 'Could not reach the server. Check your internet connection.' }; }
+  }
   function localSession(email, name, role) {
     var users = load('fit_users', {}), u = users[email] || {};
     users[email] = Object.assign({}, u, { name: name, role: role, pw: u.pw || 'cloud' }); save('fit_users', users);
@@ -332,31 +344,52 @@
     pullSavedWorkouts: pullSavedWorkouts,
     upsertSavedWorkout: upsertSavedWorkout,
     deleteSavedWorkout: deleteSavedWorkout,
-    syncSavedWorkouts: syncSavedWorkouts
+    syncSavedWorkouts: syncSavedWorkouts,
+    resetPassword: resetPassword
   };
   window.FT_CONN = window.FT_CLOUD_API;
   window.FT_NOTIF_CLOUD = window.FT_CLOUD_API;
   window.FT_WLIB = window.FT_CLOUD_API;
   var busy = false;
   async function go() {
-    if (busy) return; busy = true; var btn = g('go'); btn.disabled = true;
-    try {
-      var name = g('name').value.trim(), email = lc(g('email').value), pw = g('pw').value;
+    if (busy) return;
+    var isSignup = mode === 'signup';
+    var ui = window.FT_AUTH_UI;
+    var name = '', email = '', phone = '', pw = '';
+    if (ui && ui.validate) {
+      var v = ui.validate(isSignup);
+      if (!v.ok) return;
+      name = v.name; email = v.email; phone = v.phone; pw = v.pw;
+    } else {
+      name = (g('name') && g('name').value || '').trim();
+      email = lc(g('email') && g('email').value);
+      phone = (g('phone') && g('phone').value || '').trim();
+      pw = (g('pw') && g('pw').value) || '';
       if (!/^\S+@\S+\.\S+$/.test(email)) return setErr('Enter a valid email.');
       if (pw.length < 6) return setErr('Password must be at least 6 characters.');
+      if (isSignup && !name) return setErr('Enter your name.');
       setErr('');
+    }
+    busy = true;
+    var btn = g('go');
+    if (ui && ui.setLoading) ui.setLoading(true);
+    else if (btn) btn.disabled = true;
+    try {
       var r;
-      if (mode === 'signup') {
-        if (!name) return setErr('Enter your name.');
-        r = await raw('/auth/v1/signup', 'POST', { email: email, password: pw, data: { name: name, role: roleSel } });
+      if (isSignup) {
+        var meta = { name: name, role: roleSel };
+        if (phone) meta.phone = phone;
+        r = await raw('/auth/v1/signup', 'POST', { email: email, password: pw, data: meta });
         if (!r.ok) return setErr(/registered|exists/i.test(JSON.stringify(r.json)) ? 'That email already has an account.' : /password/i.test(JSON.stringify(r.json)) ? 'Choose a stronger password.' : 'Could not create the account. Try again.');
+        if (ui && ui.saveSignupPhone && phone) ui.saveSignupPhone(email, phone);
         if (!r.json || !r.json.access_token) {
           if (r.json && r.json.user && r.json.user.identities && !r.json.user.identities.length) return setErr('That email already has an account.');
-          mode = 'login'; render(); setErr('Account created. Check your email to confirm it, then log in.'); return;
+          mode = 'login'; render(); setErr('Account created. Check your email to confirm it, then sign in.', true); return;
         }
       } else {
         r = await raw('/auth/v1/token?grant_type=password', 'POST', { email: email, password: pw });
         if (!r.ok) return setErr(/confirm/i.test(JSON.stringify(r.json)) ? 'Please confirm your email first (check your inbox).' : r.status === 429 ? 'Too many attempts. Try again in a few minutes.' : 'Wrong email or password.');
+        if (ui && ui.saveRemember) ui.saveRemember(email);
       }
       authSet(sess(r.json));
       var users = load('fit_users', {});
@@ -369,6 +402,12 @@
       if (why) { await signOutQuiet(); return setErr(why); }
       var nm = (first(await call('/rest/v1/profiles?select=full_name&id=eq.' + authGet().uid)) || {}).full_name || name || email.split('@')[0];
       localSession(email, nm, st.role);
+      if (isSignup && phone && window.FT_PROFILE_SYNC && window.FT_PROFILE_SYNC.saveSection) {
+        try {
+          var bpAll = load('fit_profiles', {});
+          if (bpAll[email]) await window.FT_PROFILE_SYNC.saveSection('basic', bpAll[email], { fullName: nm, silent: true });
+        } catch (e) {}
+      }
       if (window.FT_PROFILE_SYNC && window.FT_PROFILE_SYNC.pull) {
         try { await window.FT_PROFILE_SYNC.pull({ noRender: true }); } catch (e) {}
       }
@@ -386,10 +425,15 @@
       if (window.FT_SYNC) window.FT_SYNC.start();
       if (window.tNfPoll) try { window.tNfPoll(); } catch (e) {}
       g('pw').value = '';
+      if (g('pw2')) g('pw2').value = '';
       if (window.logLogin) window.logLogin(email);
       render();
     } catch (e) { setErr('Could not reach the server. Check your internet connection.'); await signOutQuiet(); }
-    finally { busy = false; btn.disabled = false; }
+    finally {
+      busy = false;
+      if (ui && ui.setLoading) ui.setLoading(false);
+      else if (btn) btn.disabled = false;
+    }
   }
   g('go').onclick = go;
 
