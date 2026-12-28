@@ -25,7 +25,7 @@ p.sub{color:var(--muted);margin:0 0 20px}
 .card{background:var(--card);border:0;border-radius:24px;padding:18px;margin-bottom:14px;box-shadow:0 4px 20px rgba(0,0,0,.06)}
 label{display:block;font-size:14px;margin:12px 0 4px}
 input,select,textarea{font-family:inherit;width:100%;padding:12px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--text);font-size:16px}
-button{width:100%;padding:13px;margin-top:16px;border:0;border-radius:16px;background:var(--grad);color:#fff;font-size:16px;font-weight:600;box-shadow:0 6px 16px rgba(255,87,34,.28)}
+button{width:100%;padding:13px;margin-top:16px;border:0;border-radius:16px;background:var(--grad);color:#fff;font-size:16px;font-weight:600;box-shadow:0 6px 16px color-mix(in srgb,var(--accent) 28%,transparent)}
 button.link{background:none;color:var(--accent);margin-top:8px;font-weight:500}
 .err{color:var(--err);font-size:14px;min-height:18px;margin-top:8px}
 .lgchips{display:flex;gap:8px;margin-top:6px}.lgchips.m{display:grid;grid-template-columns:repeat(3,1fr)}
@@ -126,7 +126,7 @@ h2{font-size:15px;margin:0 0 10px}
 .asc{min-width:64px;text-align:center;border-radius:10px;padding:8px 6px;font-weight:700;color:#fff;background:#9ca3af}
 .astab{display:flex;gap:6px;margin-top:8px}
 .astab button{flex:1;margin:0;padding:9px 4px;font-size:13px;background:var(--card);color:var(--text);border:1px solid var(--line);box-shadow:none}
-.astab button.on{color:#fff;border-color:transparent}
+.astab button.on{color:#fff;border-color:transparent;background:var(--grad)}
 .sct{width:100%;border-collapse:collapse;font-size:14px}
 .sct th{background:#0b1f4d;color:#fff;padding:8px;text-align:left;font-size:13px}
 .sct td{padding:9px 8px;border-bottom:1px solid var(--line)}
@@ -185,8 +185,8 @@ button.trbo{background:var(--card);color:#4f46e5;border:1.5px solid #4f46e5;box-
 .buc .v{font-size:13px;margin-top:2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .bu-chev{color:var(--muted);font-size:20px;flex:none}
 .bug{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-.bu-ov{position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(15,10,40,.5);z-index:50;display:flex;align-items:flex-end;justify-content:center}
-.bu-sh{background:var(--card);width:100%;max-width:460px;border-radius:20px 20px 0 0;padding:16px 16px calc(16px + env(safe-area-inset-bottom,0px));max-height:88vh;overflow:auto}
+.bu-ov{position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(15,10,40,.58);z-index:400;display:flex;align-items:flex-end;justify-content:center}
+.bu-sh{background:var(--card);width:100%;max-width:460px;border-radius:20px 20px 0 0;padding:16px 16px calc(24px + env(safe-area-inset-bottom,0px));max-height:92vh;overflow-y:auto;-webkit-overflow-scrolling:touch}
 .bu-opt{display:block;width:100%;text-align:left;margin:6px 0 0;padding:12px;background:var(--bg);color:var(--text);border:1.5px solid var(--line);box-shadow:none;font-weight:500;font-size:15px}
 .bu-opt.on{border-color:#7c3aed;color:#7c3aed;font-weight:700}
 button.bu-save{background:linear-gradient(135deg,#4f46e5,#7c3aed);box-shadow:0 6px 16px rgba(79,70,229,.3)}
@@ -268,15 +268,15 @@ button.trbo{color:var(--accent);border-color:var(--accent)}
 .ash em{color:#fff}
 .sct th{background:#222}
 [style*="0b1f4d"]{background:#222 !important}
-.buh{background:linear-gradient(180deg,#ffd9c9,var(--lo))}
+.buh{background:linear-gradient(180deg,color-mix(in srgb,var(--accent2) 22%,var(--card)),var(--lo))}
 .bu-av{background:var(--lo);color:var(--accent)}
 .bu-cam{background:var(--accent)}
 .bu-chg,.bu-lnk{color:var(--accent)}
 .bu-opt.on{border-color:var(--accent);color:var(--accent)}
-button.bu-save{background:var(--grad);box-shadow:0 6px 16px rgba(255,87,34,.3)}
-.bu-note{background:var(--lo);color:#7a2e12}
+button.bu-save{background:var(--grad);box-shadow:0 6px 16px color-mix(in srgb,var(--accent) 30%,transparent)}
+.bu-note{background:var(--lo);color:var(--text)}
 .bu-note .bui{background:var(--accent) !important}
-[style*="5b21b6"]{color:#7a2e12 !important}
+[style*="5b21b6"]{color:var(--accent) !important}
 #bu [style*="color:#7c3aed"]{color:var(--accent) !important}
 .pbar i{background:var(--grad)}
 .tiles{gap:14px;padding:4px 2px 12px}
@@ -322,7 +322,7 @@ button.bu-save{background:var(--grad);box-shadow:0 6px 16px rgba(255,87,34,.3)}
 .bctv small{font-size:12px;color:var(--muted);font-weight:400}
 .bctc{display:inline-block;color:#fff;font-size:11px;font-weight:600;padding:3px 9px;border-radius:6px;max-width:70%}
 .bcti{position:absolute;right:12px;bottom:12px;width:36px;height:36px;border-radius:50%;background:var(--lo);display:flex;align-items:center;justify-content:center;font-size:17px}
-#hring{background:var(--grad);color:#fff;box-shadow:0 8px 22px rgba(255,87,34,.3)}
+#hring{background:var(--grad);color:#fff;box-shadow:0 8px 22px color-mix(in srgb,var(--accent) 30%,transparent)}
 #hring .mut{color:rgba(255,255,255,.9)}
 .tips{position:relative;display:block;margin:16px 0 4px}
 .tipc{padding:0;min-height:0;background:transparent;border-radius:22px;overflow:hidden;box-shadow:0 6px 20px rgba(0,0,0,.14);cursor:zoom-in}
@@ -762,7 +762,6 @@ body.tp{background:linear-gradient(180deg,#e9edff 0%,#f5f2ff 100%) fixed}
   <div class="card"><h2>Daily Activity Level</h2><div class="actgrid" id="actGrid"></div></div>
   <div class="card">
     <label for="occ" style="margin-top:0">Occupation</label><input id="occ" placeholder="e.g. Teacher">
-    <label>Working hours</label><div class="trow"><input id="ws" type="time"><span>to</span><input id="we" type="time"></div>
     <div class="grid"><div><label for="wake">Wake-up time</label><input id="wake" type="time"></div><div><label for="bed">Bed time</label><input id="bed" type="time"></div></div>
   </div>
   <div class="card"><h2>Habits &amp; Preferences</h2><div id="habits"></div></div>
@@ -995,19 +994,21 @@ $("saveProfile").onclick = function(){
   var all = load("fit_profiles", {});
   all[user.email] = Object.assign({}, all[user.email] || {}, p, { updated: Date.now() });
   save("fit_profiles", all);
-  msg.style.color = "var(--accent)"; msg.textContent = "Saved ✓";
+  msg.style.color = "var(--good, #16a34a)"; msg.textContent = "Saved ✓";
+  var _st = Date.now(); msg._st = _st;
   if (window.FT_PROFILE_SYNC && window.FT_PROFILE_SYNC.saveSection) {
     window.FT_PROFILE_SYNC.saveSection('basic', all[user.email], { silent: true }).then(function(r){
-      if (r && r.ok) { msg.style.color = "var(--accent)"; msg.textContent = "Saved & synced ✓"; }
+      if (msg._st !== _st) return;
+      if (r && r.ok) { msg.style.color = "var(--good, #16a34a)"; msg.textContent = "Saved & synced ✓"; }
       else if (r && r.error) { msg.style.color = "#dc2626"; msg.textContent = r.error; }
     });
   }
-  setTimeout(function(){ if (/^Saved/.test(msg.textContent)) { msg.textContent = ""; msg.style.color = ""; } }, 3000);
+  setTimeout(function(){ if (msg._st === _st && /^Saved/.test(msg.textContent)) { msg.textContent = ""; msg.style.color = ""; } }, 4000);
   fillProfile(user); updateBMI(all[user.email]);
 };
 var ACT = [['Sedentary','🪑','Little or no exercise'],['Lightly Active','🚶','1–3 days/week'],['Moderately Active','🏃','3–5 days/week'],['Very Active','🏋️','6–7 days/week'],['Extra Active','🔥','Very hard exercise / physical job']];
 var HAB = [['smoking','🚭','Smoking',['Non-smoker','Former smoker','Smoker']],['alcohol','🍷','Alcohol Consumption',['Never','Occasionally','Regularly']],['water','💧','Water Drinking Habit',['Under 1.5 L / day','1.5 – 2.5 L / day','2.5 – 3 L / day','3+ L / day']],['stress','🧘','Stress Level',['Low','Moderate','High']],['exp','🏅','Exercise Experience',['Beginner','Under 1 year','1 – 2 years','3 – 5 years','5+ years']],['pref','👟','Workout Preference',['Home','Gym','Gym & Home','Outdoors']],['time','⏱️','Available Workout Time',['Under 30 mins / day','30 – 45 mins / day','45 – 60 mins / day','60+ mins / day']]];
-var LF = ['occ','ws','we','wake','bed'];
+var LF = ['occ','wake','bed'];
 var act = -1;
 $('actGrid').innerHTML = ACT.map(function(a, i){ return '<div class="act" data-i="' + i + '"><div class="ic">' + a[1] + '</div><b>' + a[0] + '</b><span>' + a[2] + '</span></div>'; }).join('');
 $('habits').innerHTML = HAB.map(function(h){ return '<div class="hrow"><span class="ic">' + h[1] + '</span><label for="h_' + h[0] + '">' + h[2] + '</label><select id="h_' + h[0] + '"><option value="">Select</option>' + h[3].map(function(o){ return '<option>' + o.replace('&', '&amp;') + '</option>'; }).join('') + '</select></div>'; }).join('');
@@ -1024,16 +1025,18 @@ $('saveLife').onclick = function(){
   var p = { act: act };
   LF.forEach(function(k){ p[k] = $(k).value.trim(); });
   HAB.forEach(function(h){ p[h[0]] = $('h_' + h[0]).value; });
-  var all = load('fit_life', {}); p._d = dkey(); p.updated = Date.now(); all[user.email] = p; save('fit_life', all);
-  if (window.FT_PROGRESS_SYNC && window.FT_PROGRESS_SYNC.saveRecord) window.FT_PROGRESS_SYNC.saveRecord('life', p._d, 'd_life_' + p._d, p);
-  var m = $('lmsg'); m.style.color = 'var(--accent)'; m.textContent = 'Saved ✓';
+  var all = load('fit_life', {}); p._d = dkey(); p.updated = Date.now(); all[user.email] = Object.assign({}, all[user.email] || {}, p); save('fit_life', all);
+  if (window.FT_PROGRESS_SYNC && window.FT_PROGRESS_SYNC.saveRecord) window.FT_PROGRESS_SYNC.saveRecord('life', p._d, 'd_life_' + p._d, all[user.email]);
+  var m = $('lmsg'); m.style.color = 'var(--good, #16a34a)'; m.textContent = 'Saved ✓';
+  var _st = Date.now(); m._st = _st;
   if (window.FT_PROFILE_SYNC && window.FT_PROFILE_SYNC.saveSection) {
-    window.FT_PROFILE_SYNC.saveSection('lifestyle', p, { silent: true }).then(function(r){
-      if (r && r.ok) { m.style.color = 'var(--accent)'; m.textContent = 'Saved & synced ✓'; }
+    window.FT_PROFILE_SYNC.saveSection('lifestyle', all[user.email], { silent: true }).then(function(r){
+      if (m._st !== _st) return;
+      if (r && r.ok) { m.style.color = 'var(--good, #16a34a)'; m.textContent = 'Saved & synced ✓'; }
       else if (r && r.error) { m.style.color = '#dc2626'; m.textContent = r.error; }
     });
   }
-  setTimeout(function(){ if (/^Saved/.test(m.textContent)) { m.textContent = ''; m.style.color = ''; } }, 3000);
+  setTimeout(function(){ if (m._st === _st && /^Saved/.test(m.textContent)) { m.textContent = ''; m.style.color = ''; } }, 4000);
 };
 $('back').onclick = function(){ if (sub === 'sp') { sub = 'settings'; showPg(); window.scrollTo(0, 0); } else if (sub) { sub = ''; showPg(); window.scrollTo(0, 0); } else { tab = 'home'; render(); } };
 $('nav').onclick = function(e){ var b = e.target.closest('button'); if (!b || !b.dataset.t) return; tab = b.dataset.t; sub = ''; showPg(); closeTool(); render(); window.scrollTo(0, 0); };
@@ -1104,14 +1107,16 @@ $('saveHealth').onclick = function(){
   p._d = dkey(); p.updated = Date.now();
   all[user.email] = p; save('fit_health', all);
   if (window.FT_PROGRESS_SYNC && window.FT_PROGRESS_SYNC.saveRecord) window.FT_PROGRESS_SYNC.saveRecord('health', p._d, 'd_health_' + p._d, p);
-  m.style.color = 'var(--accent)'; m.textContent = 'Saved ✓';
+  m.style.color = 'var(--good, #16a34a)'; m.textContent = 'Saved ✓';
+  var _st = Date.now(); m._st = _st;
   if (window.FT_PROFILE_SYNC && window.FT_PROFILE_SYNC.saveSection) {
     window.FT_PROFILE_SYNC.saveSection('health', p, { silent: true }).then(function(r){
-      if (r && r.ok) { m.style.color = 'var(--accent)'; m.textContent = 'Saved & synced ✓'; }
+      if (m._st !== _st) return;
+      if (r && r.ok) { m.style.color = 'var(--good, #16a34a)'; m.textContent = 'Saved & synced ✓'; }
       else if (r && r.error) { m.style.color = '#dc2626'; m.textContent = r.error; }
     });
   }
-  setTimeout(function(){ if (/^Saved/.test(m.textContent)) { m.textContent = ''; m.style.color = ''; } }, 3000);
+  setTimeout(function(){ if (m._st === _st && /^Saved/.test(m.textContent)) { m.textContent = ''; m.style.color = ''; } }, 4000);
 };
 var GL = [['steps','👣','Daily Steps Goal','steps',10000,1000,50000,100],['burn','🔥','Calorie Burn Goal','kcal',500,50,5000,10],['wmin','⏱️','Workout Duration Goal','mins',60,5,300,5],['water','💧','Water Intake Goal','L',2.5,0.5,10,0.1],['sleep','🌙','Sleep Goal','hours',8,3,14,0.5]];
 $('goals').innerHTML = GL.map(function(g){ return '<div class="grow"><span class="ic">' + g[1] + '</span><div class="gl"><b>' + g[2] + '</b><span>' + g[3] + '</span></div><input type="number" inputmode="decimal" id="g_' + g[0] + '" min="' + g[5] + '" max="' + g[6] + '" step="' + g[7] + '" placeholder="' + g[4] + '"></div>'; }).join('');
@@ -1134,14 +1139,16 @@ $('saveGoals').onclick = function(){
   }
   p.updated = Date.now();
   var all = load('fit_goals', {}); all[user.email] = p; save('fit_goals', all);
-  m.style.color = 'var(--accent)'; m.textContent = 'Saved ✓';
+  m.style.color = 'var(--good, #16a34a)'; m.textContent = 'Saved ✓';
+  var _st = Date.now(); m._st = _st;
   if (window.FT_PROFILE_SYNC && window.FT_PROFILE_SYNC.saveSection) {
     window.FT_PROFILE_SYNC.saveSection('goals', p, { silent: true }).then(function(r){
-      if (r && r.ok) { m.style.color = 'var(--accent)'; m.textContent = 'Saved & synced ✓'; }
+      if (m._st !== _st) return;
+      if (r && r.ok) { m.style.color = 'var(--good, #16a34a)'; m.textContent = 'Saved & synced ✓'; }
       else if (r && r.error) { m.style.color = '#dc2626'; m.textContent = r.error; }
     });
   }
-  setTimeout(function(){ if (/^Saved/.test(m.textContent)) { m.textContent = ''; m.style.color = ''; } }, 3000);
+  setTimeout(function(){ if (m._st === _st && /^Saved/.test(m.textContent)) { m.textContent = ''; m.style.color = ''; } }, 4000);
 };
 var sub = '';
 var PGT = { basic: 'Basic Update', life: 'Lifestyle Profile', health: 'Health Profile', goals: 'Daily Goal Set', settings: 'Settings' };
@@ -1150,7 +1157,16 @@ function showPg(){
   Object.keys(PGT).forEach(function(k){ $('pg_' + k).classList.toggle('hidden', k !== sub); });
   $('ptitle').textContent = sub ? PGT[sub] : 'Profile';
 }
-$('pmenu').onclick = function(e){ var b = e.target.closest('.mi'); if (!b) return; sub = b.dataset.pg; showPg(); if (sub === 'basic') buOpen(); window.scrollTo(0, 0); };
+$('pmenu').onclick = function(e){
+  var b = e.target.closest('.mi'); if (!b) return;
+  sub = b.dataset.pg; showPg();
+  var u = load('fit_session', null);
+  if (sub === 'basic') buOpen();
+  else if (u && sub === 'life') { fillLife(u); if ($('lmsg')) $('lmsg').textContent = ''; }
+  else if (u && sub === 'health') { fillHealth(u); if ($('hmsg')) $('hmsg').textContent = ''; }
+  else if (u && sub === 'goals') { fillGoals(u); if ($('gmsg')) $('gmsg').textContent = ''; }
+  window.scrollTo(0, 0);
+};
 function fillAvatar(user){
   $('pname').textContent = user.name;
   $('semail').textContent = user.email;
@@ -1622,7 +1638,7 @@ function mSave(){
   try { if (window.FT_SYNC && window.FT_SYNC.now) window.FT_SYNC.now(); } catch (e) {}
   mm.copied = ''; mm.gPt = -1;
   mRender({}); mMap(); mGraph(); mTable();
-  m.style.color = 'var(--accent)'; m.textContent = 'Saved ✓';
+  m.style.color = 'var(--good, #16a34a)'; m.textContent = 'Saved ✓';
   setTimeout(function(){ m.textContent = ''; m.style.color = ''; }, 2000);
 }
 $('tbody').addEventListener('click', function(e){
@@ -1972,7 +1988,7 @@ function trReportBody(r){
 function trStep1(){
   var d = TD, cl = {}, u = load('fit_session', null);
   trRecs().forEach(function(r){ cl[r.client] = 1; }); if (u) cl[u.name] = 1;
-  var pb = function(w, t, src){ return '<div class="card"><h2>' + t + '</h2><div class="pbox" style="aspect-ratio:3/4;max-height:360px;margin:0 auto">' + (src ? '<img src="' + esc(src) + '" alt="' + t + '" style="width:100%;height:100%;object-fit:cover">' : '<span class="mut">No photo selected</span>') + '</div><div class="trow" style="margin-top:10px;flex-wrap:wrap"><span class="upl"><span class="btnlike">' + (src ? 'Replace photo' : 'Select photo') + '</span><input id="tr_f' + w + '" type="file" accept="image/*"></span>' + (src ? '<button type="button" class="trbo" data-tr="crop" data-w="' + w + '" style="width:auto;margin:0;padding:10px 14px">Crop / Adjust</button><button type="button" class="link" data-tr="rm" data-w="' + w + '" style="width:auto;margin:0">Remove</button>' : '') + '</div></div>'; };
+  var pb = function(w, t, src){ return '<div class="card"><h2>' + t + '</h2><div class="pbox" style="aspect-ratio:3/4;max-height:360px;margin:0 auto">' + (src ? '<img src="' + esc(src) + '" alt="' + t + '" style="width:100%;height:100%;object-fit:cover">' : '<span class="mut">No photo selected</span>') + '</div><div class="trow" style="margin-top:10px;flex-wrap:wrap"><span class="upl"><span class="btnlike">' + (src ? 'Replace photo' : 'Select photo') + '</span><input id="tr_f' + w + '" type="file" accept="image/*"></span>' + (src ? '<button type="button" class="trbo" data-tr="crop" data-w="' + w + '" style="width:auto;margin:0;padding:10px 14px">Crop Again</button><button type="button" class="link" data-tr="rm" data-w="' + w + '" style="width:auto;margin:0">Remove</button>' : '') + '</div></div>'; };
   return '<div class="card"><h2>Choose Poster Template</h2><div class="mut" style="font-size:12px">Pick a clean design — your photos, months and weights fill in automatically.</div>' + trTplPickerHtml(d.tpl, 'tpl') + '</div>' +
     '<div class="card"><label for="tr_client" style="margin-top:0">Name</label><input id="tr_client" list="tr_cl" value="' + esc(d.client) + '" placeholder="Your name"><datalist id="tr_cl">' + Object.keys(cl).map(function(n){ return '<option value="' + esc(n) + '">'; }).join('') + '</datalist><label for="tr_title">Title (optional)</label><input id="tr_title" value="' + esc(d.title) + '" placeholder="e.g. My 7-Month Transformation"></div>' + pb('b', 'Before photo', d.bp) + pb('a', 'After photo', d.ap) + '<div class="card"><h2>Photo guidelines</h2><div class="fm">✓ Use similar lighting and camera angles<br>✓ Keep a similar distance from the camera<br>✓ Drag to position and zoom to crop cleanly before saving</div></div>';
 }
@@ -2046,7 +2062,7 @@ function trCropDraw(){
   g.strokeStyle = 'rgba(255,255,255,.35)'; g.lineWidth = 1;
   g.strokeRect(0.5, 0.5, CW - 1, CH - 1);
 }
-function trCropClose(){ var o = document.getElementById('trc_ov'); if (o) o.remove(); TRC = null; }
+function trCropClose(){ var o = document.getElementById('trc_ov'); if (o) o.remove(); try { document.body.style.overflow = ''; } catch (e) {} TRC = null; }
 function trCropOpen(src, w){
   var im = new Image();
   if (/^https?:/.test(src)) im.crossOrigin = 'anonymous';
@@ -2055,13 +2071,15 @@ function trCropOpen(src, w){
     trCropClose();
     TRC = { im: im, w: w, z: 1, x: 0, y: 0 };
     var ov = document.createElement('div'); ov.className = 'bu-ov'; ov.id = 'trc_ov';
-    ov.innerHTML = '<div class="bu-sh"><h2>Adjust ' + (w === 'b' ? 'Before' : 'After') + ' photo</h2>' +
-      '<canvas id="trc_c" width="270" height="360" style="width:270px;max-width:100%;aspect-ratio:3/4;border-radius:16px;display:block;margin:0 auto;touch-action:none;background:#0f172a"></canvas>' +
+    ov.style.zIndex = '500';
+    ov.innerHTML = '<div class="bu-sh" style="padding-bottom:calc(28px + env(safe-area-inset-bottom,0px))"><h2 style="margin:0 0 10px">Adjust ' + (w === 'b' ? 'Before' : 'After') + ' photo</h2>' +
+      '<canvas id="trc_c" width="270" height="360" style="width:auto;height:min(44vh,340px);max-width:100%;aspect-ratio:3/4;border-radius:16px;display:block;margin:0 auto;touch-action:none;background:#0f172a"></canvas>' +
       '<div class="mut" style="text-align:center;font-size:12px;margin-top:8px">Drag to reposition, use slider to zoom</div>' +
-      '<label for="trc_z">Zoom (<span id="trc_zv">1.0</span>x)</label><input id="trc_z" type="range" min="1" max="3" step="0.05" value="1">' +
-      '<div class="grid" style="margin-top:8px"><button type="button" class="trbo" id="trc_rs" style="margin:0">Reset</button><button type="button" class="trbo" id="trc_cx" style="margin:0">Cancel</button></div>' +
-      '<button type="button" class="trb" id="trc_dn" style="margin-top:10px">Use Photo</button></div>';
+      '<label for="trc_z" style="margin-top:8px">Zoom (<span id="trc_zv">1.0</span>x)</label><input id="trc_z" type="range" min="1" max="3" step="0.05" value="1" style="margin:4px 0 10px">' +
+      '<div class="grid" style="margin-top:6px;gap:8px"><button type="button" class="trbo" id="trc_rs" style="margin:0">Crop Again</button><button type="button" class="trbo" id="trc_cx" style="margin:0">Cancel</button></div>' +
+      '<button type="button" class="trb" id="trc_dn" style="margin-top:10px">Done / Save</button></div>';
     document.body.appendChild(ov);
+    try { document.body.style.overflow = 'hidden'; } catch (e) {}
     var c = ov.querySelector('#trc_c'), z = ov.querySelector('#trc_z'), zv = ov.querySelector('#trc_zv'), sx = 0, sy = 0, drag = false;
     c.onpointerdown = function(e){ drag = true; sx = e.clientX; sy = e.clientY; try { c.setPointerCapture(e.pointerId); } catch (x) {} };
     c.onpointermove = function(e){ if (!drag) return; var rc = c.getBoundingClientRect(), fx = c.width / (rc.width || c.width); TRC.x += (e.clientX - sx) * fx; TRC.y += (e.clientY - sy) * fx; sx = e.clientX; sy = e.clientY; trCropDraw(); };
@@ -2473,18 +2491,70 @@ function buEdit(k){
   else if (k === 'startW') buNumSheet('startW', 'Starting Weight', 'kg', 30, 250, function(x){ return trR1(x * 2.20462) + ' lb'; }, function(x){ return d.targetW !== '' && x === +d.targetW ? 'Starting weight must be different from target weight.' : ''; });
   else if (k === 'targetW') buNumSheet('targetW', 'Target Weight', 'kg', 30, 250, function(x){ return trR1(x * 2.20462) + ' lb'; }, function(x){ return d.startW !== '' && x === +d.startW ? 'Target weight must be different from starting weight.' : ''; });
   else if (k === 'fitnessGoal') {
-    var fgOpts = '<option value="">Select fitness goal</option>' + FGOALS.map(function(g){ return '<option value="' + esc(g) + '"' + (g === d.fitnessGoal ? ' selected' : '') + '>' + esc(g) + '</option>'; }).join('');
+    var saveGoalNow = function(goalVal, goalOther){
+      var su = load('fit_session', null);
+      d.fitnessGoal = goalVal;
+      d.fitnessGoalOther = goalVal === 'Other (Specify)' ? String(goalOther || '').trim() : '';
+      BU.o.fitnessGoal = d.fitnessGoal;
+      BU.o.fitnessGoalOther = d.fitnessGoalOther;
+      if (su && su.email) {
+        var allP = load('fit_profiles', {}), curP = allP[su.email] || {}, now = Date.now(), gd = buGoalTxt(d);
+        var np = Object.assign({}, curP, { fitnessGoal: d.fitnessGoal, fitnessGoalOther: d.fitnessGoalOther, goalDisplay: gd, updated: now });
+        if (!curP.created) np.created = now;
+        allP[su.email] = np;
+        save('fit_profiles', allP);
+        if (gd) {
+          try {
+            var tcAll = load('fit_tclients', {}), tcCh = false;
+            Object.keys(tcAll).forEach(function(te){ (tcAll[te] || []).forEach(function(cl){ if (cl && String(cl.email || '').toLowerCase() === String(su.email).toLowerCase()) { cl.goal = gd; cl.cloudGoal = gd; tcCh = true; } }); });
+            if (tcCh) localStorage.setItem('fit_tclients', JSON.stringify(tcAll));
+          } catch (x) {}
+        }
+        buClose(); buRender(); buMsg('Saved ✓', true);
+        if (window.FT_PROFILE_SYNC && window.FT_PROFILE_SYNC.saveSection) {
+          window.FT_PROFILE_SYNC.saveSection('basic', np, { silent: true }).then(function(r){
+            if (r && r.ok) buMsg('Saved & synced ✓', true);
+            else if (r && r.error) buMsg(r.error, false);
+          });
+        }
+      } else { buClose(); buRender(); }
+    };
+    buClose();
+    var ov = document.createElement('div'); ov.className = 'bu-ov'; ov.id = 'bu_ov';
     var showOw = d.fitnessGoal === 'Other (Specify)';
-    buSheet('Fitness Goal', '<label for="bs_fg" style="margin-top:0">Primary Fitness Goal</label><select id="bs_fg">' + fgOpts + '</select><div id="bs_fg_ow" class="' + (showOw ? '' : 'hidden') + '"><label for="bs_fgo">Specify your fitness goal</label><input id="bs_fgo" maxlength="80" placeholder="Enter your fitness goal" value="' + esc(d.fitnessGoalOther || '') + '"></div>', function(){
-      var sel = val('bs_fg'), oth = val('bs_fgo').trim();
-      if (sel === 'Other (Specify)' && !oth) return 'Please specify your fitness goal.';
-      d.fitnessGoal = sel;
-      d.fitnessGoalOther = sel === 'Other (Specify)' ? oth : '';
-      return '';
-    }, function(ov){
-      var s = ov.querySelector('#bs_fg'), w = ov.querySelector('#bs_fg_ow'), i = ov.querySelector('#bs_fgo');
-      s.onchange = function(){ var on = s.value === 'Other (Specify)'; w.classList.toggle('hidden', !on); if (on && i) i.focus(); };
-    });
+    ov.innerHTML = '<div class="bu-sh"><h2>Fitness Goal</h2>' +
+      '<div id="bs_fg_list" style="max-height:48vh;overflow-y:auto;padding-right:2px">' +
+      FGOALS.map(function(g){ return '<button type="button" class="bu-opt' + (g === d.fitnessGoal ? ' on' : '') + '" data-fg="' + esc(g) + '">' + esc(g) + '</button>'; }).join('') +
+      '</div>' +
+      '<div id="bs_fg_ow" class="' + (showOw ? '' : 'hidden') + '" style="margin-top:10px">' +
+      '<label for="bs_fgo" style="margin-top:0">Specify your fitness goal</label>' +
+      '<input id="bs_fgo" maxlength="80" placeholder="Enter your fitness goal" value="' + esc(d.fitnessGoalOther || '') + '">' +
+      '<div class="err" id="bu_serr"></div>' +
+      '<button type="button" id="bs_fg_save" style="margin-top:10px">Save</button></div>' +
+      '<button type="button" class="trbo" id="bu_cx" style="margin-top:10px">Cancel</button></div>';
+    document.body.appendChild(ov);
+    ov.onclick = function(e){
+      if (e.target === ov || e.target.id === 'bu_cx') return buClose();
+      var b = e.target.closest('[data-fg]');
+      if (b) {
+        var sel = b.dataset.fg;
+        if (sel === 'Other (Specify)') {
+          Array.prototype.forEach.call(ov.querySelectorAll('[data-fg]'), function(x){ x.classList.toggle('on', x === b); });
+          var ow = ov.querySelector('#bs_fg_ow'), inp = ov.querySelector('#bs_fgo');
+          if (ow) ow.classList.remove('hidden');
+          if (inp) inp.focus();
+        } else {
+          saveGoalNow(sel, '');
+        }
+        return;
+      }
+      if (e.target.id === 'bs_fg_save') {
+        var oth = (ov.querySelector('#bs_fgo') || {}).value || '';
+        oth = oth.trim();
+        if (!oth) { var er = ov.querySelector('#bu_serr'); if (er) er.textContent = 'Please specify your fitness goal.'; return; }
+        saveGoalNow('Other (Specify)', oth);
+      }
+    };
   }
   else if (k === 'level') buPick('Fitness level', LVS.map(function(g){ return { v: g, t: g }; }), d.level, function(v){ d.level = v; });
   else if (k === 'lang') buPick('Preferred language', LANGS.map(function(g){ return { v: g, t: g }; }), d.lang, function(v){ d.lang = v; });
@@ -2568,10 +2638,10 @@ function buSave(){
       ['startW', 'targetW'].forEach(function(k){ if (String(eff[k]) !== String(o[k])) { var GL = load('fit_goalchg', {}); (GL[u.email] = GL[u.email] || []).push({ t: now, d: dkey(), f: k === 'startW' ? 'start' : 'target', from: o[k] === '' || o[k] == null ? null : +o[k], to: +eff[k] }); localStorage.setItem('fit_goalchg', JSON.stringify(GL)); } });
       localStorage.setItem('fit_users', JSON.stringify(us));
       localStorage.setItem('fit_session', JSON.stringify(Object.assign({}, u, { name: name, email: u.email })));
-      ok = true; msg = 'Profile Updated Successfully!';
+      ok = true; msg = 'Saved ✓ Profile Updated Successfully!';
       if (window.FT_PROFILE_SYNC && window.FT_PROFILE_SYNC.saveSection) {
         window.FT_PROFILE_SYNC.saveSection('basic', np, { fullName: name, silent: true }).then(function(r){
-          if (r && r.ok) buMsg('Profile Updated & Synced ✓', true);
+          if (r && r.ok) buMsg('Saved & synced ✓', true);
           else if (r && r.error) buMsg(r.error, false);
         });
       }
@@ -2597,7 +2667,7 @@ var SUP = {
   supportEmail: '',
   storeUrl: { android: '', ios: '' },
   appLink: '',
-  appVersion: '2.2.6',
+  appVersion: '2.2.7',
   cats: ['Account Problem', 'Workout Related', 'Nutrition Related', 'Fitness Assessment', 'Body Transformation', 'App Technical Issue', 'Other'],
   about: {
     intro: 'BT Fit Track is a fitness management platform designed to help individuals and fitness trainers manage workouts, nutrition, fitness assessments and transformation journeys in one place.',
@@ -2608,7 +2678,7 @@ var SUP = {
   },
   terms: { updated: '', sections: [] },
   privacy: { updated: '', sections: [] },
-  releases: [{ v: '2.2.6', date: '2026-12-28', title: 'Poster photo size options (1:1, 3:4, 9:16)', desc: 'Choose your ideal transformation poster size before saving or sharing.', features: ['Added 1:1 (Square), 3:4 (Portrait), and 9:16 (Story) size options for Body Transformation posters', 'Available on Live Preview, Saved view, Detail screen, and Before vs After comparison', 'Seamless template backgrounds with zero black bars or cropping across all 6 templates'] }, { v: '2.2.5', date: '2026-12-28', title: 'Body Transformation Poster Templates', desc: 'Choose from 6 clean poster designs with live photo & weight previews.', features: ['6 plain transformation poster templates (Crimson Impact, Charcoal Blaze, Neon Cyber, Midnight Flame, Clean Studio, Teal & Orange)', 'Zero sample people, competitor brands or leftover text — only clean layouts, colours and accents', 'Live poster preview updates automatically as you change photos, weights, units, months or templates', 'Auto-calculates total weight lost, gained or maintained with transparent BT FitTrack footer branding', 'Switch templates anytime on saved transformations and save (PNG/JPEG) or share directly'] }, { v: '2.2.4', date: '2026-12-28', title: 'Body Transformation overhaul & 5-tab nav', desc: 'Interactive photo cropper, weight/length units, month selection, transparent branded posters, and permanent Supabase sync.', features: ['Body Transformation: drag-and-zoom cropping for Before & After photos', 'Only Weight is required; Body fat, waist, chest, arms, thighs and hips are optional, with kg/lbs and cm/in conversion', 'Replaced date pickers with Before Month and After Month selectors', 'Removed PDF export; fixed Save Poster (PNG/JPEG) and Share Poster on Android & Web with auto-saved posters inside history', 'Added transparent BT FitTrack logo branding on the poster footer', 'Permanent Supabase Storage & database sync for transformations and saved posters across devices'] }, { v: '2.2.3', date: '2026-12-27', title: 'Permanent history, daily deduplication & reviews', desc: 'Reliable permanent Supabase history, permanent review status, and one latest entry per day.', features: ['Trainer App → Progress Tracking now has a Review button directly below the latest submission for Today’s Log, Lifestyle Profile, Health Profile, Body Composition, Body Measurements and Fitness Assessments', 'Historical Records are now view-only (status badge & expandable details without duplicate Review buttons)', 'Body Composition colour indicators: green for normal range, red for above or below normal range', 'Permanent Supabase storage for all historical records and trainer review statuses across restarts, logout/login and devices', 'One latest entry per day across all 6 tracking sections — same-day updates replace that day’s displayed entry cleanly'], improvements: ['Sequential versioning updated to 2.2.3 across app and Android build'], fixes: ['Fixed review statuses reverting to Pending after syncing or restarting', 'Fixed historical records disappearing on new logins or devices'] }, { v: '2.2.1', date: '2026-12-27', title: 'Cloud profile sync & name updates', desc: 'Permanent Supabase storage for profiles, goals and settings with automatic name sync.', features: ['Client Basic Update, Lifestyle Profile, Health Profile, Daily Goal Set and Settings now save permanently to Supabase and restore on any device', 'Trainer profile and settings stay synced across phones and browsers without overwriting cloud data', 'Updating your full name in Basic Update automatically updates your name in Trainer App → My Clients', 'Clear offline and sync-error messages so changes are never silently lost'], improvements: ['Preserved existing client IDs, links and history on profile updates'], fixes: ['Fixed Client App About screen displaying an outdated version number', 'Fixed Basic Update dropping account role metadata when saving'] }, { v: '2.2.0', date: '2026-12-26', title: 'Achievements, challenges & rewards', desc: 'Earn points and badges, join challenges and redeem rewards.', features: ['Nutrition Log: offline food DB, macros, diet streak, Water/Supplements/Habits, AI Assistant, Meal Planner, Reports & PDF diet plans', 'Trainer Nutrition Monitoring with targets, feedback and review', 'Achievements & Rewards: automatic badges, points and trainer awards (badges, certificates, rewards, bonus points)', 'Challenges from your trainer, a Reward Store with approval-based redemption and weekly / monthly / all-time leaderboards', 'New Weekly Goal Champion badge (50 points per completed weekly goal); Goal Crusher now needs 3 weekly goals', 'Home 6-card dashboard and redesigned Assessment hub'] }, { v: '2.0.0', date: '2026-12-17', title: 'Version 2', desc: 'Weekly schedules, a 700+ exercise library and simpler workout logging.', features: ['Workout Management redesigned into four sections: Weekly Schedule, Exercise Library, Assigned Workouts, Progress & Performance', 'Weekly Mon–Sun schedules with copy-day, reuse and publish, shown in the client app', 'Exercise Library imported with 700+ exercises, images, muscles, equipment and instructions (data by RepDB)', 'Reminder 3 days before a schedule expires'] }, { v: '1.0.0', date: '2026-11-12', title: 'First release', desc: 'The first version of BT Fit Track.', features: ['Home dashboard with Today\u2019s Log, daily goals and a progress chart', 'Body Composition (BMI, body fat, muscle mass, visceral fat) and Body Measurements', 'Physical Fitness Assessment with scoring, history and comparison', 'Body Transformation with photo comparison, PDF report and poster', 'Profile: Basic Update with photo, Lifestyle, Health and Daily Goals', 'Support & About section'], improvements: [], fixes: [] }],
+  releases: [{ v: '2.2.7', date: '2026-12-28', title: 'Accent gradients, crop fix & profile save improvements', desc: '7 Client App bug fixes and appearance upgrades.', features: ['Basic Update: tapping a Fitness Goal now saves immediately and closes the popup', 'Body Transformation: fixed photo cropper bottom navigation overlap with clear Done / Save, Crop Again, and Cancel buttons', 'Nutrition Log: buttons, tabs, rings, progress bars, and charts now follow your selected accent colour or gradient', 'Assessments: consistent accent colour & gradient across Body Composition, Body Measurements, and Fitness Assessments', 'Appearance Settings: added Solid Colour / Gradient toggle with 6 curated gradients', 'Lifestyle Profile: removed Working Hours field', 'Profile sections (Basic Update, Lifestyle, Health, Daily Goal Set): always refresh saved data on open and show green Saved ✓ confirmation'] }, { v: '2.2.6', date: '2026-12-28', title: 'Poster photo size options (1:1, 3:4, 9:16)', desc: 'Choose your ideal transformation poster size before saving or sharing.', features: ['Added 1:1 (Square), 3:4 (Portrait), and 9:16 (Story) size options for Body Transformation posters', 'Available on Live Preview, Saved view, Detail screen, and Before vs After comparison', 'Seamless template backgrounds with zero black bars or cropping across all 6 templates'] }, { v: '2.2.5', date: '2026-12-28', title: 'Body Transformation Poster Templates', desc: 'Choose from 6 clean poster designs with live photo & weight previews.', features: ['6 plain transformation poster templates (Crimson Impact, Charcoal Blaze, Neon Cyber, Midnight Flame, Clean Studio, Teal & Orange)', 'Zero sample people, competitor brands or leftover text — only clean layouts, colours and accents', 'Live poster preview updates automatically as you change photos, weights, units, months or templates', 'Auto-calculates total weight lost, gained or maintained with transparent BT FitTrack footer branding', 'Switch templates anytime on saved transformations and save (PNG/JPEG) or share directly'] }, { v: '2.2.4', date: '2026-12-28', title: 'Body Transformation overhaul & 5-tab nav', desc: 'Interactive photo cropper, weight/length units, month selection, transparent branded posters, and permanent Supabase sync.', features: ['Body Transformation: drag-and-zoom cropping for Before & After photos', 'Only Weight is required; Body fat, waist, chest, arms, thighs and hips are optional, with kg/lbs and cm/in conversion', 'Replaced date pickers with Before Month and After Month selectors', 'Removed PDF export; fixed Save Poster (PNG/JPEG) and Share Poster on Android & Web with auto-saved posters inside history', 'Added transparent BT FitTrack logo branding on the poster footer', 'Permanent Supabase Storage & database sync for transformations and saved posters across devices'] }, { v: '2.2.3', date: '2026-12-27', title: 'Permanent history, daily deduplication & reviews', desc: 'Reliable permanent Supabase history, permanent review status, and one latest entry per day.', features: ['Trainer App → Progress Tracking now has a Review button directly below the latest submission for Today’s Log, Lifestyle Profile, Health Profile, Body Composition, Body Measurements and Fitness Assessments', 'Historical Records are now view-only (status badge & expandable details without duplicate Review buttons)', 'Body Composition colour indicators: green for normal range, red for above or below normal range', 'Permanent Supabase storage for all historical records and trainer review statuses across restarts, logout/login and devices', 'One latest entry per day across all 6 tracking sections — same-day updates replace that day’s displayed entry cleanly'], improvements: ['Sequential versioning updated to 2.2.3 across app and Android build'], fixes: ['Fixed review statuses reverting to Pending after syncing or restarting', 'Fixed historical records disappearing on new logins or devices'] }, { v: '2.2.1', date: '2026-12-27', title: 'Cloud profile sync & name updates', desc: 'Permanent Supabase storage for profiles, goals and settings with automatic name sync.', features: ['Client Basic Update, Lifestyle Profile, Health Profile, Daily Goal Set and Settings now save permanently to Supabase and restore on any device', 'Trainer profile and settings stay synced across phones and browsers without overwriting cloud data', 'Updating your full name in Basic Update automatically updates your name in Trainer App → My Clients', 'Clear offline and sync-error messages so changes are never silently lost'], improvements: ['Preserved existing client IDs, links and history on profile updates'], fixes: ['Fixed Client App About screen displaying an outdated version number', 'Fixed Basic Update dropping account role metadata when saving'] }, { v: '2.2.0', date: '2026-12-26', title: 'Achievements, challenges & rewards', desc: 'Earn points and badges, join challenges and redeem rewards.', features: ['Nutrition Log: offline food DB, macros, diet streak, Water/Supplements/Habits, AI Assistant, Meal Planner, Reports & PDF diet plans', 'Trainer Nutrition Monitoring with targets, feedback and review', 'Achievements & Rewards: automatic badges, points and trainer awards (badges, certificates, rewards, bonus points)', 'Challenges from your trainer, a Reward Store with approval-based redemption and weekly / monthly / all-time leaderboards', 'New Weekly Goal Champion badge (50 points per completed weekly goal); Goal Crusher now needs 3 weekly goals', 'Home 6-card dashboard and redesigned Assessment hub'] }, { v: '2.0.0', date: '2026-12-17', title: 'Version 2', desc: 'Weekly schedules, a 700+ exercise library and simpler workout logging.', features: ['Workout Management redesigned into four sections: Weekly Schedule, Exercise Library, Assigned Workouts, Progress & Performance', 'Weekly Mon–Sun schedules with copy-day, reuse and publish, shown in the client app', 'Exercise Library imported with 700+ exercises, images, muscles, equipment and instructions (data by RepDB)', 'Reminder 3 days before a schedule expires'] }, { v: '1.0.0', date: '2026-11-12', title: 'First release', desc: 'The first version of BT Fit Track.', features: ['Home dashboard with Today\u2019s Log, daily goals and a progress chart', 'Body Composition (BMI, body fat, muscle mass, visceral fat) and Body Measurements', 'Physical Fitness Assessment with scoring, history and comparison', 'Body Transformation with photo comparison, PDF report and poster', 'Profile: Basic Update with photo, Lifestyle, Health and Daily Goals', 'Support & About section'], improvements: [], fixes: [] }],
   help: [
     { id: 'h1', cat: 'Profile & goals', title: 'Update your profile', body: ['Open the Profile tab and tap Basic Update.', 'Tap any card, such as Full Name or Height, change the value and tap Done.', 'Tap Save Changes at the bottom. Only the fields you changed are updated, and blank optional fields never erase saved information.', 'To change your photo, tap the camera or Change Profile Photo, pick or take a photo, adjust it and save.'] },
     { id: 'h2', cat: 'Profile & goals', title: 'Set daily goals and log your day', body: ['Profile, then Daily Goal Set, lets you set targets for steps, calories burned, workout minutes, water and sleep.', 'On Home, tap Update log to enter today\u2019s numbers. The tiles fill toward your goals, and the bell lists the goals you have not met yet.'] },
@@ -2806,7 +2876,7 @@ var NA = {
   reach: { num: 4, name: 'Sit & Reach', type: 'Flexibility Test', unit: '', ph: '' },
   run: { num: 5, name: '12-Minute Run', type: 'Cardio Endurance Test', unit: 'km', ph: 'Enter distance (km)', int: 0, max: 10, cuts: [1.5, 2.0, 2.4] }
 };
-var NCOL = { squat: '#a78bfa', push: '#3b82f6', plank: '#10b981', reach: '#a78bfa', run: '#3b82f6' };
+var NCOL = { squat: 'var(--accent)', push: 'var(--accent)', plank: 'var(--accent)', reach: 'var(--accent)', run: 'var(--accent)' };
 var SC = { 4: '#16a34a', 3: '#84cc16', 2: '#f97316', 1: '#ef4444' };
 var NLV = [
   { n: 'Needs Improvement', st: 1, c: '#ef4444', r: '5\u20137 / 20' },
@@ -3009,8 +3079,8 @@ function ncard(k){
 function nEnd(){
   var ek = AS.endType === 'burpee' ? 'burpee' : 'run', t = NA[ek];
   var rows = ek === 'run' ? ['\u2265 2.4 km', '2.0\u20132.39 km', '1.5\u20131.99 km', '< 1.5 km'] : ['76+', '51\u201375', '25\u201350', '< 25'];
-  var b = function(k, lab){ return '<button data-et="' + k + '"' + (k === ek ? ' class="on" style="background:#3b82f6"' : '') + '>' + lab + '</button>'; };
-  return '<div class="atc" id="as_end"><div style="display:flex;align-items:center;gap:10px"><span class="nb" style="background:#3b82f6">5</span><div><b style="font-size:17px">Endurance</b><div class="mut" style="font-size:13px">Choose one test</div></div></div><div class="astab">' + b('run', 'A: 12-Minute Run') + b('burpee', 'B: Burpees (2 min)') + '</div><div class="atin"><input id="as_end_in" inputmode="decimal" autocomplete="off" placeholder="' + t.ph + '" value="' + esc(AS.vals.end) + '"><span class="mut">' + t.unit + '</span><div class="asc" id="asc_end"></div></div><div class="err" id="ase_end"></div>' + nTbl(ek === 'run' ? 'Distance covered' : 'Reps (2 min)', rows) + '</div>';
+  var b = function(k, lab){ return '<button data-et="' + k + '"' + (k === ek ? ' class="on" style="background:var(--grad)"' : '') + '>' + lab + '</button>'; };
+  return '<div class="atc" id="as_end"><div style="display:flex;align-items:center;gap:10px"><span class="nb" style="background:var(--grad)">5</span><div><b style="font-size:17px">Endurance</b><div class="mut" style="font-size:13px">Choose one test</div></div></div><div class="astab">' + b('run', 'A: 12-Minute Run') + b('burpee', 'B: Burpees (2 min)') + '</div><div class="atin"><input id="as_end_in" inputmode="decimal" autocomplete="off" placeholder="' + t.ph + '" value="' + esc(AS.vals.end) + '"><span class="mut">' + t.unit + '</span><div class="asc" id="asc_end"></div></div><div class="err" id="ase_end"></div>' + nTbl(ek === 'run' ? 'Distance covered' : 'Reps (2 min)', rows) + '</div>';
 }
 function asEnd(){ var e = $('as_end'); if (e) e.outerHTML = nEnd(); }
 function asBuild(){
@@ -3024,7 +3094,7 @@ function asBuild(){
   var o = '<div class="card" style="padding:12px 16px;display:flex;justify-content:space-between;align-items:center"><span>Scoring chart: <b>' + g + '</b> <span class="mut" style="font-size:12px">' + (auto ? '(from your profile)' : '(selected)') + '</span></span>' + (auto ? '' : '<button class="link" data-asg="reset" style="width:auto;margin:0">Change</button>') + '</div>';
   o += ks.map(ncard).join('') + nEnd();
   var names = ['Squats Endurance', 'Push-Ups', 'Plank', 'Sit & Reach'];
-  o += '<div class="card"><h2>Your Fitness Scores</h2>' + ['squat', 'push', 'plank', 'reach', 'end'].map(function(k, i){ return '<div class="sumrow"><span class="nb" style="width:26px;height:26px;font-size:12px;background:' + (NCOL[k] || '#3b82f6') + '">' + (i + 1) + '</span><span style="flex:1" ' + (k === 'end' ? 'id="ss_lbl"' : '') + '>' + (names[i] || '') + '</span><b id="ss_' + k + '">\u2014</b><span class="mut">/ 4</span></div>'; }).join('') + '</div>';
+  o += '<div class="card"><h2>Your Fitness Scores</h2>' + ['squat', 'push', 'plank', 'reach', 'end'].map(function(k, i){ return '<div class="sumrow"><span class="nb" style="width:26px;height:26px;font-size:12px;background:' + (NCOL[k] || 'var(--accent)') + '">' + (i + 1) + '</span><span style="flex:1" ' + (k === 'end' ? 'id="ss_lbl"' : '') + '>' + (names[i] || '') + '</span><b id="ss_' + k + '">\u2014</b><span class="mut">/ 4</span></div>'; }).join('') + '</div>';
   o += '<div class="card" style="text-align:center"><div style="font-size:34px">\ud83c\udfc6</div><b>Total Score</b><div style="font-size:34px;font-weight:700" id="tot_v">\u2014 / 20</div><div class="pbar"><i id="tot_b" style="width:0%"></i></div><div class="mut" style="margin-top:10px">Overall Fitness Level</div><div style="font-size:18px;font-weight:700" id="lv_n"></div><div id="lv_s" style="margin-top:4px"></div></div>';
   o += '<div class="card"><details class="sc" style="margin-top:0"><summary>Fitness level check</summary><table class="nt"><tr><th>Total score</th><th>Fitness level</th><th>Rating</th></tr>' + NLV.map(function(l, i){ return '<tr id="lvr_' + i + '"><td>' + l.r + '</td><td>' + l.n + '</td><td style="white-space:nowrap">' + nStars(l.st, 13) + '</td></tr>'; }).reverse().join('') + '</table></details></div>';
   o += '<div class="err" id="as_msg"></div><button id="as_save">Submit Assessment</button>';
@@ -3242,7 +3312,7 @@ function bcSpecs(R, un, prev, ui){
   if (!r.val) s = miss('bmr', 'BMR', r);
   else {
     var male4 = g === 'Male', z = r.val;
-    s = { key: 'bmr', title: 'BMR', head: 'BMR = ' + Math.round(z).toLocaleString() + ' kcal/day', sub: 'Estimated resting energy expenditure', gauge: { id: 'bmr', min: 800, max: 3200, segs: [[800, 1400, '#ffe0d2'], [1400, 2000, '#ffc2a8'], [2000, 2600, '#ff9d78'], [2600, 3200, '#ff7043']], val: z, center: 'BMR = ' + Math.round(z), ticks: [1000, 1500, 2000, 2500, 3000] }, rows: ['Equation: Mifflin-St Jeor (' + g + ')', 'Age ' + v.age + ', height ' + L('h') + ', weight ' + bcWt(v.w, un), 'This is resting energy use, not your total daily calorie needs.'].concat(r.old ? ['Age is above the validated range of 15 to 80, so treat this value with extra caution.'] : []), prev: bcPrev(prev, 'bmr', z, 0, ' kcal'), note: 'BMR is the energy the body uses at rest. It has no universal low, normal or high categories, so a neutral scale is used.', det: ['Formula (' + g + '): BMR = (10 \u00d7 weight) + (6.25 \u00d7 height) - (5 \u00d7 age) ' + (male4 ? '+ 5' : '- 161'), 'Entered: weight ' + bcF(v.w, 1) + ' kg, height ' + bcF(v.h, 1) + ' cm, age ' + v.age, 'Substitution: (10 \u00d7 ' + bcF(v.w, 1) + ') + (6.25 \u00d7 ' + bcF(v.h, 1) + ') - (5 \u00d7 ' + v.age + ') ' + (male4 ? '+ 5' : '- 161'), 'Result: ' + bcF(z, 1) + ' kcal/day'] };
+    s = { key: 'bmr', title: 'BMR', head: 'BMR = ' + Math.round(z).toLocaleString() + ' kcal/day', sub: 'Estimated resting energy expenditure', gauge: { id: 'bmr', min: 800, max: 3200, segs: [[800, 1400, '#e5e7eb'], [1400, 2000, '#cbd5e1'], [2000, 2600, '#94a3b8'], [2600, 3200, '#64748b']], val: z, center: 'BMR = ' + Math.round(z), ticks: [1000, 1500, 2000, 2500, 3000] }, rows: ['Equation: Mifflin-St Jeor (' + g + ')', 'Age ' + v.age + ', height ' + L('h') + ', weight ' + bcWt(v.w, un), 'This is resting energy use, not your total daily calorie needs.'].concat(r.old ? ['Age is above the validated range of 15 to 80, so treat this value with extra caution.'] : []), prev: bcPrev(prev, 'bmr', z, 0, ' kcal'), note: 'BMR is the energy the body uses at rest. It has no universal low, normal or high categories, so a neutral scale is used.', det: ['Formula (' + g + '): BMR = (10 \u00d7 weight) + (6.25 \u00d7 height) - (5 \u00d7 age) ' + (male4 ? '+ 5' : '- 161'), 'Entered: weight ' + bcF(v.w, 1) + ' kg, height ' + bcF(v.h, 1) + ' cm, age ' + v.age, 'Substitution: (10 \u00d7 ' + bcF(v.w, 1) + ') + (6.25 \u00d7 ' + bcF(v.h, 1) + ') - (5 \u00d7 ' + v.age + ') ' + (male4 ? '+ 5' : '- 161'), 'Result: ' + bcF(z, 1) + ' kcal/day'] };
   }
   out.push(s);
   var PM = { bmi: [R.bmi.val, 1, '', 1], bf: [R.bf.val, 1, ' %', 1], lbm: [R.lbm.pri, 1, ' kg', -1], fm: [R.fm && R.fm.val, 1, ' kg', 1], whr: [R.whr.val, 2, '', 1], bmr: [R.bmr.val, 0, ' kcal/day', 0] };
@@ -4759,7 +4829,7 @@ function nativeItems(email){
   if (lf) {
     var AC = ['Sedentary', 'Lightly Active', 'Moderately Active', 'Very Active', 'Extra Active'], HB = [['smoking', 'Smoking'], ['alcohol', 'Alcohol consumption'], ['water', 'Water drinking habit'], ['stress', 'Stress level']];
     var ld = lf._d || today();
-    var xl = xs([['Daily activity level', typeof lf.act === 'number' && lf.act >= 0 ? AC[lf.act] : ''], ['Occupation', lf.occ], ['Work start time', lf.ws], ['Work end time', lf.we], ['Wake-up time', lf.wake], ['Bed time', lf.bed]].concat(HB.map(function(h){ return [h[1], lf[h[0]]]; }), Object.keys(lf).filter(function(k){ return ['act', 'occ', 'ws', 'we', 'wake', 'bed', 'smoking', 'alcohol', 'water', 'stress', 'updated', '_d'].indexOf(k) < 0; }).map(function(k){ return [k.charAt(0).toUpperCase() + k.slice(1), lf[k]]; })));
+    var xl = xs([['Daily activity level', typeof lf.act === 'number' && lf.act >= 0 ? AC[lf.act] : ''], ['Occupation', lf.occ], ['Wake-up time', lf.wake], ['Bed time', lf.bed]].concat(HB.map(function(h){ return [h[1], lf[h[0]]]; }), Object.keys(lf).filter(function(k){ return ['act', 'occ', 'ws', 'we', 'wake', 'bed', 'smoking', 'alcohol', 'water', 'stress', 'updated', '_d'].indexOf(k) < 0; }).map(function(k){ return [k.charAt(0).toUpperCase() + k.slice(1), lf[k]]; })));
     if (xl.length) out.push({ sec: 'life', id: 'd_life_' + ld, d: ld, t: lf.updated || undefined, data: {}, x: xl });
   }
   var hl = load('fit_health', {})[email];
@@ -4818,7 +4888,7 @@ window.tProgFormatOne = function(sec, d, r, rt){
     x = xs([['Steps', r.steps], ['Calories Burned', r.burn, 'kcal'], ['Workout Duration', r.wmin, 'minutes'], ['Nutrition Log (Diet)', r.diet]].concat([['Water', wt], ['Sleep', r.sleep, 'hours'], ['Mood / Energy', r.mood ? (MO[r.mood] ? MO[r.mood] + ' ' : '') + r.mood : '']]));
   } else if (sec === 'life') {
     var AC = ['Sedentary', 'Lightly Active', 'Moderately Active', 'Very Active', 'Extra Active'], HB = [['smoking', 'Smoking'], ['alcohol', 'Alcohol consumption'], ['water', 'Water drinking habit'], ['stress', 'Stress level']];
-    x = xs([['Daily activity level', typeof r.act === 'number' && r.act >= 0 ? AC[r.act] : ''], ['Occupation', r.occ], ['Work start time', r.ws], ['Work end time', r.we], ['Wake-up time', r.wake], ['Bed time', r.bed]].concat(HB.map(function(h){ return [h[1], r[h[0]]]; }), Object.keys(r).filter(function(k){ return ['act', 'occ', 'ws', 'we', 'wake', 'bed', 'smoking', 'alcohol', 'water', 'stress', 'updated', '_d'].indexOf(k) < 0; }).map(function(k){ return [k.charAt(0).toUpperCase() + k.slice(1), r[k]]; })));
+    x = xs([['Daily activity level', typeof r.act === 'number' && r.act >= 0 ? AC[r.act] : ''], ['Occupation', r.occ], ['Wake-up time', r.wake], ['Bed time', r.bed]].concat(HB.map(function(h){ return [h[1], r[h[0]]]; }), Object.keys(r).filter(function(k){ return ['act', 'occ', 'ws', 'we', 'wake', 'bed', 'smoking', 'alcohol', 'water', 'stress', 'updated', '_d'].indexOf(k) < 0; }).map(function(k){ return [k.charAt(0).toUpperCase() + k.slice(1), r[k]]; })));
   } else if (sec === 'health') {
     var vitTxt = Array.isArray(r.vit) && r.vit.length ? r.vit.join(', ') : '';
     x = xs([['Blood group', r.bg], ['Blood pressure', r.bp], ['Heart rate', r.hr, 'bpm'], ['Diabetes', r.dia], ['Cholesterol', r.chol], ['Vitamin deficiency', vitTxt], ['Allergies', r.alg], ['Current medications', r.med], ['Previous injuries', r.inj], ['Medical conditions', r.cond], ['Explanation', r.expl]]);
@@ -8547,7 +8617,7 @@ setInterval(function(){ var u = sess(); if (u && u.role !== 'trainer') snap(u.em
 var css = document.createElement('style');
 css.textContent = '.tdee .tdn{color:var(--muted);font-size:12.5px}.tdee .tdg{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin-top:10px}.tdee .tdg div{background:rgba(128,128,128,.12);border-radius:12px;padding:9px 12px;min-width:0}.tdee .tdg b{display:block;font-size:16px}.tdee .tdg span{font-size:12px;color:var(--muted)}' +
   '.tdee .tdr{display:flex;justify-content:space-between;gap:10px;align-items:baseline;padding:9px 0;border-bottom:1px solid var(--line,rgba(128,128,128,.25));font-size:14px}.tdee .tdr span{color:var(--muted)}.tdee .tdr b{text-align:right}' +
-  '.tdee .tdt{display:flex;justify-content:space-between;align-items:baseline;margin-top:12px;padding:12px 14px;border-radius:14px;background:rgba(128,128,128,.12)}.tdee .tdt span{font-weight:600}.tdee .tdt b{font-size:24px}.tdee .tdt small{font-size:13px;font-weight:500;color:var(--muted)}.actgrid .act:nth-child(5){grid-column:1 / -1}.tdee .bcrow{cursor:pointer}.tdee-as .tdr{border-bottom:0;padding:5px 0;align-items:center}.tdee-as .tdr span{color:var(--text);font-size:15px}.tdee-as .tdr b{background:rgba(59,130,246,.15);color:#2563eb;border-radius:12px;padding:8px 14px;font-size:15px;white-space:nowrap}.tdee-as .tdr b small{color:inherit;opacity:.8;font-size:12px}.tdee-as .bcrow.on b{box-shadow:0 0 0 2px #3b82f6 inset}.tdee-as .tdt{background:linear-gradient(135deg,#3b82f6,#2563eb);color:#fff;border-radius:16px;margin-top:14px;padding:14px 16px;box-shadow:0 6px 18px rgba(37,99,235,.35)}.tdee-as .tdt span,.tdee-as .tdt b{color:#fff}.tdee-as .tdt small{color:rgba(255,255,255,.85)}.tdee .tdr b small{font-size:12px;color:var(--muted);font-weight:500}.tdee.tdee-in{margin:16px 0 4px;border:1px solid var(--line,rgba(128,128,128,.3));box-shadow:none;background:rgba(128,128,128,.05)}';
+  '.tdee .tdt{display:flex;justify-content:space-between;align-items:baseline;margin-top:12px;padding:12px 14px;border-radius:14px;background:rgba(128,128,128,.12)}.tdee .tdt span{font-weight:600}.tdee .tdt b{font-size:24px}.tdee .tdt small{font-size:13px;font-weight:500;color:var(--muted)}.actgrid .act:nth-child(5){grid-column:1 / -1}.tdee .bcrow{cursor:pointer}.tdee-as .tdr{border-bottom:0;padding:5px 0;align-items:center}.tdee-as .tdr span{color:var(--text);font-size:15px}.tdee-as .tdr b{background:var(--lo);color:var(--accent);border-radius:12px;padding:8px 14px;font-size:15px;white-space:nowrap}.tdee-as .tdr b small{color:inherit;opacity:.8;font-size:12px}.tdee-as .bcrow.on b{box-shadow:0 0 0 2px var(--accent) inset}.tdee-as .tdt{background:var(--grad);color:#fff;border-radius:16px;margin-top:14px;padding:14px 16px;box-shadow:0 6px 18px color-mix(in srgb,var(--accent) 32%,transparent)}.tdee-as .tdt span,.tdee-as .tdt b{color:#fff}.tdee-as .tdt small{color:rgba(255,255,255,.85)}.tdee .tdr b small{font-size:12px;color:var(--muted);font-weight:500}.tdee.tdee-in{margin:16px 0 4px;border:1px solid var(--line,rgba(128,128,128,.3));box-shadow:none;background:rgba(128,128,128,.05)}';
 document.head.appendChild(css);
 })();
 </script>
@@ -11025,24 +11095,36 @@ var $ = function(i){ return document.getElementById(i); };
 var root = $('cs_root'); if (!root) return;
 function esc(s){ return String(s == null ? '' : s).replace(/[&<>"']/g, function(c){ return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
 function sess(){ var u = load('fit_session', null); return u && u.role !== 'trainer' ? u : null; }
-var DEF = { theme: 'system', accent: 'orange', nWorkout: true, nCheckin: true, nTrainer: true, nFollow: true, sound: true, soundFile: '', vib: true };
+var DEF = { theme: 'system', accent: 'orange', accentMode: 'solid', accentGrad: 'sunset', nWorkout: true, nCheckin: true, nTrainer: true, nFollow: true, sound: true, soundFile: '', vib: true };
 var ACC = { blue: ['Blue', '#2563eb', '#3b82f6', '#e8f0ff', '#16233f'], green: ['Green', '#16a34a', '#22c55e', '#e6f6ec', '#10261a'], orange: ['Orange', '#ff5722', '#ff7043', '#fff0e9', '#3a2218'], purple: ['Purple', '#7c3aed', '#8b5cf6', '#f0e9ff', '#251a3f'], red: ['Red', '#dc2626', '#ef4444', '#fde8e8', '#3a1a1a'] };
+var GRADS = { sunset: ['Sunset', '#ff5722', '#ff9800', '#fff0e9', '#3a2218'], ocean: ['Ocean', '#2563eb', '#06b6d4', '#e0f2fe', '#0c223f'], emerald: ['Emerald', '#059669', '#22c55e', '#e6f6ec', '#0d261a'], berry: ['Berry', '#7c3aed', '#ec4899', '#fae8ff', '#2d1636'], crimson: ['Crimson', '#dc2626', '#f97316', '#fde8e8', '#3a1a1a'], aurora: ['Aurora', '#0d9488', '#6366f1', '#e0f2fe', '#122238'] };
 function P(){ var u = sess(), s = (u && (load('fit_cset', {}))[u.email]) || {}, o = {}; for (var k in DEF) o[k] = s[k] !== undefined ? s[k] : DEF[k]; return o; }
 function setP(o){ var u = sess(); if (!u) return; var a = load('fit_cset', {}), s = a[u.email] || {}; for (var k in o) s[k] = o[k]; s.updated = Date.now(); a[u.email] = s; save('fit_cset', a); if (window.FT_PROFILE_SYNC && window.FT_PROFILE_SYNC.saveSection) window.FT_PROFILE_SYNC.saveSection('client_settings', s); }
 window.tCSGet = function(k){ return P()[k]; };
-/* ---- theme + accent: applies instantly to the whole client app ---- */
+/* ---- theme + accent (solid or gradient): applies instantly to the whole client app ---- */
 var VARS = ['--accent', '--accent2', '--grad', '--lo'];
 function dark(p){ return p.theme === 'dark' || (p.theme === 'system' && window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches); }
+function emitAcc(){ try { window.dispatchEvent(new Event('ft-accent-change')); } catch (e) {} }
 function apply(){
   var r = document.documentElement, u = sess();
-  if (!u) { VARS.forEach(function(v){ r.style.removeProperty(v); }); return; }
-  var p = P();
+  if (!u) { VARS.forEach(function(v){ r.style.removeProperty(v); }); emitAcc(); return; }
+  var p = P(), d = dark(p);
   if (p.theme === 'system') r.removeAttribute('data-theme'); else r.setAttribute('data-theme', p.theme);
-  var a = ACC[p.accent];
-  if (!a || p.accent === 'orange') { VARS.forEach(function(v){ r.style.removeProperty(v); }); return; }
-  var d = dark(p);
-  r.style.setProperty('--accent', d ? a[2] : a[1]); r.style.setProperty('--accent2', a[2]);
-  r.style.setProperty('--grad', 'linear-gradient(135deg,' + a[2] + ',' + a[1] + ')'); r.style.setProperty('--lo', d ? a[4] : a[3]);
+  if (p.accentMode === 'gradient') {
+    var g = GRADS[p.accentGrad] || GRADS.sunset;
+    r.style.setProperty('--accent', d ? g[2] : g[1]);
+    r.style.setProperty('--accent2', g[2]);
+    r.style.setProperty('--grad', 'linear-gradient(135deg,' + g[1] + ',' + g[2] + ')');
+    r.style.setProperty('--lo', d ? g[4] : g[3]);
+    emitAcc();
+    return;
+  }
+  var a = ACC[p.accent] || ACC.orange;
+  r.style.setProperty('--accent', d ? a[2] : a[1]);
+  r.style.setProperty('--accent2', a[2]);
+  r.style.setProperty('--grad', 'linear-gradient(135deg,' + (d ? a[2] : a[1]) + ',' + (d ? a[2] : a[1]) + ')');
+  r.style.setProperty('--lo', d ? a[4] : a[3]);
+  emitAcc();
 }
 var _r = render; render = function(){ _r(); apply(); };
 try { matchMedia('(prefers-color-scheme: dark)').addEventListener('change', apply); } catch (e) {}
@@ -11087,12 +11169,19 @@ function sndH(p){
   return h + '<div class="cserr" id="cs_err" role="alert">' + esc(V.sMsg) + '</div>';
 }
 function main(){
-  var p = P();
+  var p = P(), isGrad = p.accentMode === 'gradient';
+  var modeSeg = '<div class="csg" style="grid-template-columns:1fr 1fr" role="group">' +
+    '<button type="button" class="' + (!isGrad ? 'on' : '') + '" aria-pressed="' + (!isGrad) + '" data-cs="accm:solid">Solid Colour</button>' +
+    '<button type="button" class="' + (isGrad ? 'on' : '') + '" aria-pressed="' + isGrad + '" data-cs="accm:gradient">Gradient</button></div>';
+  var swatches = isGrad
+    ? Object.keys(GRADS).map(function(k){ var g = GRADS[k]; return '<button type="button" class="csdot' + (p.accentGrad === k ? ' on' : '') + '" data-cs="grad:' + k + '" aria-label="' + g[0] + ' gradient" aria-pressed="' + (p.accentGrad === k) + '"><i style="background:linear-gradient(135deg,' + g[1] + ',' + g[2] + ')"></i><span>' + g[0] + (k === 'sunset' ? ' · Default' : '') + '</span></button>'; }).join('')
+    : Object.keys(ACC).map(function(k){ return '<button type="button" class="csdot' + (p.accent === k ? ' on' : '') + '" data-cs="acc:' + k + '" aria-label="' + ACC[k][0] + '" aria-pressed="' + (p.accent === k) + '"><i style="background:' + ACC[k][1] + '"></i><span>' + ACC[k][0] + (k === 'orange' ? ' · Default' : '') + '</span></button>'; }).join('');
   var h = card('Appearance', row('Theme', 'Applies to the whole app instantly', '', '', 'csstack') + seg('theme', ['Light', 'Dark', 'System'], p.theme === 'light' ? 'Light' : p.theme === 'dark' ? 'Dark' : 'System') +
-    '<div class="csr csstack" style="margin-top:6px"><div class="csl"><b>Accent colour</b></div></div><div class="csacc">' + Object.keys(ACC).map(function(k){ return '<button type="button" class="csdot' + (p.accent === k ? ' on' : '') + '" data-cs="acc:' + k + '" aria-label="' + ACC[k][0] + '" aria-pressed="' + (p.accent === k) + '"><i style="background:' + ACC[k][1] + '"></i><span>' + ACC[k][0] + (k === 'orange' ? ' · Default' : '') + '</span></button>'; }).join('') + '</div>');
+    '<div class="csr csstack" style="margin-top:6px"><div class="csl"><b>Accent style</b><small>Choose a solid colour or a gradient blend</small></div></div>' + modeSeg +
+    '<div class="csr csstack" style="margin-top:2px"><div class="csl"><b>' + (isGrad ? 'Gradient theme' : 'Accent colour') + '</b></div></div><div class="csacc">' + swatches + '</div>');
   h += card('Notifications', row('Workout reminders', '', sw('nWorkout', p.nWorkout)) + row('Weekly Check-in reminders', '', sw('nCheckin', p.nCheckin)) + row('Trainer updates', '', sw('nTrainer', p.nTrainer)) + row('Follow Requests', '', sw('nFollow', p.nFollow)) +
     row('Sound', '', sw('sound', p.sound)) + sndH(p) + row('Vibration', '', sw('vib', p.vib)));
-  h += card('About', row('App Version', '', '<span class="csv">v' + esc((typeof SUP !== 'undefined' && SUP.appVersion) || '2.2.3') + '</span>') + '<div class="csr csstack">' + window.tRdb.credit('') + '</div>');
+  h += card('About', row('App Version', '', '<span class="csv">v' + esc((typeof SUP !== 'undefined' && SUP.appVersion) || '2.2.7') + '</span>') + '<div class="csr csstack">' + window.tRdb.credit('') + '</div>');
   h += '<button type="button" class="cslo" id="sp_lo">Logout</button>';
   return h;
 }
@@ -11113,7 +11202,9 @@ FI.addEventListener('error', function(){ setMsg('Permission needed to pick sound
 root.addEventListener('click', function(e){
   var b = e.target.closest('[data-cs]'); if (!b || !sess()) return; var a = b.dataset.cs.split(':'), k = a[0];
   if (k === 'set') { var o = {}; o[a[1]] = a[2].toLowerCase(); setP(o); apply(); draw(true); }
-  else if (k === 'acc') { setP({ accent: a[1] }); apply(); draw(true); }
+  else if (k === 'accm') { setP({ accentMode: a[1] === 'gradient' ? 'gradient' : 'solid' }); apply(); draw(true); }
+  else if (k === 'grad') { setP({ accentMode: 'gradient', accentGrad: a[1] }); apply(); draw(true); }
+  else if (k === 'acc') { setP({ accentMode: 'solid', accent: a[1] }); apply(); draw(true); }
   else if (k === 'tg') { var p = P(), o2 = {}; o2[a[1]] = !p[a[1]]; setP(o2); if (a[1] === 'vib' && o2.vib && navigator.vibrate) { try { navigator.vibrate(60); } catch (x) {} } if (a[1] === 'sound') { stopPrev(); if (o2.sound) ring(); } draw(true); }
   else if (k === 'pick') { stopPrev(); setMsg(''); try { FI.click(); } catch (x) { setMsg('Permission needed to pick sound'); } }
   else if (k === 'prev') { if (V.prev) { stopPrev(); draw(true); return; } var url = V.pend ? V.pend.url : CUR.url; V.prev = true; if (url) playUrl(url, function(){ V.prev = false; draw(true); }); else { chime(); V.prev = false; } draw(true); }
