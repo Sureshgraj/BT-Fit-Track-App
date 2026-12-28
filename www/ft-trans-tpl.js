@@ -580,18 +580,80 @@
     split_wave: tplSplit
   };
 
+  var SIZES = {
+    '1:1':  { id: '1:1',  w: 1080, h: 1080, label: '1:1',  sub: 'Square',   slug: '1x1'  },
+    '3:4':  { id: '3:4',  w: 1080, h: 1440, label: '3:4',  sub: 'Portrait', slug: '3x4'  },
+    '9:16': { id: '9:16', w: 1080, h: 1920, label: '9:16', sub: 'Story',    slug: '9x16' }
+  };
+
+  function fillBackdrop(g, W, H, tplId) {
+    if (tplId === 'split_wave') {
+      g.fillStyle = '#008b99'; g.fillRect(0, 0, W, H);
+      g.fillStyle = '#ff7300';
+      g.beginPath(); g.moveTo(W * 0.62, 0); g.lineTo(W, 0); g.lineTo(W, H); g.lineTo(W * 0.34, H); g.closePath(); g.fill();
+      g.fillStyle = '#ffffff'; g.fillRect(0, 0, W, Math.max(0, Math.round((H - 1350) / 2) + 8));
+      g.fillStyle = '#0f172a'; g.fillRect(0, H - Math.max(0, Math.round((H - 1350) / 2) + 8), W, Math.max(0, Math.round((H - 1350) / 2) + 8));
+      return;
+    }
+    if (tplId === 'fresh_light') {
+      g.fillStyle = '#f8fafc'; g.fillRect(0, 0, W, H);
+      g.fillStyle = '#ff6b00'; g.fillRect(0, 0, W, 8);
+      g.fillStyle = '#0f172a';
+      var fb = Math.max(96, Math.round((H - 1350) / 2) + 96);
+      if (H > 1350) g.fillRect(0, H - fb, W, fb);
+      return;
+    }
+    var bg = tplId === 'red_impact' ? '#09090b'
+      : tplId === 'orange_slash' ? '#18191c'
+      : tplId === 'cyber_glow' ? '#050a12'
+      : '#050505';
+    g.fillStyle = bg; g.fillRect(0, 0, W, H);
+    if (tplId === 'cyber_glow') {
+      var c1 = g.createRadialGradient(0, H * 0.45, 20, 0, H * 0.45, W * 0.65);
+      c1.addColorStop(0, 'rgba(34,211,238,.22)'); c1.addColorStop(1, 'rgba(34,211,238,0)');
+      g.fillStyle = c1; g.fillRect(0, 0, W, H);
+      var c2 = g.createRadialGradient(W, H * 0.45, 20, W, H * 0.45, W * 0.65);
+      c2.addColorStop(0, 'rgba(255,122,24,.24)'); c2.addColorStop(1, 'rgba(255,122,24,0)');
+      g.fillStyle = c2; g.fillRect(0, 0, W, H);
+    } else if (tplId === 'flame_dark') {
+      var f1 = g.createRadialGradient(W * 0.85, H * 0.12, 20, W * 0.85, H * 0.12, W * 0.55);
+      f1.addColorStop(0, 'rgba(255,98,0,.32)'); f1.addColorStop(1, 'rgba(255,98,0,0)');
+      g.fillStyle = f1; g.fillRect(0, 0, W, H);
+    } else if (tplId === 'red_impact') {
+      g.save(); g.fillStyle = '#dc2626'; g.globalAlpha = 0.18;
+      g.beginPath(); g.moveTo(0, 0); g.lineTo(W * 0.45, 0); g.lineTo(0, H * 0.35); g.closePath(); g.fill();
+      g.beginPath(); g.moveTo(W, H); g.lineTo(W * 0.55, H); g.lineTo(W, H * 0.65); g.closePath(); g.fill();
+      g.restore();
+    } else if (tplId === 'orange_slash') {
+      g.save(); g.fillStyle = '#ff6a00'; g.globalAlpha = 0.14;
+      g.beginPath(); g.moveTo(W, H * 0.18); g.lineTo(W, H * 0.3); g.lineTo(0, H * 0.68); g.lineTo(0, H * 0.6); g.closePath(); g.fill();
+      g.restore();
+    }
+  }
+
   async function renderToCanvas(canvas, r, opts) {
-    var W = 1080, H = 1350;
-    canvas.width = W; canvas.height = H;
-    var g = canvas.getContext('2d');
+    var szKey = (opts && opts.size && SIZES[opts.size]) ? opts.size : '3:4';
+    var sz = SIZES[szKey];
+    var DW = 1080, DH = 1350;
+    var off = document.createElement('canvas');
+    off.width = DW; off.height = DH;
+    var og = off.getContext('2d');
     var B = await loadImg(r.bp);
     var A = await loadImg(r.ap);
     var logo = await loadImg('poster-logo.png');
     var ws = wStats(r);
     var sYm = r.startYm || String(r.start || '').slice(0, 7) || '';
     var eYm = r.endYm || String(r.end || '').slice(0, 7) || '';
-    var fn = DRAWERS[r.tpl] || tplOrange;
-    fn(g, W, H, r, B, A, logo, ws, sYm, eYm, opts || {});
+    var tplId = (r.tpl && DRAWERS[r.tpl]) ? r.tpl : 'orange_slash';
+    DRAWERS[tplId](og, DW, DH, r, B, A, logo, ws, sYm, eYm, opts || {});
+
+    canvas.width = sz.w; canvas.height = sz.h;
+    var g = canvas.getContext('2d');
+    fillBackdrop(g, sz.w, sz.h, tplId);
+    var scale = Math.min(sz.w / DW, sz.h / DH);
+    var nw = Math.round(DW * scale), nh = Math.round(DH * scale);
+    var nx = Math.round((sz.w - nw) / 2), ny = Math.round((sz.h - nh) / 2);
+    g.drawImage(off, nx, ny, nw, nh);
     return canvas;
   }
 
@@ -631,6 +693,7 @@
 
   window.FT_TRANS_TPL = {
     LIST: LIST,
+    SIZES: SIZES,
     renderToCanvas: renderToCanvas,
     blob: toBlob,
     thumbSvg: thumbSvg
