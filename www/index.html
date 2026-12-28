@@ -1911,6 +1911,7 @@ function trDash(){
   o += '<div class="sec"><h2>Saved transformations</h2>' + (a.length ? '<button class="link" data-tr="all">View all ›</button>' : '') + '</div>';
   o += a.length ? rec.slice(0, 3).map(trCard).join('') : '<div class="card"><span class="mut">No transformations yet. Tap + Add Transformation to create your first one.</span></div>';
   $('tr_main').innerHTML = o;
+  trDrawLivePreview(r, 'tr_det_cv');
 }
 function trFiltered(){
   var q = TS.q.trim().toLowerCase();
@@ -1925,19 +1926,35 @@ function trList(){
   $('tr_main').innerHTML = '<div class="card"><input id="tl_q" placeholder="Search by name or title" value="' + esc(TS.q) + '"><div class="grid"><div><label for="tl_c">Client</label><select id="tl_c"><option value="">All</option>' + Object.keys(cl).map(function(k){ return '<option value="' + esc(k) + '"' + (TS.fc === k ? ' selected' : '') + '>' + esc(cl[k]) + '</option>'; }).join('') + '</select></div><div><label for="tl_s">Sort</label><select id="tl_s">' + sel('new', 'Latest first') + sel('old', 'Oldest first') + '</select></div></div></div><div id="tl_list"></div><button class="trb" data-tr="new">+ Add transformation</button><button class="link" data-tr="home">‹ Back to Progress</button>';
   trListFill();
 }
+function trTplPickerHtml(curId, mode){
+  var L = (window.FT_TRANS_TPL && window.FT_TRANS_TPL.LIST) || [];
+  if (!L.length) return '';
+  return '<div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:8px">' + L.map(function(t){
+    var on = (curId || 'orange_slash') === t.id;
+    return '<button type="button" data-tr="' + (mode || 'tpl') + '" data-tpl="' + esc(t.id) + '" aria-pressed="' + on + '" style="position:relative;margin:0;padding:4px;background:var(--card);border:2px solid ' + (on ? 'var(--accent)' : 'var(--line)') + ';border-radius:12px;box-shadow:' + (on ? '0 0 0 2px rgba(255,87,34,.22)' : 'none') + ';color:var(--text);text-align:center;min-width:0">' +
+      window.FT_TRANS_TPL.thumbSvg(t) +
+      (on ? '<span style="position:absolute;top:7px;right:7px;width:18px;height:18px;border-radius:50%;background:var(--accent);color:#fff;font-size:11px;font-weight:800;display:flex;align-items:center;justify-content:center">✓</span>' : '') +
+      '<div style="font-size:10.5px;font-weight:' + (on ? '700' : '600') + ';margin-top:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">' + esc(t.name) + '</div></button>';
+  }).join('') + '</div>';
+}
+function trDrawLivePreview(r, cvId){
+  var cv = document.getElementById(cvId || 'tr_prev_cv');
+  if (!cv || !window.FT_TRANS_TPL || !r) return;
+  window.FT_TRANS_TPL.renderToCanvas(cv, r, { vis: TS && TS.vis }).catch(function(){});
+}
 function trNewDraft(r){
   var m = {}, u = load('fit_session', null);
   TF.forEach(function(f){ var v = r && r.m ? r.m[f[0]] : null; m[f[0]] = { b: v && v.b != null ? String(v.b) : '', a: v && v.a != null ? String(v.a) : '' }; });
   var sYm = r ? trStartYm(r) : trCurYm(), eYm = r ? trEndYm(r) : trCurYm();
-  TD = r ? { id: r.id, created: r.created, client: r.client, title: r.title, bp: r.bp, ap: r.ap, bpOrig: r.bp, apOrig: r.ap, bw: r.bw, bh: r.bh, aw: r.aw, ah: r.ah, beforePath: r.beforePath || '', afterPath: r.afterPath || '', posterPath: r.posterPath || '', upB: false, upA: false, unit: r.unit === 'in' ? 'in' : 'cm', wunit: r.wunit === 'lbs' ? 'lbs' : 'kg', m: m, startYm: sYm, endYm: eYm, note: r.note || '', step: 1 }
-    : { id: null, created: 0, client: (u && u.name) || '', title: '', bp: '', ap: '', bpOrig: '', apOrig: '', bw: 0, bh: 0, aw: 0, ah: 0, beforePath: '', afterPath: '', posterPath: '', upB: false, upA: false, unit: 'cm', wunit: 'kg', m: m, startYm: sYm, endYm: eYm, note: '', step: 1 };
+  TD = r ? { id: r.id, created: r.created, tpl: r.tpl || 'orange_slash', client: r.client, title: r.title, bp: r.bp, ap: r.ap, bpOrig: r.bp, apOrig: r.ap, bw: r.bw, bh: r.bh, aw: r.aw, ah: r.ah, beforePath: r.beforePath || '', afterPath: r.afterPath || '', posterPath: r.posterPath || '', upB: false, upA: false, unit: r.unit === 'in' ? 'in' : 'cm', wunit: r.wunit === 'lbs' ? 'lbs' : 'kg', m: m, startYm: sYm, endYm: eYm, note: r.note || '', step: 1 }
+    : { id: null, created: 0, tpl: 'orange_slash', client: (u && u.name) || '', title: '', bp: '', ap: '', bpOrig: '', apOrig: '', bw: 0, bh: 0, aw: 0, ah: 0, beforePath: '', afterPath: '', posterPath: '', upB: false, upA: false, unit: 'cm', wunit: 'kg', m: m, startYm: sYm, endYm: eYm, note: '', step: 1 };
   TS.view = 'form'; trShow();
 }
 function trDraftRec(){
   var d = TD, m = {};
   TF.forEach(function(f){ m[f[0]] = { b: trNum(d.m[f[0]].b), a: trNum(d.m[f[0]].a) }; });
   var dur = trMonthDur(d.startYm, d.endYm);
-  return { client: d.client.trim(), title: d.title.trim() || (dur === 'Same month' ? 'My Transformation' : 'My ' + dur + ' Transformation'), bp: d.bp, ap: d.ap, bw: d.bw, bh: d.bh, aw: d.aw, ah: d.ah, beforePath: d.beforePath || '', afterPath: d.afterPath || '', posterPath: d.posterPath || '', unit: d.unit, wunit: d.wunit, m: m, startYm: d.startYm, endYm: d.endYm, start: d.startYm + '-01', end: d.endYm + '-01', note: d.note.trim() };
+  return { tpl: d.tpl || 'orange_slash', client: d.client.trim(), title: d.title.trim() || (dur === 'Same month' ? 'My Transformation' : 'My ' + dur + ' Transformation'), bp: d.bp, ap: d.ap, bw: d.bw, bh: d.bh, aw: d.aw, ah: d.ah, beforePath: d.beforePath || '', afterPath: d.afterPath || '', posterPath: d.posterPath || '', unit: d.unit, wunit: d.wunit, m: m, startYm: d.startYm, endYm: d.endYm, start: d.startYm + '-01', end: d.endYm + '-01', note: d.note.trim() };
 }
 function trReportBody(r){
   var rows = trEntered(r), wu = trWUnit(r), sYm = trStartYm(r), eYm = trEndYm(r);
@@ -1947,7 +1964,8 @@ function trStep1(){
   var d = TD, cl = {}, u = load('fit_session', null);
   trRecs().forEach(function(r){ cl[r.client] = 1; }); if (u) cl[u.name] = 1;
   var pb = function(w, t, src){ return '<div class="card"><h2>' + t + '</h2><div class="pbox" style="aspect-ratio:3/4;max-height:360px;margin:0 auto">' + (src ? '<img src="' + esc(src) + '" alt="' + t + '" style="width:100%;height:100%;object-fit:cover">' : '<span class="mut">No photo selected</span>') + '</div><div class="trow" style="margin-top:10px;flex-wrap:wrap"><span class="upl"><span class="btnlike">' + (src ? 'Replace photo' : 'Select photo') + '</span><input id="tr_f' + w + '" type="file" accept="image/*"></span>' + (src ? '<button type="button" class="trbo" data-tr="crop" data-w="' + w + '" style="width:auto;margin:0;padding:10px 14px">Crop / Adjust</button><button type="button" class="link" data-tr="rm" data-w="' + w + '" style="width:auto;margin:0">Remove</button>' : '') + '</div></div>'; };
-  return '<div class="card"><label for="tr_client" style="margin-top:0">Name</label><input id="tr_client" list="tr_cl" value="' + esc(d.client) + '" placeholder="Your name"><datalist id="tr_cl">' + Object.keys(cl).map(function(n){ return '<option value="' + esc(n) + '">'; }).join('') + '</datalist><label for="tr_title">Title (optional)</label><input id="tr_title" value="' + esc(d.title) + '" placeholder="e.g. My 7-Month Transformation"></div>' + pb('b', 'Before photo', d.bp) + pb('a', 'After photo', d.ap) + '<div class="card"><h2>Photo guidelines</h2><div class="fm">✓ Use similar lighting and camera angles<br>✓ Keep a similar distance from the camera<br>✓ Drag to position and zoom to crop cleanly before saving</div></div>';
+  return '<div class="card"><h2>Choose Poster Template</h2><div class="mut" style="font-size:12px">Pick a clean design — your photos, months and weights fill in automatically.</div>' + trTplPickerHtml(d.tpl, 'tpl') + '</div>' +
+    '<div class="card"><label for="tr_client" style="margin-top:0">Name</label><input id="tr_client" list="tr_cl" value="' + esc(d.client) + '" placeholder="Your name"><datalist id="tr_cl">' + Object.keys(cl).map(function(n){ return '<option value="' + esc(n) + '">'; }).join('') + '</datalist><label for="tr_title">Title (optional)</label><input id="tr_title" value="' + esc(d.title) + '" placeholder="e.g. My 7-Month Transformation"></div>' + pb('b', 'Before photo', d.bp) + pb('a', 'After photo', d.ap) + '<div class="card"><h2>Photo guidelines</h2><div class="fm">✓ Use similar lighting and camera angles<br>✓ Keep a similar distance from the camera<br>✓ Drag to position and zoom to crop cleanly before saving</div></div>';
 }
 function trMonthSelects(prefix, ym){
   var p = String(ym || trCurYm()).split('-'), curY = +p[0] || new Date().getFullYear(), curM = +p[1] || (new Date().getMonth() + 1);
@@ -1966,14 +1984,16 @@ function trStep2(){
 }
 function trStep3(){
   var d = TD, r = trDraftRec();
-  return '<div class="card"><label for="tr_note" style="margin-top:0">Your note (optional)</label><textarea id="tr_note" rows="3" maxlength="500" placeholder="Write a short transformation summary...">' + esc(d.note) + '</textarea><div class="mut" style="text-align:right;font-size:12px" id="tr_cnt">' + d.note.length + '/500</div></div><div class="card"><h2>Transformation preview</h2>' + trReportBody(r) + '</div>';
+  return '<div class="card"><h2>Live Poster Preview</h2><canvas id="tr_prev_cv" style="width:100%;height:auto;display:block;border-radius:14px;background:#0f172a"></canvas><div class="mut" style="font-size:12px;margin:10px 0 2px">Switch template:</div>' + trTplPickerHtml(d.tpl, 'tpl') + '</div>' +
+    '<div class="card"><label for="tr_note" style="margin-top:0">Your note (optional)</label><textarea id="tr_note" rows="3" maxlength="500" placeholder="Write a short transformation summary...">' + esc(d.note) + '</textarea><div class="mut" style="text-align:right;font-size:12px" id="tr_cnt">' + d.note.length + '/500</div></div><div class="card"><h2>Details summary</h2>' + trReportBody(r) + '</div>';
 }
 function trForm(){
-  var d = TD, o = '<div class="mut" style="margin-bottom:8px">Step ' + d.step + ' of 3 · ' + ['Photos & name', 'Measurements & months', 'Note & preview'][d.step - 1] + '</div>';
+  var d = TD, o = '<div class="mut" style="margin-bottom:8px">Step ' + d.step + ' of 3 · ' + ['Template & photos', 'Measurements & months', 'Live poster & save'][d.step - 1] + '</div>';
   o += d.step === 1 ? trStep1() : d.step === 2 ? trStep2() : trStep3();
-  var nav = d.step === 1 ? '<button class="trb" data-tr="next">Next</button><button class="link" data-tr="cancel">Cancel</button>' : d.step === 2 ? '<div class="grid"><button class="trbo" data-tr="back">Back</button><button class="trb" data-tr="next" style="margin-top:10px">Next</button></div>' : '<div class="grid"><button class="trbo" data-tr="back1">Edit details</button><button class="trb" data-tr="save" style="margin-top:10px">Save transformation</button></div>';
+  var nav = d.step === 1 ? '<button class="trb" data-tr="next">Next</button><button class="link" data-tr="cancel">Cancel</button>' : d.step === 2 ? '<div class="grid"><button class="trbo" data-tr="back">Back</button><button class="trb" data-tr="next" style="margin-top:10px">Preview Poster</button></div>' : '<div class="grid"><button class="trbo" data-tr="back1">Edit details</button><button class="trb" data-tr="save" style="margin-top:10px">Save transformation</button></div>';
   $('tr_main').innerHTML = o + '<div class="err" id="tr_err"></div>' + nav;
   if (d.step === 2) trLive();
+  if (d.step === 3) trDrawLivePreview(trDraftRec(), 'tr_prev_cv');
   window.scrollTo(0, 0);
 }
 function trLive(){
@@ -2114,15 +2134,14 @@ function trSaved(){
 function trDetail(){
   var r = trGet(TS.id); if (!r) { TS.view = 'dash'; trDash(); return; }
   var o = '<button class="link" data-tr="home" style="width:auto;margin:0 0 6px">‹ Back to Progress</button><div class="card">' + trReportBody(r) + '</div>';
-  if (r.poster || r.posterPath) {
-    o += '<div class="card"><h2>Saved Poster</h2>' + (r.poster ? '<img src="' + esc(r.poster) + '" alt="Saved transformation poster" data-tr="viewposter" style="width:100%;max-height:360px;object-fit:contain;border-radius:12px;background:#0f172a;cursor:pointer;display:block;margin-bottom:8px">' : '') + '<button type="button" class="trbo" data-tr="viewposter" style="margin:0">View Saved Poster</button></div>';
-  }
+  o += '<div class="card"><h2>Poster Template &amp; Preview</h2><canvas id="tr_det_cv" style="width:100%;height:auto;display:block;border-radius:14px;background:#0f172a;cursor:pointer;margin-bottom:10px" data-tr="viewposter"></canvas><div class="mut" style="font-size:12px;margin-bottom:2px">Tap a template to update your poster instantly:</div>' + trTplPickerHtml(r.tpl || 'orange_slash', 'tpldet') + '<button type="button" class="trbo" data-tr="viewposter" style="margin-top:10px">View Full-Size Poster</button></div>';
   o += '<div class="card"><h2>Show on poster</h2>' + trEntered(r).map(function(f){ return '<label class="chk"><input type="checkbox" data-vis="' + f[0] + '"' + (TS.vis[f[0]] === false ? '' : ' checked') + '> ' + f[1] + '</label>'; }).join('') + '</div>';
   o += '<button class="trb" data-tr="cmp">Before vs After comparison</button><div class="grid"><button class="trbo" data-tr="poster-ask">Save Poster</button><button class="trbo" data-tr="sposter">Share Poster</button></div>' +
     (TS.saveFmt ? '<div class="card" style="margin-top:8px"><div class="mut" style="font-size:13px;margin-bottom:6px">Choose image format to save to your phone:</div><div class="grid"><button class="trb" data-tr="poster-png" style="margin:0">Save as PNG</button><button class="trbo" data-tr="poster-jpg" style="margin:0">Save as JPEG</button></div></div>' : '') +
     '<div class="err" id="tr_msg"></div>';
   o += TS.confirm ? '<div class="card" style="border-color:#dc2626"><b>Delete this transformation?</b><div class="mut">This permanently removes its photos, measurements and saved poster.</div><div class="grid"><button class="trbo" data-tr="delno">Cancel</button><button data-tr="delyes" style="background:#dc2626">Delete</button></div></div>' : '<div class="grid"><button class="trbo" data-tr="edit">Edit details</button><button class="trbo" data-tr="del" style="color:#dc2626;border-color:#dc2626">Delete</button></div>';
   $('tr_main').innerHTML = o;
+  trDrawLivePreview(r, 'tr_det_cv');
 }
 function trZoom(){
   Array.prototype.forEach.call(document.querySelectorAll('.zl'), function(e){ e.style.transform = 'scale(' + TS.zoom + ')'; });
@@ -2144,62 +2163,10 @@ function cmpSet(e){
   $('cmpclip').style.clipPath = 'inset(0 ' + (100 - p) + '% 0 0)'; $('cmphdl').style.left = p + '%';
 }
 async function trPosterBlob(r, mime, qual){
-  var ld = function(s){
-    return new Promise(function(res, rej){
-      var i = new Image();
-      if (/^https?:/.test(s)) i.crossOrigin = 'anonymous';
-      i.onload = function(){ res(i); };
-      i.onerror = rej;
-      i.src = s;
-    });
-  };
-  var B = await ld(r.bp), A = await ld(r.ap);
-  var logo = null; try { logo = await ld('poster-logo.png'); } catch (e) {}
-  var wu = trWUnit(r), sYm = trStartYm(r), eYm = trEndYm(r);
-  var c = document.createElement('canvas'), W = 1080, H = 1350;
-  c.width = W; c.height = H;
-  var g = c.getContext('2d');
-  var gr = g.createLinearGradient(0, 0, 0, H);
-  gr.addColorStop(0, '#0f172a'); gr.addColorStop(0.65, '#1e293b'); gr.addColorStop(1, '#0b1120');
-  g.fillStyle = gr; g.fillRect(0, 0, W, H);
-  // Subtle top accent bar matching BT FitTrack branding.
-  var ab = g.createLinearGradient(0, 0, W, 0);
-  ab.addColorStop(0, '#ff3d00'); ab.addColorStop(1, '#ff8c00');
-  g.fillStyle = ab; g.fillRect(0, 0, W, 10);
-  g.fillStyle = '#fff'; g.textAlign = 'center'; g.font = 'bold 58px sans-serif'; g.fillText('MY TRANSFORMATION', W / 2, 92);
-  g.fillStyle = 'rgba(255,255,255,.88)'; g.font = '32px sans-serif'; g.fillText(r.client + '  ·  ' + trMonthDur(sYm, eYm), W / 2, 142);
-  var cover = function(im, x, y, w, h, lab, dt){
-    var s = Math.max(w / im.width, h / im.height), sw = w / s, sh = h / s;
-    g.save(); g.beginPath(); if (g.roundRect) g.roundRect(x, y, w, h, 24); else g.rect(x, y, w, h); g.clip();
-    g.drawImage(im, (im.width - sw) / 2, (im.height - sh) / 2, sw, sh, x, y, w, h); g.restore();
-    g.fillStyle = 'rgba(0,0,0,.6)';
-    g.beginPath(); if (g.roundRect) g.roundRect(x + 18, y + 18, 154, 46, 12); else g.rect(x + 18, y + 18, 154, 46); g.fill();
-    g.fillStyle = '#fff'; g.textAlign = 'left'; g.font = 'bold 26px sans-serif'; g.fillText(lab, x + 36, y + 50);
-    g.fillStyle = 'rgba(255,255,255,.9)'; g.textAlign = 'center'; g.font = '26px sans-serif'; g.fillText(dt, x + w / 2, y + h + 38);
-  };
-  cover(B, 50, 178, 480, 640, 'BEFORE', trMonthLabel(sYm));
-  cover(A, 550, 178, 480, 640, 'AFTER', trMonthLabel(eYm));
-  var rows = trVisible(r).slice(0, 7), y = 918;
-  g.textAlign = 'center'; g.font = '30px sans-serif';
-  rows.forEach(function(f){
-    var v = r.m[f[0]];
-    g.fillStyle = '#fff';
-    g.fillText(f[1] + ': ' + trVal(f[0], v.b, r.unit, wu) + '  →  ' + trVal(f[0], v.a, r.unit, wu) + '   (' + trDiff(f[0], v.b, v.a, r.unit, wu).split(' (')[0] + ')', W / 2, y);
-    y += 45;
-  });
-  // Clean footer divider + fully transparent BT FitTrack logo (no background rectangle).
-  g.strokeStyle = 'rgba(255,255,255,.14)'; g.lineWidth = 2;
-  g.beginPath(); g.moveTo(60, 1228); g.lineTo(W - 60, 1228); g.stroke();
-  g.fillStyle = 'rgba(255,255,255,.65)'; g.textAlign = 'left'; g.font = '24px sans-serif';
-  g.fillText('Created with', 60, 1296);
-  if (logo && logo.naturalWidth && logo.naturalHeight) {
-    var lh = 70, lw = Math.round(lh * (logo.naturalWidth / logo.naturalHeight));
-    if (lw > 320) { lw = 320; lh = Math.round(lw * (logo.naturalHeight / logo.naturalWidth)); }
-    g.drawImage(logo, W - 60 - lw, 1288 - lh / 2, lw, lh);
-  } else {
-    g.fillStyle = '#ff7043'; g.textAlign = 'right'; g.font = 'bold 34px sans-serif'; g.fillText('BT FitTrack', W - 60, 1298);
+  if (window.FT_TRANS_TPL && window.FT_TRANS_TPL.blob) {
+    return await window.FT_TRANS_TPL.blob(r, mime, qual, { vis: TS && TS.vis });
   }
-  return await new Promise(function(res){ c.toBlob(res, mime || 'image/png', qual); });
+  return null;
 }
 async function trViewPosterModal(r){
   var old = document.getElementById('trp_ov'); if (old) old.remove();
@@ -2211,10 +2178,9 @@ async function trViewPosterModal(r){
   document.body.appendChild(ov);
   ov.querySelector('#trp_cl').onclick = function(){ ov.remove(); };
   ov.querySelector('#trp_sp').onclick = function(){ ov.remove(); trAct('sposter', r); };
-  var src = r.poster || (r.posterPath && window.FT_TRANS_SYNC ? await window.FT_TRANS_SYNC.signUrl(r.posterPath) : '');
-  if (!src) {
-    try { var b = await trPosterBlob(r, 'image/jpeg', 0.88); if (b) src = URL.createObjectURL(b); } catch (e) {}
-  }
+  var src = '';
+  try { var b = await trPosterBlob(r, 'image/jpeg', 0.9); if (b) src = URL.createObjectURL(b); } catch (e) {}
+  if (!src) src = r.poster || (r.posterPath && window.FT_TRANS_SYNC ? await window.FT_TRANS_SYNC.signUrl(r.posterPath) : '');
   var box = ov.querySelector('#trp_box');
   if (box) box.innerHTML = src ? '<img src="' + esc(src) + '" alt="Transformation poster" style="max-width:100%;max-height:74vh;border-radius:12px;object-fit:contain">' : '<div style="color:#f87171">Could not load poster.</div>';
 }
@@ -2251,6 +2217,26 @@ function trClick(a, b){
   else if (a === 'save') trSave();
   else if (a === 'rm') { if (b.dataset.w === 'b') { TD.bp = ''; TD.bpOrig = ''; } else { TD.ap = ''; TD.apOrig = ''; } trForm(); }
   else if (a === 'crop') { var cw = b.dataset.w, csrc = cw === 'b' ? (TD.bpOrig || TD.bp) : (TD.apOrig || TD.ap); if (csrc) trCropOpen(csrc, cw); }
+  else if (a === 'tpl') { if (TD && b.dataset.tpl) { TD.tpl = b.dataset.tpl; trForm(); } }
+  else if (a === 'tpldet') {
+    var tr0 = trGet(TS.id);
+    if (tr0 && b.dataset.tpl && tr0.tpl !== b.dataset.tpl) {
+      tr0.tpl = b.dataset.tpl; tr0.updated = Date.now();
+      var listT = trRecs().map(function(x){ return x.id === tr0.id ? tr0 : x; });
+      trStore(listT); trDetail();
+      trPosterBlob(tr0, 'image/jpeg', 0.86).then(function(pb){
+        if (!pb) return;
+        var fr = new FileReader();
+        fr.onload = function(){
+          var pdu = String(fr.result || '');
+          var l2 = trRecs().map(function(x){ return x.id === tr0.id ? Object.assign({}, x, { poster: pdu }) : x; });
+          trStore(l2);
+          if (window.FT_TRANS_SYNC && window.FT_TRANS_SYNC.saveCloud) window.FT_TRANS_SYNC.saveCloud(tr0, { uploadBefore: false, uploadAfter: false, posterDataUrl: pdu });
+        };
+        fr.readAsDataURL(pb);
+      }).catch(function(){});
+    }
+  }
   else if (a === 'unit') {
     var nu = b.dataset.u2;
     if (nu !== TD.unit) { var k = nu === 'in' ? 1 / 2.54 : 2.54; ['waist', 'chest', 'arms', 'thighs', 'hips'].forEach(function(key){ ['b', 'a'].forEach(function(s){ var v = trNum(TD.m[key][s]); if (v != null) TD.m[key][s] = String(trR1(v * k)); }); }); TD.unit = nu; trForm(); }
@@ -2294,7 +2280,7 @@ $('tbody').addEventListener('click', function(e){
       else if (id === 'tl_q') { TS.q = t.value; trListFill(); }
     } else {
       if (id === 'tr_fb' || id === 'tr_fa') trUpload(t, id === 'tr_fb' ? 'b' : 'a');
-      else if (t.dataset && t.dataset.vis) TS.vis[t.dataset.vis] = t.checked;
+      else if (t.dataset && t.dataset.vis) { TS.vis[t.dataset.vis] = t.checked; if (TS.view === 'detail') { var rv = trGet(TS.id); if (rv) trDrawLivePreview(rv, 'tr_det_cv'); } }
       else if (id === 'tl_c') { TS.fc = t.value; trListFill(); }
       else if (id === 'tl_s') { TS.sort = t.value; trListFill(); }
       else if (id === 'tr_bm_m' || id === 'tr_bm_y') { TD.startYm = ($('tr_bm_y').value || '') + '-' + ($('tr_bm_m').value || '01'); trLive(); }
@@ -2588,7 +2574,7 @@ var SUP = {
   supportEmail: '',
   storeUrl: { android: '', ios: '' },
   appLink: '',
-  appVersion: '2.2.4',
+  appVersion: '2.2.5',
   cats: ['Account Problem', 'Workout Related', 'Nutrition Related', 'Fitness Assessment', 'Body Transformation', 'App Technical Issue', 'Other'],
   about: {
     intro: 'BT Fit Track is a fitness management platform designed to help individuals and fitness trainers manage workouts, nutrition, fitness assessments and transformation journeys in one place.',
@@ -2599,7 +2585,7 @@ var SUP = {
   },
   terms: { updated: '', sections: [] },
   privacy: { updated: '', sections: [] },
-  releases: [{ v: '2.2.4', date: '2026-12-28', title: 'Body Transformation overhaul & 5-tab nav', desc: 'Interactive photo cropper, weight/length units, month selection, transparent branded posters, and permanent Supabase sync.', features: ['Body Transformation: drag-and-zoom cropping for Before & After photos', 'Only Weight is required; Body fat, waist, chest, arms, thighs and hips are optional, with kg/lbs and cm/in conversion', 'Replaced date pickers with Before Month and After Month selectors', 'Removed PDF export; fixed Save Poster (PNG/JPEG) and Share Poster on Android & Web with auto-saved posters inside history', 'Added transparent BT FitTrack logo branding on the poster footer', 'Permanent Supabase Storage & database sync for transformations and saved posters across devices'] }, { v: '2.2.3', date: '2026-12-27', title: 'Permanent history, daily deduplication & reviews', desc: 'Reliable permanent Supabase history, permanent review status, and one latest entry per day.', features: ['Trainer App → Progress Tracking now has a Review button directly below the latest submission for Today’s Log, Lifestyle Profile, Health Profile, Body Composition, Body Measurements and Fitness Assessments', 'Historical Records are now view-only (status badge & expandable details without duplicate Review buttons)', 'Body Composition colour indicators: green for normal range, red for above or below normal range', 'Permanent Supabase storage for all historical records and trainer review statuses across restarts, logout/login and devices', 'One latest entry per day across all 6 tracking sections — same-day updates replace that day’s displayed entry cleanly'], improvements: ['Sequential versioning updated to 2.2.3 across app and Android build'], fixes: ['Fixed review statuses reverting to Pending after syncing or restarting', 'Fixed historical records disappearing on new logins or devices'] }, { v: '2.2.1', date: '2026-12-27', title: 'Cloud profile sync & name updates', desc: 'Permanent Supabase storage for profiles, goals and settings with automatic name sync.', features: ['Client Basic Update, Lifestyle Profile, Health Profile, Daily Goal Set and Settings now save permanently to Supabase and restore on any device', 'Trainer profile and settings stay synced across phones and browsers without overwriting cloud data', 'Updating your full name in Basic Update automatically updates your name in Trainer App → My Clients', 'Clear offline and sync-error messages so changes are never silently lost'], improvements: ['Preserved existing client IDs, links and history on profile updates'], fixes: ['Fixed Client App About screen displaying an outdated version number', 'Fixed Basic Update dropping account role metadata when saving'] }, { v: '2.2.0', date: '2026-12-26', title: 'Achievements, challenges & rewards', desc: 'Earn points and badges, join challenges and redeem rewards.', features: ['Nutrition Log: offline food DB, macros, diet streak, Water/Supplements/Habits, AI Assistant, Meal Planner, Reports & PDF diet plans', 'Trainer Nutrition Monitoring with targets, feedback and review', 'Achievements & Rewards: automatic badges, points and trainer awards (badges, certificates, rewards, bonus points)', 'Challenges from your trainer, a Reward Store with approval-based redemption and weekly / monthly / all-time leaderboards', 'New Weekly Goal Champion badge (50 points per completed weekly goal); Goal Crusher now needs 3 weekly goals', 'Home 6-card dashboard and redesigned Assessment hub'] }, { v: '2.0.0', date: '2026-12-17', title: 'Version 2', desc: 'Weekly schedules, a 700+ exercise library and simpler workout logging.', features: ['Workout Management redesigned into four sections: Weekly Schedule, Exercise Library, Assigned Workouts, Progress & Performance', 'Weekly Mon–Sun schedules with copy-day, reuse and publish, shown in the client app', 'Exercise Library imported with 700+ exercises, images, muscles, equipment and instructions (data by RepDB)', 'Reminder 3 days before a schedule expires'] }, { v: '1.0.0', date: '2026-11-12', title: 'First release', desc: 'The first version of BT Fit Track.', features: ['Home dashboard with Today\u2019s Log, daily goals and a progress chart', 'Body Composition (BMI, body fat, muscle mass, visceral fat) and Body Measurements', 'Physical Fitness Assessment with scoring, history and comparison', 'Body Transformation with photo comparison, PDF report and poster', 'Profile: Basic Update with photo, Lifestyle, Health and Daily Goals', 'Support & About section'], improvements: [], fixes: [] }],
+  releases: [{ v: '2.2.5', date: '2026-12-28', title: 'Body Transformation Poster Templates', desc: 'Choose from 6 clean poster designs with live photo & weight previews.', features: ['6 plain transformation poster templates (Crimson Impact, Charcoal Blaze, Neon Cyber, Midnight Flame, Clean Studio, Teal & Orange)', 'Zero sample people, competitor brands or leftover text — only clean layouts, colours and accents', 'Live poster preview updates automatically as you change photos, weights, units, months or templates', 'Auto-calculates total weight lost, gained or maintained with transparent BT FitTrack footer branding', 'Switch templates anytime on saved transformations and save (PNG/JPEG) or share directly'] }, { v: '2.2.4', date: '2026-12-28', title: 'Body Transformation overhaul & 5-tab nav', desc: 'Interactive photo cropper, weight/length units, month selection, transparent branded posters, and permanent Supabase sync.', features: ['Body Transformation: drag-and-zoom cropping for Before & After photos', 'Only Weight is required; Body fat, waist, chest, arms, thighs and hips are optional, with kg/lbs and cm/in conversion', 'Replaced date pickers with Before Month and After Month selectors', 'Removed PDF export; fixed Save Poster (PNG/JPEG) and Share Poster on Android & Web with auto-saved posters inside history', 'Added transparent BT FitTrack logo branding on the poster footer', 'Permanent Supabase Storage & database sync for transformations and saved posters across devices'] }, { v: '2.2.3', date: '2026-12-27', title: 'Permanent history, daily deduplication & reviews', desc: 'Reliable permanent Supabase history, permanent review status, and one latest entry per day.', features: ['Trainer App → Progress Tracking now has a Review button directly below the latest submission for Today’s Log, Lifestyle Profile, Health Profile, Body Composition, Body Measurements and Fitness Assessments', 'Historical Records are now view-only (status badge & expandable details without duplicate Review buttons)', 'Body Composition colour indicators: green for normal range, red for above or below normal range', 'Permanent Supabase storage for all historical records and trainer review statuses across restarts, logout/login and devices', 'One latest entry per day across all 6 tracking sections — same-day updates replace that day’s displayed entry cleanly'], improvements: ['Sequential versioning updated to 2.2.3 across app and Android build'], fixes: ['Fixed review statuses reverting to Pending after syncing or restarting', 'Fixed historical records disappearing on new logins or devices'] }, { v: '2.2.1', date: '2026-12-27', title: 'Cloud profile sync & name updates', desc: 'Permanent Supabase storage for profiles, goals and settings with automatic name sync.', features: ['Client Basic Update, Lifestyle Profile, Health Profile, Daily Goal Set and Settings now save permanently to Supabase and restore on any device', 'Trainer profile and settings stay synced across phones and browsers without overwriting cloud data', 'Updating your full name in Basic Update automatically updates your name in Trainer App → My Clients', 'Clear offline and sync-error messages so changes are never silently lost'], improvements: ['Preserved existing client IDs, links and history on profile updates'], fixes: ['Fixed Client App About screen displaying an outdated version number', 'Fixed Basic Update dropping account role metadata when saving'] }, { v: '2.2.0', date: '2026-12-26', title: 'Achievements, challenges & rewards', desc: 'Earn points and badges, join challenges and redeem rewards.', features: ['Nutrition Log: offline food DB, macros, diet streak, Water/Supplements/Habits, AI Assistant, Meal Planner, Reports & PDF diet plans', 'Trainer Nutrition Monitoring with targets, feedback and review', 'Achievements & Rewards: automatic badges, points and trainer awards (badges, certificates, rewards, bonus points)', 'Challenges from your trainer, a Reward Store with approval-based redemption and weekly / monthly / all-time leaderboards', 'New Weekly Goal Champion badge (50 points per completed weekly goal); Goal Crusher now needs 3 weekly goals', 'Home 6-card dashboard and redesigned Assessment hub'] }, { v: '2.0.0', date: '2026-12-17', title: 'Version 2', desc: 'Weekly schedules, a 700+ exercise library and simpler workout logging.', features: ['Workout Management redesigned into four sections: Weekly Schedule, Exercise Library, Assigned Workouts, Progress & Performance', 'Weekly Mon–Sun schedules with copy-day, reuse and publish, shown in the client app', 'Exercise Library imported with 700+ exercises, images, muscles, equipment and instructions (data by RepDB)', 'Reminder 3 days before a schedule expires'] }, { v: '1.0.0', date: '2026-11-12', title: 'First release', desc: 'The first version of BT Fit Track.', features: ['Home dashboard with Today\u2019s Log, daily goals and a progress chart', 'Body Composition (BMI, body fat, muscle mass, visceral fat) and Body Measurements', 'Physical Fitness Assessment with scoring, history and comparison', 'Body Transformation with photo comparison, PDF report and poster', 'Profile: Basic Update with photo, Lifestyle, Health and Daily Goals', 'Support & About section'], improvements: [], fixes: [] }],
   help: [
     { id: 'h1', cat: 'Profile & goals', title: 'Update your profile', body: ['Open the Profile tab and tap Basic Update.', 'Tap any card, such as Full Name or Height, change the value and tap Done.', 'Tap Save Changes at the bottom. Only the fields you changed are updated, and blank optional fields never erase saved information.', 'To change your photo, tap the camera or Change Profile Photo, pick or take a photo, adjust it and save.'] },
     { id: 'h2', cat: 'Profile & goals', title: 'Set daily goals and log your day', body: ['Profile, then Daily Goal Set, lets you set targets for steps, calories burned, workout minutes, water and sleep.', 'On Home, tap Update log to enter today\u2019s numbers. The tiles fill toward your goals, and the bell lists the goals you have not met yet.'] },
@@ -11185,6 +11171,7 @@ function bulk(btn){
 <script src="ft-cloud.js"></script>
 <script src="ft-profile-sync.js"></script>
 <script src="ft-progress-sync.js"></script>
+<script src="ft-trans-tpl.js"></script>
 <script src="ft-trans-sync.js"></script>
 <script src="ft-sync.js"></script>
 <script src="ft-trainer.js"></script>

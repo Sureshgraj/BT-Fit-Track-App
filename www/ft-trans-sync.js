@@ -198,6 +198,8 @@
         await uploadDataUrl(a.uid, t, poPath, opts.posterDataUrl);
       }
 
+      var mClean = Object.assign({}, rec.m || {});
+      if (rec.tpl) mClean.__tpl = String(rec.tpl);
       var body = {
         user_id: a.uid,
         id: String(rec.id),
@@ -207,7 +209,7 @@
         after_month: String(rec.endYm || String(rec.end || '').slice(0, 7)),
         weight_unit: rec.wunit === 'lbs' ? 'lbs' : 'kg',
         length_unit: rec.unit === 'in' ? 'in' : 'cm',
-        measurements: rec.m || {},
+        measurements: mClean,
         note: String(rec.note || '').slice(0, 1000),
         before_path: bpPath,
         after_path: apPath,
@@ -264,18 +266,22 @@
         var pUrl = row.poster_path ? await signUrl(row.poster_path) : '';
         var startYm = row.before_month || '';
         var endYm = row.after_month || '';
+        var mRaw = Object.assign({}, row.measurements || {});
+        var tplId = mRaw.__tpl || (ex && ex.tpl) || 'orange_slash';
+        delete mRaw.__tpl;
         var norm = {
           id: row.id,
           cid: String(row.client_name || '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'client',
           client: row.client_name || '',
           title: row.title || 'My Transformation',
+          tpl: tplId,
           startYm: startYm,
           endYm: endYm,
           start: startYm ? startYm + '-01' : '',
           end: endYm ? endYm + '-01' : '',
           wunit: row.weight_unit === 'lbs' ? 'lbs' : 'kg',
           unit: row.length_unit === 'in' ? 'in' : 'cm',
-          m: row.measurements || {},
+          m: mRaw,
           note: row.note || '',
           bw: row.before_w || 0,
           bh: row.before_h || 0,
