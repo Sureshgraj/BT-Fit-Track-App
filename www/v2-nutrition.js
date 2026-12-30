@@ -805,7 +805,10 @@ function flagsH(fl){ return fl.length ? '<div class="nmfl">' + fl.map(function(f
 function tgtRows(T, G){ return NU.map(function(n){ var a = T[n.k], t = G[n.k]; return '<div class="nltv"><div><b>' + n.n + '</b><span>' + nv(n.k, a) + ' / ' + nv(n.k, t) + ' ' + n.u + '</span></div>' + bar(a, t, n.k !== 'p' && n.k !== 'fb') + '<small>' + (a <= t ? nv(n.k, t - a) + ' ' + n.u + ' left' : nv(n.k, a - t) + ' ' + n.u + ' over') + '</small></div>'; }).join(''); }
 function listNM(u){ return listNM0(u) + syncCardT(u); }
 function listNM0(u){
-  var cl = myCl(u), rows = cl.map(function(c){ var e = ckey(c); return { c: c, e: e, s: e ? cstat(e) : null }; }), act = rows.filter(function(r){ return r.s; });
+  var cl = myCl(u).slice().sort(function(a, b){
+    return String((a && a.name) || '').trim().localeCompare(String((b && b.name) || '').trim(), undefined, { sensitivity: 'base', numeric: true });
+  });
+  var rows = cl.map(function(c){ var e = ckey(c); return { c: c, e: e, s: e ? cstat(e) : null }; }), act = rows.filter(function(r){ return r.s; });
   var lg = act.filter(function(r){ return r.s.L.length; }).length, at = act.filter(function(r){ return r.s.att; }).length, ps = act.filter(function(r){ return r.s.A.n; }), av = ps.length ? Math.round(ps.reduce(function(s, r){ return s + r.s.A.pct; }, 0) / ps.length) : 0;
   var h = nmHead(u, ['home', 'Home'], '🍎 Nutrition Monitoring') + (NM.flash ? '<div class="tcard" style="padding:10px 14px;border:1px solid var(--tacc);color:var(--tacc);font-weight:600">' + esc(NM.flash) + '</div>' : '');
   h += '<div class="tcard"><div class="nmst"><div><b>' + lg + '/' + act.length + '</b><small>Logged today</small></div><div><b>' + at + '</b><small>Need attention</small></div><div><b>' + (ps.length ? av + '%' : '—') + '</b><small>Avg 7-day goal completion</small></div></div></div>';

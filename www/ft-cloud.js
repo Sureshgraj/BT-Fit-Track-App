@@ -400,34 +400,54 @@
       }
       var st = await ensureProfile(email), why = blocked(st);
       if (why) { await signOutQuiet(); return setErr(why); }
-      var nm = (first(await call('/rest/v1/profiles?select=full_name&id=eq.' + authGet().uid)) || {}).full_name || name || email.split('@')[0];
+      var aNow = authGet(), metaNow = (aNow && aNow.meta) || {};
+      var cachedNm = (users[email] && users[email].name) || '';
+      var nm = name || metaNow.name || metaNow.full_name || cachedNm || email.split('@')[0];
       localSession(email, nm, st.role);
-      if (isSignup && phone && window.FT_PROFILE_SYNC && window.FT_PROFILE_SYNC.saveSection) {
-        try {
-          var bpAll = load('fit_profiles', {});
-          if (bpAll[email]) await window.FT_PROFILE_SYNC.saveSection('basic', bpAll[email], { fullName: nm, silent: true });
-        } catch (e) {}
-      }
-      if (window.FT_PROFILE_SYNC && window.FT_PROFILE_SYNC.pull) {
-        try { await window.FT_PROFILE_SYNC.pull({ noRender: true }); } catch (e) {}
-      }
-      if (st.role !== 'trainer' && window.FT_PROGRESS_SYNC && window.FT_PROGRESS_SYNC.pullMine) {
-        try { await window.FT_PROGRESS_SYNC.pullMine({ noRender: true }); } catch (e) {}
-      }
-      if (st.role !== 'trainer' && window.FT_TRANS_SYNC && window.FT_TRANS_SYNC.pullAll) {
-        try { await window.FT_TRANS_SYNC.pullAll(); } catch (e) {}
-      }
-      var sNow = load('fit_session', null) || { email: email, name: nm, role: st.role };
-      await syncLinks(sNow);
-      await hydrateNotifications(sNow);
-      if (st.role === 'trainer') await syncSavedWorkouts(sNow);
-      window.FT_NF_HYDRATED = true;
-      if (window.FT_SYNC) window.FT_SYNC.start();
-      if (window.tNfPoll) try { window.tNfPoll(); } catch (e) {}
       g('pw').value = '';
       if (g('pw2')) g('pw2').value = '';
       if (window.logLogin) window.logLogin(email);
       render();
+      // Hydrate profile, history, links, notifications & saved workouts in parallel WITHOUT blocking Home load.
+      (async function () {
+        try {
+          if (isSignup && phone && window.FT_PROFILE_SYNC && window.FT_PROFILE_SYNC.saveSection) {
+            try {
+              var bpAll = load('fit_profiles', {});
+              if (bpAll[email]) await window.FT_PROFILE_SYNC.saveSection('basic', bpAll[email], { fullName: nm, silent: true });
+            } catch (e) {}
+          }
+          var sNow = load('fit_session', null) || { email: email, name: nm, role: st.role };
+          var tasks = [
+            (call('/rest/v1/profiles?select=full_name&id=eq.' + (authGet() && authGet().uid))).then(function (pr) {
+              var fn = (first(pr) || {}).full_name;
+              if (fn && fn !== nm) {
+                var cur = load('fit_session', null);
+                if (cur && lc(cur.email) === email) { cur.name = fn; save('fit_session', cur); }
+                var us2 = load('fit_users', {});
+                if (us2[email]) { us2[email].name = fn; save('fit_users', us2); }
+                return { changed: true };
+              }
+              return { changed: false };
+            }).catch(function () { return { changed: false }; }),
+            (window.FT_PROFILE_SYNC && window.FT_PROFILE_SYNC.pull ? window.FT_PROFILE_SYNC.pull({ noRender: true }) : Promise.resolve(null)).catch(function () { return null; }),
+            (st.role !== 'trainer' && window.FT_PROGRESS_SYNC && window.FT_PROGRESS_SYNC.pullMine ? window.FT_PROGRESS_SYNC.pullMine({ noRender: true }) : Promise.resolve(null)).catch(function () { return null; }),
+            (st.role !== 'trainer' && window.FT_TRANS_SYNC && window.FT_TRANS_SYNC.pullAll ? window.FT_TRANS_SYNC.pullAll() : Promise.resolve(null)).catch(function () { return null; }),
+            syncLinks(sNow).catch(function () { return false; }),
+            hydrateNotifications(sNow).catch(function () { return false; }),
+            (st.role === 'trainer' ? syncSavedWorkouts(sNow) : Promise.resolve(false)).catch(function () { return false; })
+          ];
+          var res = await Promise.all(tasks);
+          window.FT_NF_HYDRATED = true;
+          if (window.FT_SYNC) window.FT_SYNC.start();
+          if ((res[4] || res[5]) && window.tNfPoll) try { window.tNfPoll(); } catch (e) {}
+          var needDraw = !!((res[0] && res[0].changed) || (res[1] && res[1].ok && res[1].changed) || (res[2] && res[2].ok && res[2].changed) || (res[3] && res[3].ok && res[3].changed) || res[4] || res[6]);
+          if (needDraw) {
+            var ae = document.activeElement;
+            if (!(ae && /^(INPUT|TEXTAREA|SELECT)$/.test(ae.tagName))) render();
+          }
+        } catch (e) { window.FT_NF_HYDRATED = true; }
+      })();
     } catch (e) { setErr('Could not reach the server. Check your internet connection.'); await signOutQuiet(); }
     finally {
       busy = false;
@@ -475,32 +495,24 @@
         save('fit_session', s);
         roleChanged = true;
       }
-      var profChanged = false;
-      if (window.FT_PROFILE_SYNC && window.FT_PROFILE_SYNC.pull) {
-        try {
-          var pr = await window.FT_PROFILE_SYNC.pull({ noRender: true });
-          profChanged = !!(pr && pr.ok && pr.changed);
-        } catch (e) {}
-      }
-      if (s.role !== 'trainer' && window.FT_PROGRESS_SYNC && window.FT_PROGRESS_SYNC.pullMine) {
-        try {
-          var hr = await window.FT_PROGRESS_SYNC.pullMine({ noRender: true });
-          if (hr && hr.ok && hr.changed) profChanged = true;
-        } catch (e) {}
-      }
-      if (s.role !== 'trainer' && window.FT_TRANS_SYNC && window.FT_TRANS_SYNC.pullAll) {
-        try {
-          var trr = await window.FT_TRANS_SYNC.pullAll();
-          if (trr && trr.ok && trr.changed) profChanged = true;
-        } catch (e) {}
-      }
-      s = load('fit_session', null) || s;
-      var linksChanged = await syncLinks(s);
-      var nfChanged = await hydrateNotifications(s);
-      var swChanged = s.role === 'trainer' ? await syncSavedWorkouts(s) : false;
+      if (isBoot) { render(); finishBoot(); }
+      var bgTasks = [
+        (window.FT_PROFILE_SYNC && window.FT_PROFILE_SYNC.pull ? window.FT_PROFILE_SYNC.pull({ noRender: true }) : Promise.resolve(null)).catch(function () { return null; }),
+        (s.role !== 'trainer' && window.FT_PROGRESS_SYNC && window.FT_PROGRESS_SYNC.pullMine ? window.FT_PROGRESS_SYNC.pullMine({ noRender: true }) : Promise.resolve(null)).catch(function () { return null; }),
+        (s.role !== 'trainer' && window.FT_TRANS_SYNC && window.FT_TRANS_SYNC.pullAll ? window.FT_TRANS_SYNC.pullAll() : Promise.resolve(null)).catch(function () { return null; }),
+        syncLinks(s).catch(function () { return false; }),
+        hydrateNotifications(s).catch(function () { return false; }),
+        (s.role === 'trainer' ? syncSavedWorkouts(s) : Promise.resolve(false)).catch(function () { return false; })
+      ];
+      var bg = await Promise.all(bgTasks);
+      var profChanged = !!((bg[0] && bg[0].ok && bg[0].changed) || (bg[1] && bg[1].ok && bg[1].changed) || (bg[2] && bg[2].ok && bg[2].changed));
+      var linksChanged = !!bg[3], nfChanged = !!bg[4], swChanged = !!bg[5];
       window.FT_NF_HYDRATED = true;
       if ((linksChanged || nfChanged) && window.tNfPoll) try { window.tNfPoll(); } catch (e) {}
-      if (roleChanged || profChanged || linksChanged || swChanged) render();
+      if (roleChanged || profChanged || linksChanged || swChanged) {
+        var ae2 = document.activeElement;
+        if (!(ae2 && /^(INPUT|TEXTAREA|SELECT)$/.test(ae2.tagName))) render();
+      }
       if (window.FT_SYNC) window.FT_SYNC.start();
     } catch (e) { }
     finally {
