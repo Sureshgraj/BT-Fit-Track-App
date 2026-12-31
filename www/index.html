@@ -104,6 +104,27 @@ h2{font-size:15px;margin:0 0 10px}
 .tabs button{flex:1;margin:0;padding:6px 0;font-size:13px;background:none;color:var(--muted)}
 .tabs button.on{background:var(--card);color:var(--accent);font-weight:700}
 .ins{display:flex;align-items:center;gap:10px;justify-content:space-between;margin-top:12px}
+.ins-btn{width:100%;display:flex;align-items:center;gap:10px;justify-content:space-between;margin:12px 0 0;padding:10px 12px;border-radius:14px;background:var(--bg);color:var(--text);border:1px solid var(--line);box-shadow:none;text-align:left;font-weight:400;cursor:pointer}
+.ins-btn:active{opacity:.85}
+.po-sum{margin-top:10px;display:flex;flex-direction:column;gap:6px}
+.po-row{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:7px 10px;border-radius:10px;background:var(--bg);font-size:13px}
+.po-row b{color:var(--text);font-weight:600}
+.po-row .pv{color:var(--accent);font-weight:700;white-space:nowrap}
+.po-row small{color:var(--muted);font-weight:400;margin-left:4px}
+.lh-sum{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+.lh-card{padding:0;overflow:hidden}
+.lh-hd{width:100%;margin:0;padding:14px 16px;border:0;border-radius:0;background:none;color:var(--text);box-shadow:none;display:flex;align-items:center;justify-content:space-between;gap:10px;text-align:left;cursor:pointer;font-weight:600;font-size:15px}
+.lh-hd .lh-r{display:flex;align-items:center;gap:8px;flex:none}
+.lh-hd .lh-st{font-size:13px;font-weight:700;color:var(--accent)}
+.lh-hd .lh-ch{font-size:16px;color:var(--muted);line-height:1}
+.lh-det{padding:0 16px 14px;border-top:1px solid var(--line)}
+.lh-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}
+.lh-it{background:var(--bg);border-radius:12px;padding:10px 12px}
+.lh-it small{display:block;font-size:11px;color:var(--muted);font-weight:600}
+.lh-it b{display:block;font-size:14px;margin-top:2px;color:var(--text)}
+.lh-bdg{display:inline-block;padding:2px 8px;border-radius:999px;font-size:11px;font-weight:700}
+.lh-bdg.ok{background:#dcfce7;color:#15803d}
+.lh-bdg.no{background:#fee2e2;color:#b91c1c}
 .pct{background:var(--accent);color:#fff;border-radius:12px;padding:8px 12px;font-weight:700;text-align:center;font-size:14px}
 .ft{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
 .ft button{margin:0;background:var(--card);color:var(--text);border:1px solid var(--line);text-align:left;padding:12px;font-weight:600;font-size:14px}
@@ -1101,7 +1122,7 @@ body.tp{background:linear-gradient(180deg,#e9edff 0%,#f5f2ff 100%) fixed}
       <div class="sec" style="margin-top:0"><h2>Progress Overview</h2></div>
       <div class="tabs" id="rtabs"></div>
       <div id="chart"></div>
-      <div class="ins"><div id="insT"></div><div class="pct" id="insP">—</div></div>
+      <div id="insBox"></div>
     </div>
     <div class="ft" id="ft"></div>
   </div>
@@ -1520,89 +1541,195 @@ $('logp').innerHTML = lgNum('steps', 'Steps', 'steps') + lgNum('burn', 'Calories
   '<label for="l_water">Water</label><div class="trow"><input id="l_water" type="number" inputmode="decimal" min="0" step="any" placeholder="amount"><select id="l_wu" aria-label="Water unit" style="max-width:130px"><option>Glasses</option><option>Litres</option></select></div>' +
   lgNum('sleep', 'Sleep (hours)', 'hours') +
   '<label>Mood / Energy</label><div class="lgchips m" id="l_mood">' + MOODS.map(function(m){ return '<button type="button" class="lgchip" data-mood="' + m[1] + '"><span class="e">' + m[0] + '</span><small>' + m[1] + '</small></button>'; }).join('') + '</div>' +
-  '<div class="err" id="lgmsg"></div><button id="saveLog">Save today’s log</button>';
+  '<div class="err" id="lgmsg"></div><div id="lgok" style="font-size:13px;font-weight:600;color:#16a34a;min-height:18px;margin-top:4px" role="status"></div><button id="saveLog">Save today’s log</button>';
+var _lgAutoT = 0, _lgDirty = false;
+function lgRead(silent){
+  var m = $('lgmsg'), rec = {}, hasAny = false;
+  var NUMS = [['steps', 'Steps', 'steps', 100000], ['burn', 'Calories Burned', 'kcal', 10000], ['wmin', 'Workout Duration', 'minutes', 600]];
+  for (var i = 0; i < NUMS.length; i++) {
+    var f = NUMS[i], v = $('l_' + f[0]).value;
+    if (v === '') continue;
+    if (+v < 0 || +v > f[3] || !isFinite(+v)) { if (!silent && m) m.textContent = f[1] + ' should be 0–' + f[3] + ' ' + f[2] + '.'; return null; }
+    rec[f[0]] = +v; hasAny = true;
+  }
+  var wv = $('l_water').value, wu = $('l_wu').value;
+  if (wv !== '') {
+    var ml = Math.round(+wv * (wu === 'Litres' ? 1000 : 250));
+    if (!(+wv >= 0) || !isFinite(+wv) || ml > 10000) { if (!silent && m) m.textContent = 'Water should be up to 10 litres (40 glasses).'; return null; }
+    rec.water = ml; rec.wv = +wv; rec.wu = wu; hasAny = true;
+  }
+  var sv = $('l_sleep').value;
+  if (sv !== '') {
+    if (+sv < 0 || +sv > 24 || !isFinite(+sv)) { if (!silent && m) m.textContent = 'Sleep should be 0–24 hours.'; return null; }
+    rec.sleep = +sv; hasAny = true;
+  }
+  if (LGS.diet) { rec.diet = LGS.diet; hasAny = true; }
+  if (LGS.mood) { rec.mood = LGS.mood; hasAny = true; }
+  if (silent && !hasAny) return null;
+  return rec;
+}
+function lgPersist(silent, closePanel){
+  clearTimeout(_lgAutoT);
+  var u = load('fit_session', null); if (!u) return false;
+  var rec = lgRead(silent);
+  if (!rec) return false;
+  var td = dkey(); rec.t = Date.now();
+  var all = load('fit_log', {}); all[u.email] = all[u.email] || {}; all[u.email][td] = rec; save('fit_log', all);
+  if (window.FT_PROGRESS_SYNC && window.FT_PROGRESS_SYNC.saveRecord) window.FT_PROGRESS_SYNC.saveRecord('log', td, 'd_log_' + td, rec);
+  _lgDirty = false;
+  if ($('lgmsg')) $('lgmsg').textContent = '';
+  if ($('lgok')) $('lgok').textContent = silent ? 'Auto-saved ✓' : 'Saved ✓';
+  if (closePanel) { $('logp').classList.add('hidden'); renderHome(u); }
+  else { renderTiles(u); renderRing(u); renderChart(u); insight(u); renderBell(u); }
+  return true;
+}
+function lgSchedAuto(){
+  _lgDirty = true;
+  if ($('lgok')) $('lgok').textContent = '';
+  clearTimeout(_lgAutoT);
+  _lgAutoT = setTimeout(function(){ if (!_lgDirty) return; lgPersist(true, false); }, 1000);
+}
 function lgMarks(){
   [].forEach.call($('l_diet').querySelectorAll('button'), function(b){ b.classList.toggle('on', b.dataset.diet === LGS.diet); b.setAttribute('aria-pressed', b.dataset.diet === LGS.diet); });
   [].forEach.call($('l_mood').querySelectorAll('button'), function(b){ b.classList.toggle('on', b.dataset.mood === LGS.mood); b.setAttribute('aria-pressed', b.dataset.mood === LGS.mood); });
 }
 $('logp').addEventListener('click', function(e){
   var b = e.target.closest('button'); if (!b) return;
-  if (b.dataset.diet) { LGS.diet = LGS.diet === b.dataset.diet ? '' : b.dataset.diet; lgMarks(); }
-  else if (b.dataset.mood) { LGS.mood = LGS.mood === b.dataset.mood ? '' : b.dataset.mood; lgMarks(); }
+  if (b.dataset.diet) { LGS.diet = LGS.diet === b.dataset.diet ? '' : b.dataset.diet; lgMarks(); lgSchedAuto(); }
+  else if (b.dataset.mood) { LGS.mood = LGS.mood === b.dataset.mood ? '' : b.dataset.mood; lgMarks(); lgSchedAuto(); }
+});
+$('logp').addEventListener('input', function(e){
+  if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT')) lgSchedAuto();
+});
+$('logp').addEventListener('change', function(e){
+  if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT')) lgSchedAuto();
 });
 $('ulog').onclick = function(){
   var u = load('fit_session', null); if (!u) return;
+  var p = $('logp');
+  if (!p.classList.contains('hidden')) {
+    if (_lgDirty) lgPersist(true, false);
+    p.classList.add('hidden');
+    return;
+  }
   var l = logs(u)[dkey()] || {};
   ['steps', 'burn', 'wmin', 'sleep'].forEach(function(k){ $('l_' + k).value = l[k] != null ? l[k] : ''; });
   if (l.wv != null && l.wu) { $('l_water').value = l.wv; $('l_wu').value = l.wu; } else if (l.water != null) { $('l_water').value = +(l.water / 1000).toFixed(2); $('l_wu').value = 'Litres'; } else { $('l_water').value = ''; $('l_wu').value = 'Glasses'; }
   LGS = { diet: l.diet || '', mood: l.mood || '' };
+  _lgDirty = false;
+  if ($('lgmsg')) $('lgmsg').textContent = '';
+  if ($('lgok')) $('lgok').textContent = '';
   lgMarks();
-  $('logp').classList.toggle('hidden');
+  p.classList.remove('hidden');
 };
 $('saveLog').onclick = function(){
-  var u = load('fit_session', null); if (!u) return;
-  var m = $('lgmsg'), rec = {};
-  var NUMS = [['steps', 'Steps', 'steps', 100000], ['burn', 'Calories Burned', 'kcal', 10000], ['wmin', 'Workout Duration', 'minutes', 600]];
-  for (var i = 0; i < NUMS.length; i++) {
-    var f = NUMS[i], v = $('l_' + f[0]).value;
-    if (v === '') continue;
-    if (+v < 0 || +v > f[3]) { m.textContent = f[1] + ' should be 0–' + f[3] + ' ' + f[2] + '.'; return; }
-    rec[f[0]] = +v;
-  }
-  var wv = $('l_water').value, wu = $('l_wu').value;
-  if (wv !== '') { var ml = Math.round(+wv * (wu === 'Litres' ? 1000 : 250)); if (!(+wv >= 0) || ml > 10000) { m.textContent = 'Water should be up to 10 litres (40 glasses).'; return; } rec.water = ml; rec.wv = +wv; rec.wu = wu; }
-  var sv = $('l_sleep').value; if (sv !== '') { if (+sv < 0 || +sv > 24) { m.textContent = 'Sleep should be 0–24 hours.'; return; } rec.sleep = +sv; }
-  if (LGS.diet) rec.diet = LGS.diet;
-  rec.mood = LGS.mood;
-  var td = dkey(); rec.t = Date.now();
-  var all = load('fit_log', {}); all[u.email] = all[u.email] || {}; all[u.email][td] = rec; save('fit_log', all);
-  if (window.FT_PROGRESS_SYNC && window.FT_PROGRESS_SYNC.saveRecord) window.FT_PROGRESS_SYNC.saveRecord('log', td, 'd_log_' + td, rec);
-  m.textContent = ''; $('logp').classList.add('hidden'); renderHome(u);
+  lgPersist(false, true);
 };
 function renderTiles(u){
   var l = logs(u)[dkey()] || {}, g = goals(u), ok = allMet(l, g);
   var T = [['👣', nf(l.steps), 'Steps', pc(l.steps, g.steps)], ['🔥', nf(l.burn), 'Calories', pc(l.burn, g.burn)], ['💪', fmtMin(l.wmin), 'Workout log', pc(l.wmin, g.wmin)], ['🥗', l.diet || '—', 'Nutrition', l.diet === 'Followed' ? 100 : 0], ['💧', l.wv != null && l.wu ? l.wv + ' ' + (l.wu === 'Litres' ? 'L' : 'gl') : nf(l.water) + ' ml', 'Water', pc(l.water / 1000, g.water)], ['🌙', (l.sleep || 0) + ' hr', 'Sleep', pc(l.sleep, g.sleep)], ['😊', l.mood ? (moodEm(l.mood) + ' ' + l.mood) : '—', 'Mood / Energy', l.mood ? 100 : 0]];
   $('tiles').innerHTML = T.map(function(t){ return '<div class="tile" style="--p:' + t[3] + '"><div class="ti"><div class="ic">' + t[0] + '</div><b' + (String(t[1]).length > 7 ? ' style="font-size:12px;line-height:1.15"' : '') + '>' + t[1] + '</b><span>' + t[2] + '</span></div></div>'; }).join('');
 }
+function fmtStepShort(v){
+  v = Math.round(+v || 0);
+  if (!v) return '0';
+  if (v >= 1000000) return (v / 1000000).toFixed(v >= 10000000 || v % 1000000 === 0 ? 0 : 1) + 'M';
+  if (v >= 1000) return (v / 1000).toFixed(v >= 10000 || v % 1000 === 0 ? 0 : 1) + 'k';
+  return String(v);
+}
+function validLogDates(L){
+  return Object.keys(L || {}).filter(function(k){ return /^\d{4}-\d{2}-\d{2}$/.test(k); }).sort();
+}
+function curMonthKey(){
+  var d = new Date();
+  return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0');
+}
+function fmtLogDate(dk){
+  var p = String(dk || '').split('-');
+  if (p.length !== 3) return dk || '';
+  var d = new Date(+p[0], +p[1] - 1, +p[2], 12);
+  return d.toLocaleString('en', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' });
+}
 function series(u){
-  var L = logs(u), g = goals(u), lab = [], val = [], i, d;
-  if (rng === 'Day') { var l = L[dkey()] || {}; return { bars: true, max: 100, lab: ['Steps','Burn','Workout','Water','Sleep'], val: [pc(l.steps, g.steps), pc(l.burn, g.burn), pc(l.wmin, g.wmin), pc(l.water / 1000, g.water), pc(l.sleep, g.sleep)] }; }
-  if (rng === 'Year') {
-    for (i = 11; i >= 0; i--) {
-      d = new Date(); d.setDate(1); d.setMonth(d.getMonth() - i);
-      var pre = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0'), s = 0, c = 0;
-      Object.keys(L).forEach(function(k){ if (k.indexOf(pre) === 0 && L[k].steps) { s += +L[k].steps; c++; } });
-      lab.push(d.toLocaleString('en', { month: 'short' }).charAt(0)); val.push(c ? Math.round(s / c) : 0);
+  var L = logs(u), lab = [], val = [], rows = [], i, d, now = new Date();
+  var yr = now.getFullYear(), mo = now.getMonth(), moS = String(mo + 1).padStart(2, '0'), moShort = now.toLocaleString('en', { month: 'short' });
+  var allDates = validLogDates(L);
+  if (rng === 'Day') {
+    for (i = 6; i >= 0; i--) {
+      d = new Date(yr, mo, now.getDate() - i, 12);
+      var dk = dkey(d), st = +(L[dk] && L[dk].steps) || 0;
+      lab.push(d.getDate() + '/' + (d.getMonth() + 1));
+      val.push(st);
+      rows.push({ l: d.toLocaleString('en', { weekday: 'short', day: 'numeric', month: 'short' }), v: st });
     }
-  } else {
-    var days = rng === 'Week' ? 7 : 30;
-    for (i = days - 1; i >= 0; i--) {
-      d = new Date(); d.setDate(d.getDate() - i);
-      lab.push(rng === 'Week' ? d.toLocaleString('en', { weekday: 'short' }) : (d.getDate() % 5 === 0 ? String(d.getDate()) : ''));
-      val.push(+((L[dkey(d)] || {}).steps) || 0);
-    }
+    rows.reverse();
+    return { lab: lab, val: val, rows: rows };
   }
-  return { lab: lab, val: val };
+  if (rng === 'Week') {
+    var lastDay = new Date(yr, mo + 1, 0).getDate();
+    var wCount = Math.ceil(lastDay / 7);
+    for (var w = 0; w < wCount; w++) {
+      var sDay = w * 7 + 1, eDay = Math.min(lastDay, (w + 1) * 7), sumW = 0;
+      for (var day = sDay; day <= eDay; day++) {
+        var wk = yr + '-' + moS + '-' + String(day).padStart(2, '0');
+        sumW += +(L[wk] && L[wk].steps) || 0;
+      }
+      lab.push('Wk ' + (w + 1));
+      val.push(sumW);
+      rows.push({ l: 'Week ' + (w + 1), sub: sDay + '–' + eDay + ' ' + moShort, v: sumW });
+    }
+    return { lab: lab, val: val, rows: rows };
+  }
+  if (rng === 'Month') {
+    for (i = 0; i < 12; i++) {
+      var mPre = yr + '-' + String(i + 1).padStart(2, '0'), sumM = 0;
+      allDates.forEach(function(k){ if (k.indexOf(mPre) === 0) sumM += +(L[k] && L[k].steps) || 0; });
+      var md = new Date(yr, i, 1, 12);
+      var mFull = md.toLocaleString('en', { month: 'long' });
+      lab.push(mFull.charAt(0));
+      val.push(sumM);
+      if (sumM > 0 || i === mo) rows.push({ l: mFull, sub: String(yr), v: sumM });
+    }
+    return { lab: lab, val: val, rows: rows };
+  }
+  // Year tab: total step count per year (e.g. 2026, 2027)
+  var ySet = {}; ySet[String(yr)] = 1;
+  allDates.forEach(function(k){ ySet[k.slice(0, 4)] = 1; });
+  var yrs = Object.keys(ySet).sort();
+  yrs.forEach(function(yStr){
+    var sumY = 0;
+    allDates.forEach(function(k){ if (k.indexOf(yStr + '-') === 0) sumY += +(L[k] && L[k].steps) || 0; });
+    lab.push(yStr);
+    val.push(sumY);
+    rows.push({ l: yStr, v: sumY });
+  });
+  return { lab: lab, val: val, rows: rows, bars: yrs.length === 1 };
 }
 function drawChart(s){
-  var W = 340, H = 170, pl = 34, pr = 8, pt = 10, pb = 24, n = s.val.length, iw = W - pl - pr, ih = H - pt - pb;
-  var top = s.max || Math.max(5000, Math.ceil(Math.max.apply(null, s.val) / 5000) * 5000);
-  var X = function(i){ return s.bars ? pl + iw / n * (i + 0.5) : pl + (n > 1 ? i * iw / (n - 1) : 0); };
+  var W = 340, H = 170, pl = 42, pr = 10, pt = 12, pb = 24, n = s.val.length, iw = W - pl - pr, ih = H - pt - pb;
+  var mx = Math.max.apply(null, s.val.length ? s.val : [0]);
+  var step = mx <= 10000 ? 5000 : mx <= 50000 ? 10000 : mx <= 200000 ? 50000 : mx <= 1000000 ? 100000 : 500000;
+  var top = Math.max(5000, Math.ceil(mx / step) * step);
+  var X = function(i){ return s.bars ? pl + iw / n * (i + 0.5) : pl + (n > 1 ? i * iw / (n - 1) : iw / 2); };
   var Y = function(v){ return pt + ih * (1 - v / top); };
-  var o = '<svg viewBox="0 0 ' + W + ' ' + H + '" width="100%" role="img" aria-label="Progress chart">';
+  var o = '<svg viewBox="0 0 ' + W + ' ' + H + '" width="100%" role="img" aria-label="Steps progress chart">';
   for (var q = 0; q <= 3; q++) {
     var v = top * q / 3, y = Y(v);
-    o += '<line x1="' + pl + '" x2="' + (W - pr) + '" y1="' + y + '" y2="' + y + '" style="stroke:var(--line)"/><text x="' + (pl - 4) + '" y="' + (y + 3) + '" text-anchor="end" font-size="10" style="fill:var(--muted)">' + (!s.bars && v ? Math.round(v / 100) / 10 + 'k' : Math.round(v)) + '</text>';
+    o += '<line x1="' + pl + '" x2="' + (W - pr) + '" y1="' + y + '" y2="' + y + '" style="stroke:var(--line)"/><text x="' + (pl - 5) + '" y="' + (y + 3) + '" text-anchor="end" font-size="10" style="fill:var(--muted)">' + fmtStepShort(v) + '</text>';
   }
   if (s.bars) {
-    s.val.forEach(function(v, i){ var w = iw / n * 0.55; o += '<rect x="' + (X(i) - w / 2) + '" y="' + Y(v) + '" width="' + w + '" height="' + (H - pb - Y(v)) + '" rx="4" style="fill:var(--accent)"/>'; });
+    s.val.forEach(function(v, i){ var w = Math.min(54, iw / n * 0.5); o += '<rect x="' + (X(i) - w / 2) + '" y="' + Y(v) + '" width="' + w + '" height="' + Math.max(0, H - pb - Y(v)) + '" rx="6" style="fill:var(--accent)"/>'; });
   } else {
     var pts = s.val.map(function(v, i){ return X(i) + ',' + Y(v); }).join(' ');
     o += '<polygon points="' + X(0) + ',' + Y(0) + ' ' + pts + ' ' + X(n - 1) + ',' + Y(0) + '" style="fill:var(--accent);opacity:.15"/><polyline points="' + pts + '" fill="none" stroke-width="2.5" style="stroke:var(--accent)"/>';
     if (n <= 12) s.val.forEach(function(v, i){ o += '<circle cx="' + X(i) + '" cy="' + Y(v) + '" r="3.5" stroke-width="2" style="fill:var(--card);stroke:var(--accent)"/>'; });
   }
   s.lab.forEach(function(t, i){ o += '<text x="' + X(i) + '" y="' + (H - 6) + '" text-anchor="middle" font-size="10" style="fill:var(--muted)">' + t + '</text>'; });
-  return o + '</svg>';
+  o += '</svg>';
+  if (s.rows && s.rows.length) {
+    o += '<div class="po-sum">' + s.rows.map(function(r){ return '<div class="po-row"><span><b>' + esc(r.l) + '</b>' + (r.sub ? '<small>' + esc(r.sub) + '</small>' : '') + '</span><span class="pv">' + nf(r.v) + '</span></div>'; }).join('') + '</div>';
+  }
+  return o;
 }
 $('rtabs').innerHTML = ['Day','Week','Month','Year'].map(function(r){ return '<button data-r="' + r + '">' + r + '</button>'; }).join('');
 function renderChart(u){
@@ -1611,16 +1738,53 @@ function renderChart(u){
 }
 $('rtabs').onclick = function(e){ var b = e.target.closest('button'); if (!b) return; rng = b.dataset.r; var u = load('fit_session', null); if (u) renderChart(u); };
 function insight(u){
-  var L = logs(u), a = 0, b = 0, i, d, t = $('insT'), p2 = $('insP');
-  for (i = 0; i < 7; i++) {
-    d = new Date(); d.setDate(d.getDate() - i); a += +((L[dkey(d)] || {}).steps) || 0;
-    d = new Date(); d.setDate(d.getDate() - i - 7); b += +((L[dkey(d)] || {}).steps) || 0;
-  }
-  if (!b) { t.innerHTML = '<b>Keep logging!</b><br><span class="mut">Two weeks of steps shows your trend.</span>'; p2.textContent = '—'; return; }
-  var c = Math.round((a - b) / b * 100);
-  t.innerHTML = c >= 0 ? '<b>Great progress! 🎉</b><br><span class="mut">You’re on the right track.</span>' : '<b>Keep going!</b><br><span class="mut">Every step counts.</span>';
-  p2.innerHTML = (c >= 0 ? '↗ ' : '↘ ') + Math.abs(c) + '%<br><small>vs last week</small>';
+  var box = $('insBox'); if (!box) return;
+  var L = logs(u), cm = curMonthKey();
+  var monthLabel = new Date().toLocaleString('en', { month: 'long', year: 'numeric' });
+  var cnt = validLogDates(L).filter(function(d){ return d.indexOf(cm) === 0; }).length;
+  box.innerHTML = '<button type="button" class="ins-btn" id="openLogHist" aria-label="Open Today’s Log History">' +
+    '<span><b style="display:block;font-size:15px">History</b><span class="mut" style="font-size:12.5px">' + esc(monthLabel) + ' • ' + cnt + ' day' + (cnt === 1 ? '' : 's') + ' logged</span></span>' +
+    '<span class="pct" style="padding:7px 14px;border-radius:12px">›</span></button>';
 }
+var LH_EXP = {};
+function logHistHtml(u){
+  var L = logs(u), cm = curMonthKey();
+  var monthLabel = new Date().toLocaleString('en', { month: 'long', year: 'numeric' });
+  var dates = validLogDates(L).filter(function(d){ return d.indexOf(cm) === 0; }).sort().reverse();
+  var mSteps = dates.reduce(function(sum, d){ return sum + (+(L[d] && L[d].steps) || 0); }, 0);
+  var td = dkey();
+  var o = '<div class="card"><div class="lh-sum"><div><b style="font-size:16px">' + esc(monthLabel) + '</b><div class="mut" style="font-size:12.5px">' + dates.length + ' day' + (dates.length === 1 ? '' : 's') + ' logged this month</div></div><div style="text-align:right"><b style="color:var(--accent);font-size:18px">' + nf(mSteps) + '</b><div class="mut" style="font-size:11.5px">total steps</div></div></div></div>';
+  if (!dates.length) {
+    return o + '<div class="card"><div style="font-weight:600;margin-bottom:4px">No logs for ' + esc(monthLabel) + ' yet</div><div class="mut" style="font-size:13px">Saved daily logs for the current month appear here. Older months remain safely stored for your Progress Overview step totals.</div></div>';
+  }
+  dates.forEach(function(d){
+    var r = L[d] || {}, exp = !!LH_EXP[d];
+    var wt = r.wv != null && r.wu ? r.wv + ' ' + (r.wu === 'Litres' ? 'L' : 'glasses') : (r.water != null ? nf(r.water) + ' ml' : '—');
+    var dietHtml = r.diet === 'Followed' ? '<span class="lh-bdg ok">✓ Followed</span>' : r.diet === 'Not Followed' ? '<span class="lh-bdg no">✕ Not Followed</span>' : '—';
+    var moodHtml = r.mood ? esc((moodEm(r.mood) ? moodEm(r.mood) + ' ' : '') + r.mood) : '—';
+    o += '<div class="card lh-card"><button type="button" class="lh-hd" data-lh="' + d + '" aria-expanded="' + exp + '">' +
+      '<span>' + esc(fmtLogDate(d)) + (d === td ? ' <span class="badge" style="font-size:10.5px;padding:2px 7px;margin-left:4px">Today</span>' : '') + '</span>' +
+      '<span class="lh-r"><span class="lh-st">' + nf(r.steps) + ' steps</span><span class="lh-ch">' + (exp ? '▾' : '▸') + '</span></span></button>';
+    if (exp) {
+      o += '<div class="lh-det"><div class="lh-grid">' +
+        '<div class="lh-it"><small>Steps</small><b>' + nf(r.steps) + '</b></div>' +
+        '<div class="lh-it"><small>Calories Burned</small><b>' + (r.burn != null ? nf(r.burn) + ' kcal' : '—') + '</b></div>' +
+        '<div class="lh-it"><small>Workout Duration</small><b>' + (r.wmin != null ? fmtMin(r.wmin) : '—') + '</b></div>' +
+        '<div class="lh-it"><small>Nutrition Log</small><b>' + dietHtml + '</b></div>' +
+        '<div class="lh-it"><small>Water</small><b>' + esc(wt) + '</b></div>' +
+        '<div class="lh-it"><small>Sleep</small><b>' + (r.sleep != null ? esc(r.sleep) + ' hr' : '—') + '</b></div>' +
+        '<div class="lh-it" style="grid-column:1/-1"><small>Mood / Energy</small><b>' + moodHtml + '</b></div>' +
+        '</div></div>';
+    }
+    o += '</div>';
+  });
+  o += '<div class="mut" style="text-align:center;font-size:12px;padding:4px 8px 10px">Shows current month only. Older months stay saved for your graphs.</div>';
+  return o;
+}
+$('insBox').onclick = function(e){
+  var b = e.target.closest('#openLogHist'); if (!b) return;
+  LH_EXP = {}; tool = 'loghist'; $('hmain').classList.add('hidden'); $('htool').classList.remove('hidden'); renderTool(); window.scrollTo(0, 0);
+};
 function renderBell(u){
   var l = logs(u)[dkey()] || {}, m = met(l, goals(u)), N = { steps: 'Reach your steps goal', burn: 'Burn your calorie goal', wmin: 'Finish your workout', water: 'Drink your water', sleep: 'Get your sleep' };
   var un = Object.keys(m).filter(function(k){ return !m[k]; });
@@ -3011,7 +3175,7 @@ var SUP = {
   supportEmail: '',
   storeUrl: { android: '', ios: '' },
   appLink: '',
-  appVersion: '2.2.13',
+  appVersion: '2.2.14',
   cats: ['Account Problem', 'Workout Related', 'Nutrition Related', 'Fitness Assessment', 'Body Transformation', 'App Technical Issue', 'Other'],
   about: {
     intro: 'BT Fit Track is a fitness management platform designed to help individuals and fitness trainers manage workouts, nutrition, fitness assessments and transformation journeys in one place.',
@@ -3022,7 +3186,7 @@ var SUP = {
   },
   terms: { updated: '', sections: [] },
   privacy: { updated: '', sections: [] },
-  releases: [{ v: '2.2.13', date: '2026-12-31', title: 'Fitness Assessments cleanup', desc: 'Removed duplicate Fitness progress card at the top of Fitness Assessments.', features: ['Removed injected Fitness progress table (Starting/Previous/Current/Change) from the top of Fitness Assessments', 'Moved PHYSICAL FITNESS ASSESSMENT banner, LATEST FITNESS ASSESSMENT card, tabs, and Starting • Current • Change card cleanly to the top with no empty space'] }, { v: '2.2.12', date: '2026-12-31', title: 'Body Measurements cleanup & banner', desc: 'Added BODY MEASUREMENTS orange banner and removed duplicate cards and Previous column.', features: ['Added orange BODY MEASUREMENTS banner at top matching Body Composition', 'Removed Previous column from progress tables (Metric | Starting | Current | Change only, keeping Normal/Risky/High Risk labels)', 'Removed LATEST MEASUREMENTS peach card and duplicate Starting • Current • Change card with cm/in toggle', 'Moved Progress Graph directly below the Progress / Take New Assessment tabs', 'Removed duplicate injected progress card on Body Composition'] }, { v: '2.2.11', date: '2026-12-31', title: 'Body Composition redesign & TDEE fix', desc: 'Clean Body Composition layout matching the reference screen, with calculated TDEE everywhere.', features: ['2-column saved Body Composition cards (BMI, Body Fat %, Lean Body Mass, Fat Mass, WHR, BMR, TDEE) with badges, icons, and Last calculated text', 'Removed LATEST BODY COMPOSITION peach card, Previous column, duplicate Starting/Current/Change table, and Progress trend card', 'Body Composition progress table with Metric | Starting | Current | Change, lower is green / higher is red, and Risky / High Risk badges under Current', 'Saved Assessments list with inline Download and Share buttons plus full detail view on tap', 'Fixed TDEE showing — in saved records by computing fallback from BMR and activity level when missing'] }, { v: '2.2.10', date: '2026-12-30', title: 'Basic Update manual-save fix', desc: 'Fitness Goal now saves only when tapping Save Changes, consistent with all other Basic Update fields.', features: ['Selecting a Fitness Goal holds it as a draft until you tap Save Changes', 'Removed automatic Saved ✓ banner on goal selection', 'Navigating away without saving preserves your previously saved Fitness Goal'] }, { v: '2.2.9', date: '2026-12-30', title: 'Fast Sign-In, A–Z Nutrition list & simplified Assessments', desc: 'Much faster login, alphabetical Nutrition Monitoring clients, and cleaner Progress / Take New Assessment tabs.', features: ['Nutrition Monitoring: client list now sorts automatically A–Z', 'Sign-In speed: Home screen loads immediately after authentication while profile, history, links, and notifications sync in parallel in the background', 'Body Composition, Body Measurements & Fitness Assessment: main screen now shows only the latest status plus two clean tabs — Progress and Take New Assessment', 'Removed Previous option across all three assessments; Progress displays Starting, Current, and Change automatically'] }, { v: '2.2.8', date: '2026-12-28', title: 'Redesigned Sign In & Sign Up screens', desc: 'Modern dark & light mode authentication screens with inline validation and password reset.', features: ['New BT FitTrack bold italic wordmark and curved glow backgrounds for Sign In (orange/peach) and Sign Up (teal+orange/mint)', 'Full Dark (#0E0E10) and Light (#F8F8F8) mode support following system theme', 'Rounded inputs with outline icons, orange lock badge on Sign In, and show/hide password eye toggles', 'Sign Up adds Phone Number (saved to profile) and Confirm Password with inline validation', 'Segmented Trainer (default, orange) / Client (teal icon) role selector', 'Remember me checkbox, Forgot Password Supabase email reset, loading spinner states, and Terms/Privacy modal'] }, { v: '2.2.7', date: '2026-12-28', title: 'Accent gradients, crop fix & profile save improvements', desc: '7 Client App bug fixes and appearance upgrades.', features: ['Basic Update: tapping a Fitness Goal now saves immediately and closes the popup', 'Body Transformation: fixed photo cropper bottom navigation overlap with clear Done / Save, Crop Again, and Cancel buttons', 'Nutrition Log: buttons, tabs, rings, progress bars, and charts now follow your selected accent colour or gradient', 'Assessments: consistent accent colour & gradient across Body Composition, Body Measurements, and Fitness Assessments', 'Appearance Settings: added Solid Colour / Gradient toggle with 6 curated gradients', 'Lifestyle Profile: removed Working Hours field', 'Profile sections (Basic Update, Lifestyle, Health, Daily Goal Set): always refresh saved data on open and show green Saved ✓ confirmation'] }, { v: '2.2.6', date: '2026-12-28', title: 'Poster photo size options (1:1, 3:4, 9:16)', desc: 'Choose your ideal transformation poster size before saving or sharing.', features: ['Added 1:1 (Square), 3:4 (Portrait), and 9:16 (Story) size options for Body Transformation posters', 'Available on Live Preview, Saved view, Detail screen, and Before vs After comparison', 'Seamless template backgrounds with zero black bars or cropping across all 6 templates'] }, { v: '2.2.5', date: '2026-12-28', title: 'Body Transformation Poster Templates', desc: 'Choose from 6 clean poster designs with live photo & weight previews.', features: ['6 plain transformation poster templates (Crimson Impact, Charcoal Blaze, Neon Cyber, Midnight Flame, Clean Studio, Teal & Orange)', 'Zero sample people, competitor brands or leftover text — only clean layouts, colours and accents', 'Live poster preview updates automatically as you change photos, weights, units, months or templates', 'Auto-calculates total weight lost, gained or maintained with transparent BT FitTrack footer branding', 'Switch templates anytime on saved transformations and save (PNG/JPEG) or share directly'] }, { v: '2.2.4', date: '2026-12-28', title: 'Body Transformation overhaul & 5-tab nav', desc: 'Interactive photo cropper, weight/length units, month selection, transparent branded posters, and permanent Supabase sync.', features: ['Body Transformation: drag-and-zoom cropping for Before & After photos', 'Only Weight is required; Body fat, waist, chest, arms, thighs and hips are optional, with kg/lbs and cm/in conversion', 'Replaced date pickers with Before Month and After Month selectors', 'Removed PDF export; fixed Save Poster (PNG/JPEG) and Share Poster on Android & Web with auto-saved posters inside history', 'Added transparent BT FitTrack logo branding on the poster footer', 'Permanent Supabase Storage & database sync for transformations and saved posters across devices'] }, { v: '2.2.3', date: '2026-12-27', title: 'Permanent history, daily deduplication & reviews', desc: 'Reliable permanent Supabase history, permanent review status, and one latest entry per day.', features: ['Trainer App → Progress Tracking now has a Review button directly below the latest submission for Today’s Log, Lifestyle Profile, Health Profile, Body Composition, Body Measurements and Fitness Assessments', 'Historical Records are now view-only (status badge & expandable details without duplicate Review buttons)', 'Body Composition colour indicators: green for normal range, red for above or below normal range', 'Permanent Supabase storage for all historical records and trainer review statuses across restarts, logout/login and devices', 'One latest entry per day across all 6 tracking sections — same-day updates replace that day’s displayed entry cleanly'], improvements: ['Sequential versioning updated to 2.2.3 across app and Android build'], fixes: ['Fixed review statuses reverting to Pending after syncing or restarting', 'Fixed historical records disappearing on new logins or devices'] }, { v: '2.2.1', date: '2026-12-27', title: 'Cloud profile sync & name updates', desc: 'Permanent Supabase storage for profiles, goals and settings with automatic name sync.', features: ['Client Basic Update, Lifestyle Profile, Health Profile, Daily Goal Set and Settings now save permanently to Supabase and restore on any device', 'Trainer profile and settings stay synced across phones and browsers without overwriting cloud data', 'Updating your full name in Basic Update automatically updates your name in Trainer App → My Clients', 'Clear offline and sync-error messages so changes are never silently lost'], improvements: ['Preserved existing client IDs, links and history on profile updates'], fixes: ['Fixed Client App About screen displaying an outdated version number', 'Fixed Basic Update dropping account role metadata when saving'] }, { v: '2.2.0', date: '2026-12-26', title: 'Achievements, challenges & rewards', desc: 'Earn points and badges, join challenges and redeem rewards.', features: ['Nutrition Log: offline food DB, macros, diet streak, Water/Supplements/Habits, AI Assistant, Meal Planner, Reports & PDF diet plans', 'Trainer Nutrition Monitoring with targets, feedback and review', 'Achievements & Rewards: automatic badges, points and trainer awards (badges, certificates, rewards, bonus points)', 'Challenges from your trainer, a Reward Store with approval-based redemption and weekly / monthly / all-time leaderboards', 'New Weekly Goal Champion badge (50 points per completed weekly goal); Goal Crusher now needs 3 weekly goals', 'Home 6-card dashboard and redesigned Assessment hub'] }, { v: '2.0.0', date: '2026-12-17', title: 'Version 2', desc: 'Weekly schedules, a 700+ exercise library and simpler workout logging.', features: ['Workout Management redesigned into four sections: Weekly Schedule, Exercise Library, Assigned Workouts, Progress & Performance', 'Weekly Mon–Sun schedules with copy-day, reuse and publish, shown in the client app', 'Exercise Library imported with 700+ exercises, images, muscles, equipment and instructions (data by RepDB)', 'Reminder 3 days before a schedule expires'] }, { v: '1.0.0', date: '2026-11-12', title: 'First release', desc: 'The first version of BT Fit Track.', features: ['Home dashboard with Today\u2019s Log, daily goals and a progress chart', 'Body Composition (BMI, body fat, muscle mass, visceral fat) and Body Measurements', 'Physical Fitness Assessment with scoring, history and comparison', 'Body Transformation with photo comparison, PDF report and poster', 'Profile: Basic Update with photo, Lifestyle, Health and Daily Goals', 'Support & About section'], improvements: [], fixes: [] }],
+  releases: [{ v: '2.2.14', date: '2026-12-31', title: 'Today’s Log auto-save, History & Steps totals', desc: 'Daily auto-save, current-month History screen, and true step-sum Progress Overview charts.', features: ['Today’s Log saves all 7 fields date-wise with debounced auto-save and instant sync to Supabase and Trainer App (same-day overwrite, no duplicates)', 'Replaced Keep logging message in Progress Overview with a History button opening a current-month date-wise log history (auto-resets display on the 1st of every month without deleting older data)', 'Progress Overview graphs now show total summed Steps across Day (date-wise), Week (Week 1, Week 2…), Month (January, February…), and Year (2026, 2027…) with exact totals below the chart'] }, { v: '2.2.13', date: '2026-12-31', title: 'Fitness Assessments cleanup', desc: 'Removed duplicate Fitness progress card at the top of Fitness Assessments.', features: ['Removed injected Fitness progress table (Starting/Previous/Current/Change) from the top of Fitness Assessments', 'Moved PHYSICAL FITNESS ASSESSMENT banner, LATEST FITNESS ASSESSMENT card, tabs, and Starting • Current • Change card cleanly to the top with no empty space'] }, { v: '2.2.12', date: '2026-12-31', title: 'Body Measurements cleanup & banner', desc: 'Added BODY MEASUREMENTS orange banner and removed duplicate cards and Previous column.', features: ['Added orange BODY MEASUREMENTS banner at top matching Body Composition', 'Removed Previous column from progress tables (Metric | Starting | Current | Change only, keeping Normal/Risky/High Risk labels)', 'Removed LATEST MEASUREMENTS peach card and duplicate Starting • Current • Change card with cm/in toggle', 'Moved Progress Graph directly below the Progress / Take New Assessment tabs', 'Removed duplicate injected progress card on Body Composition'] }, { v: '2.2.11', date: '2026-12-31', title: 'Body Composition redesign & TDEE fix', desc: 'Clean Body Composition layout matching the reference screen, with calculated TDEE everywhere.', features: ['2-column saved Body Composition cards (BMI, Body Fat %, Lean Body Mass, Fat Mass, WHR, BMR, TDEE) with badges, icons, and Last calculated text', 'Removed LATEST BODY COMPOSITION peach card, Previous column, duplicate Starting/Current/Change table, and Progress trend card', 'Body Composition progress table with Metric | Starting | Current | Change, lower is green / higher is red, and Risky / High Risk badges under Current', 'Saved Assessments list with inline Download and Share buttons plus full detail view on tap', 'Fixed TDEE showing — in saved records by computing fallback from BMR and activity level when missing'] }, { v: '2.2.10', date: '2026-12-30', title: 'Basic Update manual-save fix', desc: 'Fitness Goal now saves only when tapping Save Changes, consistent with all other Basic Update fields.', features: ['Selecting a Fitness Goal holds it as a draft until you tap Save Changes', 'Removed automatic Saved ✓ banner on goal selection', 'Navigating away without saving preserves your previously saved Fitness Goal'] }, { v: '2.2.9', date: '2026-12-30', title: 'Fast Sign-In, A–Z Nutrition list & simplified Assessments', desc: 'Much faster login, alphabetical Nutrition Monitoring clients, and cleaner Progress / Take New Assessment tabs.', features: ['Nutrition Monitoring: client list now sorts automatically A–Z', 'Sign-In speed: Home screen loads immediately after authentication while profile, history, links, and notifications sync in parallel in the background', 'Body Composition, Body Measurements & Fitness Assessment: main screen now shows only the latest status plus two clean tabs — Progress and Take New Assessment', 'Removed Previous option across all three assessments; Progress displays Starting, Current, and Change automatically'] }, { v: '2.2.8', date: '2026-12-28', title: 'Redesigned Sign In & Sign Up screens', desc: 'Modern dark & light mode authentication screens with inline validation and password reset.', features: ['New BT FitTrack bold italic wordmark and curved glow backgrounds for Sign In (orange/peach) and Sign Up (teal+orange/mint)', 'Full Dark (#0E0E10) and Light (#F8F8F8) mode support following system theme', 'Rounded inputs with outline icons, orange lock badge on Sign In, and show/hide password eye toggles', 'Sign Up adds Phone Number (saved to profile) and Confirm Password with inline validation', 'Segmented Trainer (default, orange) / Client (teal icon) role selector', 'Remember me checkbox, Forgot Password Supabase email reset, loading spinner states, and Terms/Privacy modal'] }, { v: '2.2.7', date: '2026-12-28', title: 'Accent gradients, crop fix & profile save improvements', desc: '7 Client App bug fixes and appearance upgrades.', features: ['Basic Update: tapping a Fitness Goal now saves immediately and closes the popup', 'Body Transformation: fixed photo cropper bottom navigation overlap with clear Done / Save, Crop Again, and Cancel buttons', 'Nutrition Log: buttons, tabs, rings, progress bars, and charts now follow your selected accent colour or gradient', 'Assessments: consistent accent colour & gradient across Body Composition, Body Measurements, and Fitness Assessments', 'Appearance Settings: added Solid Colour / Gradient toggle with 6 curated gradients', 'Lifestyle Profile: removed Working Hours field', 'Profile sections (Basic Update, Lifestyle, Health, Daily Goal Set): always refresh saved data on open and show green Saved ✓ confirmation'] }, { v: '2.2.6', date: '2026-12-28', title: 'Poster photo size options (1:1, 3:4, 9:16)', desc: 'Choose your ideal transformation poster size before saving or sharing.', features: ['Added 1:1 (Square), 3:4 (Portrait), and 9:16 (Story) size options for Body Transformation posters', 'Available on Live Preview, Saved view, Detail screen, and Before vs After comparison', 'Seamless template backgrounds with zero black bars or cropping across all 6 templates'] }, { v: '2.2.5', date: '2026-12-28', title: 'Body Transformation Poster Templates', desc: 'Choose from 6 clean poster designs with live photo & weight previews.', features: ['6 plain transformation poster templates (Crimson Impact, Charcoal Blaze, Neon Cyber, Midnight Flame, Clean Studio, Teal & Orange)', 'Zero sample people, competitor brands or leftover text — only clean layouts, colours and accents', 'Live poster preview updates automatically as you change photos, weights, units, months or templates', 'Auto-calculates total weight lost, gained or maintained with transparent BT FitTrack footer branding', 'Switch templates anytime on saved transformations and save (PNG/JPEG) or share directly'] }, { v: '2.2.4', date: '2026-12-28', title: 'Body Transformation overhaul & 5-tab nav', desc: 'Interactive photo cropper, weight/length units, month selection, transparent branded posters, and permanent Supabase sync.', features: ['Body Transformation: drag-and-zoom cropping for Before & After photos', 'Only Weight is required; Body fat, waist, chest, arms, thighs and hips are optional, with kg/lbs and cm/in conversion', 'Replaced date pickers with Before Month and After Month selectors', 'Removed PDF export; fixed Save Poster (PNG/JPEG) and Share Poster on Android & Web with auto-saved posters inside history', 'Added transparent BT FitTrack logo branding on the poster footer', 'Permanent Supabase Storage & database sync for transformations and saved posters across devices'] }, { v: '2.2.3', date: '2026-12-27', title: 'Permanent history, daily deduplication & reviews', desc: 'Reliable permanent Supabase history, permanent review status, and one latest entry per day.', features: ['Trainer App → Progress Tracking now has a Review button directly below the latest submission for Today’s Log, Lifestyle Profile, Health Profile, Body Composition, Body Measurements and Fitness Assessments', 'Historical Records are now view-only (status badge & expandable details without duplicate Review buttons)', 'Body Composition colour indicators: green for normal range, red for above or below normal range', 'Permanent Supabase storage for all historical records and trainer review statuses across restarts, logout/login and devices', 'One latest entry per day across all 6 tracking sections — same-day updates replace that day’s displayed entry cleanly'], improvements: ['Sequential versioning updated to 2.2.3 across app and Android build'], fixes: ['Fixed review statuses reverting to Pending after syncing or restarting', 'Fixed historical records disappearing on new logins or devices'] }, { v: '2.2.1', date: '2026-12-27', title: 'Cloud profile sync & name updates', desc: 'Permanent Supabase storage for profiles, goals and settings with automatic name sync.', features: ['Client Basic Update, Lifestyle Profile, Health Profile, Daily Goal Set and Settings now save permanently to Supabase and restore on any device', 'Trainer profile and settings stay synced across phones and browsers without overwriting cloud data', 'Updating your full name in Basic Update automatically updates your name in Trainer App → My Clients', 'Clear offline and sync-error messages so changes are never silently lost'], improvements: ['Preserved existing client IDs, links and history on profile updates'], fixes: ['Fixed Client App About screen displaying an outdated version number', 'Fixed Basic Update dropping account role metadata when saving'] }, { v: '2.2.0', date: '2026-12-26', title: 'Achievements, challenges & rewards', desc: 'Earn points and badges, join challenges and redeem rewards.', features: ['Nutrition Log: offline food DB, macros, diet streak, Water/Supplements/Habits, AI Assistant, Meal Planner, Reports & PDF diet plans', 'Trainer Nutrition Monitoring with targets, feedback and review', 'Achievements & Rewards: automatic badges, points and trainer awards (badges, certificates, rewards, bonus points)', 'Challenges from your trainer, a Reward Store with approval-based redemption and weekly / monthly / all-time leaderboards', 'New Weekly Goal Champion badge (50 points per completed weekly goal); Goal Crusher now needs 3 weekly goals', 'Home 6-card dashboard and redesigned Assessment hub'] }, { v: '2.0.0', date: '2026-12-17', title: 'Version 2', desc: 'Weekly schedules, a 700+ exercise library and simpler workout logging.', features: ['Workout Management redesigned into four sections: Weekly Schedule, Exercise Library, Assigned Workouts, Progress & Performance', 'Weekly Mon–Sun schedules with copy-day, reuse and publish, shown in the client app', 'Exercise Library imported with 700+ exercises, images, muscles, equipment and instructions (data by RepDB)', 'Reminder 3 days before a schedule expires'] }, { v: '1.0.0', date: '2026-11-12', title: 'First release', desc: 'The first version of BT Fit Track.', features: ['Home dashboard with Today\u2019s Log, daily goals and a progress chart', 'Body Composition (BMI, body fat, muscle mass, visceral fat) and Body Measurements', 'Physical Fitness Assessment with scoring, history and comparison', 'Body Transformation with photo comparison, PDF report and poster', 'Profile: Basic Update with photo, Lifestyle, Health and Daily Goals', 'Support & About section'], improvements: [], fixes: [] }],
   help: [
     { id: 'h1', cat: 'Profile & goals', title: 'Update your profile', body: ['Open the Profile tab and tap Basic Update.', 'Tap any card, such as Full Name or Height, change the value and tap Done.', 'Tap Save Changes at the bottom. Only the fields you changed are updated, and blank optional fields never erase saved information.', 'To change your photo, tap the camera or Change Profile Photo, pick or take a photo, adjust it and save.'] },
     { id: 'h2', cat: 'Profile & goals', title: 'Set daily goals and log your day', body: ['Profile, then Daily Goal Set, lets you set targets for steps, calories burned, workout minutes, water and sleep.', 'On Home, tap Update log to enter today\u2019s numbers. The tiles fill toward your goals, and the bell lists the goals you have not met yet.'] },
@@ -4262,8 +4426,8 @@ $('tback').onclick = function(){ closeTool(); };
 function renderTool(){
   var u = load('fit_session', null); if (!u || !tool) return;
   var k = tool, o = '';
-  $('ttitle').textContent = k === 'cmp' ? 'Compare Old vs New' : k === 'chal' ? 'Daily Fitness Challenge' : k === 'plan' ? 'Workout & Diet Chart' : k === 'trans' ? 'Body Transformation' : TR[k][0];
-  if (k === 'meas') { o = measHtml(u); } else if (k === 'assess') { o = asHtml(); } else if (k === 'trans') { o = trHtml(); } else if (TR[k]) {
+  $('ttitle').textContent = k === 'loghist' ? 'Today’s Log History' : k === 'cmp' ? 'Compare Old vs New' : k === 'chal' ? 'Daily Fitness Challenge' : k === 'plan' ? 'Workout & Diet Chart' : k === 'trans' ? 'Body Transformation' : TR[k][0];
+  if (k === 'loghist') { o = logHistHtml(u); } else if (k === 'meas') { o = measHtml(u); } else if (k === 'assess') { o = asHtml(); } else if (k === 'trans') { o = trHtml(); } else if (TR[k]) {
     var Hs = (load('fit_trk_' + k, {}))[u.email] || [];
     o = (k === 'comp' ? bcHtml() : '<div class="card">' + TR[k][1].map(function(f, i){ return '<label for="t_' + f[0] + '"' + (i ? '' : ' style="margin-top:0"') + '>' + f[1] + '</label><input id="t_' + f[0] + '" type="number" inputmode="decimal" min="0" step="any">'; }).join('') + '<div class="err" id="tmsg"></div><button id="tsave">Save entry</button></div>');
     if (k !== 'comp') o += '<div class="card"><h2>History</h2>' + (Hs.length ? Hs.slice().reverse().slice(0, 10).map(function(e){ return '<div class="hist"><b>' + e.d + '</b> · ' + TR[k][1].filter(function(f){ return e[f[0]] !== undefined; }).map(function(f){ return f[1].split(' (')[0] + ' ' + e[f[0]]; }).join(', ') + '</div>'; }).join('') : '<span class="mut">No entries yet.</span>') + '</div>';
@@ -4293,6 +4457,8 @@ function renderTool(){
   if (k === 'trans') trInit();
 }
 $('tbody').onclick = function(e){
+  var lhb = e.target.closest && e.target.closest('[data-lh]');
+  if (lhb && tool === 'loghist') { var ld = lhb.dataset.lh; LH_EXP[ld] = !LH_EXP[ld]; renderTool(); return; }
   if (e.target.id === 'csave') { saveComp(); return; }
   if (e.target.dataset && e.target.dataset.u) { readForm(); cunit = e.target.dataset.u; fillFields(); markU(); renderCompRes(); return; }
   if (e.target.id === 'ccalc') { renderCompRes(); var rs = $('cres'); if (rs) rs.scrollIntoView({ behavior: 'smooth' }); return; }
@@ -11843,7 +12009,7 @@ function main(){
     '<div class="csr csstack" style="margin-top:2px"><div class="csl"><b>' + (isGrad ? 'Gradient theme' : 'Accent colour') + '</b></div></div><div class="csacc">' + swatches + '</div>');
   h += card('Notifications', row('Workout reminders', '', sw('nWorkout', p.nWorkout)) + row('Weekly Check-in reminders', '', sw('nCheckin', p.nCheckin)) + row('Trainer updates', '', sw('nTrainer', p.nTrainer)) + row('Follow Requests', '', sw('nFollow', p.nFollow)) +
     row('Sound', '', sw('sound', p.sound)) + sndH(p) + row('Vibration', '', sw('vib', p.vib)));
-  h += card('About', row('App Version', '', '<span class="csv">v' + esc((typeof SUP !== 'undefined' && SUP.appVersion) || '2.2.13') + '</span>') + '<div class="csr csstack">' + window.tRdb.credit('') + '</div>');
+  h += card('About', row('App Version', '', '<span class="csv">v' + esc((typeof SUP !== 'undefined' && SUP.appVersion) || '2.2.14') + '</span>') + '<div class="csr csstack">' + window.tRdb.credit('') + '</div>');
   h += '<button type="button" class="cslo" id="sp_lo">Logout</button>';
   return h;
 }
