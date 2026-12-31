@@ -64,10 +64,10 @@ function lab(k, v, g){
 }
 function num(v, d){ return v == null || !isFinite(v) ? '—' : (Math.round(v * Math.pow(10, d)) / Math.pow(10, d)).toString(); }
 function table(rows, up){ /* rows: [name, unit, [start, prev, cur], key, decimals] ; up = higher is better */
-  var g = rows.g, h = '<table><tr><th>Metric</th><th>Starting</th><th>Previous</th><th>Current</th><th>Change</th></tr>';
+  var g = rows.g, h = '<table><tr><th>Metric</th><th>Starting</th><th>Current</th><th>Change</th></tr>';
   rows.items.forEach(function(r){
-    var s = r[2][0], p = r[2][1], c = r[2][2], d = r[4] == null ? 1 : r[4], ch = (c != null && s != null && rows.n > 1) ? c - s : null, cl = ch == null || Math.abs(ch) < Math.pow(10, -d) / 2 ? 'ze' : ((ch < 0) !== !!up ? 'dn' : 'up');
-    h += '<tr><td>' + E(r[0]) + (r[1] ? ' <small style="color:var(--muted);font-weight:400">' + E(r[1]) + '</small>' : '') + '</td><td>' + num(s, d) + '</td><td>' + (rows.n > 2 ? num(p, d) : '—') + '</td><td><b>' + num(c, d) + '</b>' + (r[3] ? lab(r[3], c, g) : '') + '</td><td class="' + cl + '">' + (ch == null ? '—' : (ch > 0 ? '+' : '') + num(ch, d)) + '</td></tr>';
+    var s = r[2][0], c = r[2][2], d = r[4] == null ? 1 : r[4], ch = (c != null && s != null && rows.n > 1) ? c - s : null, cl = ch == null || Math.abs(ch) < Math.pow(10, -d) / 2 ? 'ze' : ((ch < 0) !== !!up ? 'dn' : 'up');
+    h += '<tr><td>' + E(r[0]) + (r[1] ? ' <small style="color:var(--muted);font-weight:400">' + E(r[1]) + '</small>' : '') + '</td><td>' + num(s, d) + '</td><td><b>' + num(c, d) + '</b>' + (r[3] ? lab(r[3], c, g) : '') + '</td><td class="' + cl + '">' + (ch == null ? '—' : (ch > 0 ? '+' : '') + num(ch, d)) + '</td></tr>';
   });
   return h + '</table>';
 }
@@ -100,9 +100,16 @@ function asxHTML(t){
 }
 function tableM(rows){ var up = false, t = table(rows, up); return t; }
 function decorate(){
-  if (tool !== 'comp' && tool !== 'meas' && tool !== 'assess') return;
-  var tb = $$('tbody'); if (!tb) return; var html = asxHTML(tool), ex = $$('asx');
-  if (!ex) tb.insertAdjacentHTML('afterbegin', html); else if (ex.outerHTML !== html) ex.outerHTML = html;
+  var tb = $$('tbody'); if (!tb) return;
+  var ex = $$('asx');
+  if (tool === 'comp') { if (ex) ex.remove(); return; }
+  if (tool !== 'meas' && tool !== 'assess') return;
+  var html = asxHTML(tool);
+  if (!ex) {
+    var bn = tool === 'meas' ? $$('m_banner') : null;
+    if (bn && bn.parentNode) bn.insertAdjacentHTML('afterend', html);
+    else tb.insertAdjacentHTML('afterbegin', html);
+  } else if (ex.outerHTML !== html) ex.outerHTML = html;
   Array.prototype.forEach.call(tb.querySelectorAll('button'), function(b){ if (/^(Save assessment|Save measurement|Submit Assessment)$/.test((b.textContent || '').trim())) b.classList.add('asxs'); });
 }
 setInterval(decorate, 1200);
