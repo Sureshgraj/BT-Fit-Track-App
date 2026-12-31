@@ -206,7 +206,7 @@ function listFor(email, withRev){ var l = ALL()[lc(email)] || []; l = l.filter(f
 function putAll(a){ SV('fit_awards', a); }
 function bdOf(k){ for (var i = 0; i < BD.length; i++) if (BD[i][0] === k) return BD[i]; return null; }
 function glyphOf(a){ if (a.kind === 'badge') { var b = bdOf(a.bk); return b ? b[2] : (a.ic || '\u{1F3C5}'); } return a.ic || KG[a.kind] || '\u2B50'; }
-function trainerClients(te){ var c = LD('fit_tclients', {})[te]; return Array.isArray(c) ? c : []; }
+function trainerClients(te){ var c = LD('fit_tclients', {})[te]; return Array.isArray(c) ? c.slice().sort(function(a, b){ return String((a && (a.name || a.email)) || '').trim().localeCompare(String((b && (b.name || b.email)) || '').trim(), undefined, { sensitivity: 'base', numeric: true }); }) : []; }
 function pushNotif(to, msg, id){ var a = LD('fit_tnotifs', {}), l = a[to] || []; l.push({ id: 'n' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), t: Date.now(), msg: msg, ref: { ach: id }, read: false }); a[to] = l.slice(-60); SV('fit_tnotifs', a); }
 
 /* public API - the only way awards are created / removed (role + ownership are checked here, and again by the database) */
