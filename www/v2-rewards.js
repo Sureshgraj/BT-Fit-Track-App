@@ -102,8 +102,12 @@ function tableM(rows){ var up = false, t = table(rows, up); return t; }
 function decorate(){
   var tb = $$('tbody'); if (!tb) return;
   var ex = $$('asx');
-  if (tool === 'comp') { if (ex) ex.remove(); return; }
-  if (tool !== 'meas' && tool !== 'assess') return;
+  if (tool === 'comp' || tool === 'assess') {
+    if (ex) ex.remove();
+    if (tool === 'assess') Array.prototype.forEach.call(tb.querySelectorAll('button'), function(b){ if (/^(Save assessment|Save measurement|Submit Assessment)$/.test((b.textContent || '').trim())) b.classList.add('asxs'); });
+    return;
+  }
+  if (tool !== 'meas') return;
   var html = asxHTML(tool);
   if (!ex) {
     var bn = tool === 'meas' ? $$('m_banner') : null;
