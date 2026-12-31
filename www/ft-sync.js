@@ -111,7 +111,20 @@
       write: function (c, id, d, del) {
         var a = jget('fit_tprog'), cid = c.cid(); a[c.te] = a[c.te] || {}; var r = a[c.te][cid] = a[c.te][cid] || {}, s = id.slice(0, id.indexOf(':')), iid = id.slice(id.indexOf(':') + 1);
         r[s] = Array.isArray(r[s]) ? r[s] : []; var i = r[s].findIndex(function (x) { return idOf(x) === iid; });
-        if (del) { if (i >= 0) r[s].splice(i, 1); } else { var n = strip(d, ['_s']); if (i >= 0) r[s][i] = n; else r[s].push(n); r[s].sort(function (x, y) { var dx = String(x.d || ''), dy = String(y.d || ''); return dx < dy ? -1 : dx > dy ? 1 : (x.t || 0) - (y.t || 0); }); }
+        if (del) { if (i >= 0) r[s].splice(i, 1); }
+        else {
+          var n = strip(d, ['_s']);
+          if (s === 'tseen' && i >= 0) {
+            var prev = r[s][i] || {}, curItems = Object.assign({}, prev.items || {}, n.items || {});
+            var pD = String(prev.maxD || ''), nD = String(n.maxD || '');
+            r[s][i] = { id: iid, t: Math.max(prev.t || 0, n.t || 0), maxD: nD > pD ? nD : pD, items: curItems };
+          } else if (i >= 0 && r[s][i] && r[s][i].rev && !n.rev && canon(r[s][i].x || r[s][i].data || {}) === canon(n.x || n.data || {})) {
+            n.rev = r[s][i].rev;
+            r[s][i] = n;
+          } else if (i >= 0) r[s][i] = n;
+          else r[s].push(n);
+          if (s !== 'tseen') r[s].sort(function (x, y) { var dx = String(x.d || ''), dy = String(y.d || ''); return dx < dy ? -1 : dx > dy ? 1 : (x.t || 0) - (y.t || 0); });
+        }
         jset('fit_tprog', a);
       }
     }
