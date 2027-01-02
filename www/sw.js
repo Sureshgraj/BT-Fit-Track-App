@@ -1,7 +1,7 @@
 // BT FitTrack PWA Service Worker (Web only — never registered inside the native Android Capacitor APK).
 // Network-first for app shell/scripts so Vercel deploys update immediately; offline fallback from cache.
 // Never intercepts Supabase API/Auth/Storage requests or non-GET calls.
-const CACHE_NAME = 'bt-fittrack-pwa-v2.2.20';
+const CACHE_NAME = 'bt-fittrack-pwa-v2.2.21';
 const APP_SHELL = [
   '/',
   '/index.html',

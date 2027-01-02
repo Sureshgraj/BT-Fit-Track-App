@@ -3223,7 +3223,7 @@ var SUP = {
   supportEmail: '',
   storeUrl: { android: '', ios: '' },
   appLink: '',
-  appVersion: '2.2.20',
+  appVersion: '2.2.21',
   cats: ['Account Problem', 'Workout Related', 'Nutrition Related', 'Fitness Assessment', 'Body Transformation', 'App Technical Issue', 'Other'],
   about: {
     intro: 'BT Fit Track is a fitness management platform designed to help individuals and fitness trainers manage workouts, nutrition, fitness assessments and transformation journeys in one place.',
@@ -3234,7 +3234,7 @@ var SUP = {
   },
   terms: { updated: '', sections: [] },
   privacy: { updated: '', sections: [] },
-  releases: [{ v: '2.2.20', date: '2027-01-02', title: 'Remove duplicate Logout from Client Profile', desc: 'Removed the Logout button from the Client Profile screen while keeping Logout inside Settings.', features: ['Removed duplicate Logout button from Client App → Profile with clean reflow', 'Kept Logout and its confirmation popup strictly inside Settings'] }, { v: '2.2.19', date: '2027-01-02', title: 'Assessment Progress toggle & Delete saved entries', desc: 'Hide Body Composition progress table by default and add permanent Delete for saved entries in all 3 Assessment sections.', features: ['Body Composition progress table is now hidden by default with clean reflow; tap Progress to show/hide it', 'Added Delete icon button with confirm popup (Cancel / Delete) for saved entries across Body Composition, Body Measurements, and Fitness Assessment', 'Deleting removes only that entry permanently from Client App, Supabase, and Trainer App and recalculates latest values, progress, and graphs'] }, { v: '2.2.18', date: '2027-01-02', title: 'Collapsible Progress list on Home', desc: 'Step breakdown list in Progress Overview is now hidden by default under a Progress button.', features: ['Hidden Day, Week, Month, and Year breakdown lists below the graph by default with clean reflow', 'Added Progress button above History matching the History card style', 'Tapping Progress expands/collapses the active tab breakdown list between Progress and History and updates live on tab switch'] }, { v: '2.2.17', date: '2026-12-31', title: 'Trainer client lists sorted A–Z', desc: 'All Trainer app client lists, dropdowns, and pickers now sort strictly alphabetically A–Z (case-insensitive).', features: ['Sorted My Clients, Weekly Check-ins, Weekly Fitness Goals, Reports, Workout/Goal assignment pickers, Challenges, and dropdowns strictly A–Z by client name', 'Removed Overdue/Pending priority sorting from Weekly Check-ins while preserving all status badges, dates, and notification pills'] }, { v: '2.2.16', date: '2026-12-31', title: 'Trainer Profile & Settings cleanup', desc: 'Simplified Trainer Profile and Settings screens with clean reflow and full Logout visibility.', features: ['Removed Privacy & Security row from Trainer Profile', 'Removed Client App features (Community toggle), Your data backup card, App version card, and duplicate Logout from Trainer Settings', 'Kept Logout fully visible above the bottom tab bar'] }, { v: '2.2.15', date: '2026-12-31', title: 'Trainer unread badge fix', desc: 'Reviewed and opened Progress Tracking updates stay permanently marked as read across restarts and devices.', features: ['Opening or reviewing a client Progress Tracking card marks that section read permanently in Supabase (without clearing other unread cards)', 'Client list blue pill total matches the exact sum of unread red badges inside Progress Tracking', 'Badges only reappear when the client submits genuinely new or updated data'] }, { v: '2.2.14', date: '2026-12-31', title: 'Today’s Log auto-save, History & Steps totals', desc: 'Daily auto-save, current-month History screen, and true step-sum Progress Overview charts.', features: ['Today’s Log saves all 7 fields date-wise with debounced auto-save and instant sync to Supabase and Trainer App (same-day overwrite, no duplicates)', 'Replaced Keep logging message in Progress Overview with a History button opening a current-month date-wise log history (auto-resets display on the 1st of every month without deleting older data)', 'Progress Overview graphs now show total summed Steps across Day (date-wise), Week (Week 1, Week 2…), Month (January, February…), and Year (2026, 2027…) with exact totals below the chart'] }, { v: '2.2.13', date: '2026-12-31', title: 'Fitness Assessments cleanup', desc: 'Removed duplicate Fitness progress card at the top of Fitness Assessments.', features: ['Removed injected Fitness progress table (Starting/Previous/Current/Change) from the top of Fitness Assessments', 'Moved PHYSICAL FITNESS ASSESSMENT banner, LATEST FITNESS ASSESSMENT card, tabs, and Starting • Current • Change card cleanly to the top with no empty space'] }, { v: '2.2.12', date: '2026-12-31', title: 'Body Measurements cleanup & banner', desc: 'Added BODY MEASUREMENTS orange banner and removed duplicate cards and Previous column.', features: ['Added orange BODY MEASUREMENTS banner at top matching Body Composition', 'Removed Previous column from progress tables (Metric | Starting | Current | Change only, keeping Normal/Risky/High Risk labels)', 'Removed LATEST MEASUREMENTS peach card and duplicate Starting • Current • Change card with cm/in toggle', 'Moved Progress Graph directly below the Progress / Take New Assessment tabs', 'Removed duplicate injected progress card on Body Composition'] }, { v: '2.2.11', date: '2026-12-31', title: 'Body Composition redesign & TDEE fix', desc: 'Clean Body Composition layout matching the reference screen, with calculated TDEE everywhere.', features: ['2-column saved Body Composition cards (BMI, Body Fat %, Lean Body Mass, Fat Mass, WHR, BMR, TDEE) with badges, icons, and Last calculated text', 'Removed LATEST BODY COMPOSITION peach card, Previous column, duplicate Starting/Current/Change table, and Progress trend card', 'Body Composition progress table with Metric | Starting | Current | Change, lower is green / higher is red, and Risky / High Risk badges under Current', 'Saved Assessments list with inline Download and Share buttons plus full detail view on tap', 'Fixed TDEE showing — in saved records by computing fallback from BMR and activity level when missing'] }, { v: '2.2.10', date: '2026-12-30', title: 'Basic Update manual-save fix', desc: 'Fitness Goal now saves only when tapping Save Changes, consistent with all other Basic Update fields.', features: ['Selecting a Fitness Goal holds it as a draft until you tap Save Changes', 'Removed automatic Saved ✓ banner on goal selection', 'Navigating away without saving preserves your previously saved Fitness Goal'] }, { v: '2.2.9', date: '2026-12-30', title: 'Fast Sign-In, A–Z Nutrition list & simplified Assessments', desc: 'Much faster login, alphabetical Nutrition Monitoring clients, and cleaner Progress / Take New Assessment tabs.', features: ['Nutrition Monitoring: client list now sorts automatically A–Z', 'Sign-In speed: Home screen loads immediately after authentication while profile, history, links, and notifications sync in parallel in the background', 'Body Composition, Body Measurements & Fitness Assessment: main screen now shows only the latest status plus two clean tabs — Progress and Take New Assessment', 'Removed Previous option across all three assessments; Progress displays Starting, Current, and Change automatically'] }, { v: '2.2.8', date: '2026-12-28', title: 'Redesigned Sign In & Sign Up screens', desc: 'Modern dark & light mode authentication screens with inline validation and password reset.', features: ['New BT FitTrack bold italic wordmark and curved glow backgrounds for Sign In (orange/peach) and Sign Up (teal+orange/mint)', 'Full Dark (#0E0E10) and Light (#F8F8F8) mode support following system theme', 'Rounded inputs with outline icons, orange lock badge on Sign In, and show/hide password eye toggles', 'Sign Up adds Phone Number (saved to profile) and Confirm Password with inline validation', 'Segmented Trainer (default, orange) / Client (teal icon) role selector', 'Remember me checkbox, Forgot Password Supabase email reset, loading spinner states, and Terms/Privacy modal'] }, { v: '2.2.7', date: '2026-12-28', title: 'Accent gradients, crop fix & profile save improvements', desc: '7 Client App bug fixes and appearance upgrades.', features: ['Basic Update: tapping a Fitness Goal now saves immediately and closes the popup', 'Body Transformation: fixed photo cropper bottom navigation overlap with clear Done / Save, Crop Again, and Cancel buttons', 'Nutrition Log: buttons, tabs, rings, progress bars, and charts now follow your selected accent colour or gradient', 'Assessments: consistent accent colour & gradient across Body Composition, Body Measurements, and Fitness Assessments', 'Appearance Settings: added Solid Colour / Gradient toggle with 6 curated gradients', 'Lifestyle Profile: removed Working Hours field', 'Profile sections (Basic Update, Lifestyle, Health, Daily Goal Set): always refresh saved data on open and show green Saved ✓ confirmation'] }, { v: '2.2.6', date: '2026-12-28', title: 'Poster photo size options (1:1, 3:4, 9:16)', desc: 'Choose your ideal transformation poster size before saving or sharing.', features: ['Added 1:1 (Square), 3:4 (Portrait), and 9:16 (Story) size options for Body Transformation posters', 'Available on Live Preview, Saved view, Detail screen, and Before vs After comparison', 'Seamless template backgrounds with zero black bars or cropping across all 6 templates'] }, { v: '2.2.5', date: '2026-12-28', title: 'Body Transformation Poster Templates', desc: 'Choose from 6 clean poster designs with live photo & weight previews.', features: ['6 plain transformation poster templates (Crimson Impact, Charcoal Blaze, Neon Cyber, Midnight Flame, Clean Studio, Teal & Orange)', 'Zero sample people, competitor brands or leftover text — only clean layouts, colours and accents', 'Live poster preview updates automatically as you change photos, weights, units, months or templates', 'Auto-calculates total weight lost, gained or maintained with transparent BT FitTrack footer branding', 'Switch templates anytime on saved transformations and save (PNG/JPEG) or share directly'] }, { v: '2.2.4', date: '2026-12-28', title: 'Body Transformation overhaul & 5-tab nav', desc: 'Interactive photo cropper, weight/length units, month selection, transparent branded posters, and permanent Supabase sync.', features: ['Body Transformation: drag-and-zoom cropping for Before & After photos', 'Only Weight is required; Body fat, waist, chest, arms, thighs and hips are optional, with kg/lbs and cm/in conversion', 'Replaced date pickers with Before Month and After Month selectors', 'Removed PDF export; fixed Save Poster (PNG/JPEG) and Share Poster on Android & Web with auto-saved posters inside history', 'Added transparent BT FitTrack logo branding on the poster footer', 'Permanent Supabase Storage & database sync for transformations and saved posters across devices'] }, { v: '2.2.3', date: '2026-12-27', title: 'Permanent history, daily deduplication & reviews', desc: 'Reliable permanent Supabase history, permanent review status, and one latest entry per day.', features: ['Trainer App → Progress Tracking now has a Review button directly below the latest submission for Today’s Log, Lifestyle Profile, Health Profile, Body Composition, Body Measurements and Fitness Assessments', 'Historical Records are now view-only (status badge & expandable details without duplicate Review buttons)', 'Body Composition colour indicators: green for normal range, red for above or below normal range', 'Permanent Supabase storage for all historical records and trainer review statuses across restarts, logout/login and devices', 'One latest entry per day across all 6 tracking sections — same-day updates replace that day’s displayed entry cleanly'], improvements: ['Sequential versioning updated to 2.2.3 across app and Android build'], fixes: ['Fixed review statuses reverting to Pending after syncing or restarting', 'Fixed historical records disappearing on new logins or devices'] }, { v: '2.2.1', date: '2026-12-27', title: 'Cloud profile sync & name updates', desc: 'Permanent Supabase storage for profiles, goals and settings with automatic name sync.', features: ['Client Basic Update, Lifestyle Profile, Health Profile, Daily Goal Set and Settings now save permanently to Supabase and restore on any device', 'Trainer profile and settings stay synced across phones and browsers without overwriting cloud data', 'Updating your full name in Basic Update automatically updates your name in Trainer App → My Clients', 'Clear offline and sync-error messages so changes are never silently lost'], improvements: ['Preserved existing client IDs, links and history on profile updates'], fixes: ['Fixed Client App About screen displaying an outdated version number', 'Fixed Basic Update dropping account role metadata when saving'] }, { v: '2.2.0', date: '2026-12-26', title: 'Achievements, challenges & rewards', desc: 'Earn points and badges, join challenges and redeem rewards.', features: ['Nutrition Log: offline food DB, macros, diet streak, Water/Supplements/Habits, AI Assistant, Meal Planner, Reports & PDF diet plans', 'Trainer Nutrition Monitoring with targets, feedback and review', 'Achievements & Rewards: automatic badges, points and trainer awards (badges, certificates, rewards, bonus points)', 'Challenges from your trainer, a Reward Store with approval-based redemption and weekly / monthly / all-time leaderboards', 'New Weekly Goal Champion badge (50 points per completed weekly goal); Goal Crusher now needs 3 weekly goals', 'Home 6-card dashboard and redesigned Assessment hub'] }, { v: '2.0.0', date: '2026-12-17', title: 'Version 2', desc: 'Weekly schedules, a 700+ exercise library and simpler workout logging.', features: ['Workout Management redesigned into four sections: Weekly Schedule, Exercise Library, Assigned Workouts, Progress & Performance', 'Weekly Mon–Sun schedules with copy-day, reuse and publish, shown in the client app', 'Exercise Library imported with 700+ exercises, images, muscles, equipment and instructions (data by RepDB)', 'Reminder 3 days before a schedule expires'] }, { v: '1.0.0', date: '2026-11-12', title: 'First release', desc: 'The first version of BT Fit Track.', features: ['Home dashboard with Today\u2019s Log, daily goals and a progress chart', 'Body Composition (BMI, body fat, muscle mass, visceral fat) and Body Measurements', 'Physical Fitness Assessment with scoring, history and comparison', 'Body Transformation with photo comparison, PDF report and poster', 'Profile: Basic Update with photo, Lifestyle, Health and Daily Goals', 'Support & About section'], improvements: [], fixes: [] }],
+  releases: [{ v: '2.2.21', date: '2027-01-02', title: 'Live Workout Timer, Estimated Calories, History & Progressive Overload', desc: 'Added persistent live workout timer, MET-based estimated calorie calculation synced to Today’s Log, filterable workout history, and enhanced progressive overload with inline graphs.', features: ['Start Workout live timer with Pause/Resume, persistent elapsed time across app close/reopen, and duplicate-start prevention', 'Finish confirmation popup & summary (Date, Workout Name, Duration, Estimated Calories, Exercises/Sets, Volume) with automatic cumulative sync to Today’s Log and Trainer Progress Tracking', 'MET-based Estimated Calories using latest client weight from Weekly Check-in / Body Composition and Trainer intensity selector (Auto, Low, Moderate, High)', 'History button below today’s workout with permanent retention, Week / Month / All filter, and full exercise/set details on tap', 'Enhanced Progressive Overload showing Previous, Current, Volume (Sets × Reps × Weight), Change in kg/lbs and % (green up, red down, grey same) plus tap-exercise inline Weight & Volume graph'] }, { v: '2.2.20', date: '2027-01-02', title: 'Remove duplicate Logout from Client Profile', desc: 'Removed the Logout button from the Client Profile screen while keeping Logout inside Settings.', features: ['Removed duplicate Logout button from Client App → Profile with clean reflow', 'Kept Logout and its confirmation popup strictly inside Settings'] }, { v: '2.2.19', date: '2027-01-02', title: 'Assessment Progress toggle & Delete saved entries', desc: 'Hide Body Composition progress table by default and add permanent Delete for saved entries in all 3 Assessment sections.', features: ['Body Composition progress table is now hidden by default with clean reflow; tap Progress to show/hide it', 'Added Delete icon button with confirm popup (Cancel / Delete) for saved entries across Body Composition, Body Measurements, and Fitness Assessment', 'Deleting removes only that entry permanently from Client App, Supabase, and Trainer App and recalculates latest values, progress, and graphs'] }, { v: '2.2.18', date: '2027-01-02', title: 'Collapsible Progress list on Home', desc: 'Step breakdown list in Progress Overview is now hidden by default under a Progress button.', features: ['Hidden Day, Week, Month, and Year breakdown lists below the graph by default with clean reflow', 'Added Progress button above History matching the History card style', 'Tapping Progress expands/collapses the active tab breakdown list between Progress and History and updates live on tab switch'] }, { v: '2.2.17', date: '2026-12-31', title: 'Trainer client lists sorted A–Z', desc: 'All Trainer app client lists, dropdowns, and pickers now sort strictly alphabetically A–Z (case-insensitive).', features: ['Sorted My Clients, Weekly Check-ins, Weekly Fitness Goals, Reports, Workout/Goal assignment pickers, Challenges, and dropdowns strictly A–Z by client name', 'Removed Overdue/Pending priority sorting from Weekly Check-ins while preserving all status badges, dates, and notification pills'] }, { v: '2.2.16', date: '2026-12-31', title: 'Trainer Profile & Settings cleanup', desc: 'Simplified Trainer Profile and Settings screens with clean reflow and full Logout visibility.', features: ['Removed Privacy & Security row from Trainer Profile', 'Removed Client App features (Community toggle), Your data backup card, App version card, and duplicate Logout from Trainer Settings', 'Kept Logout fully visible above the bottom tab bar'] }, { v: '2.2.15', date: '2026-12-31', title: 'Trainer unread badge fix', desc: 'Reviewed and opened Progress Tracking updates stay permanently marked as read across restarts and devices.', features: ['Opening or reviewing a client Progress Tracking card marks that section read permanently in Supabase (without clearing other unread cards)', 'Client list blue pill total matches the exact sum of unread red badges inside Progress Tracking', 'Badges only reappear when the client submits genuinely new or updated data'] }, { v: '2.2.14', date: '2026-12-31', title: 'Today’s Log auto-save, History & Steps totals', desc: 'Daily auto-save, current-month History screen, and true step-sum Progress Overview charts.', features: ['Today’s Log saves all 7 fields date-wise with debounced auto-save and instant sync to Supabase and Trainer App (same-day overwrite, no duplicates)', 'Replaced Keep logging message in Progress Overview with a History button opening a current-month date-wise log history (auto-resets display on the 1st of every month without deleting older data)', 'Progress Overview graphs now show total summed Steps across Day (date-wise), Week (Week 1, Week 2…), Month (January, February…), and Year (2026, 2027…) with exact totals below the chart'] }, { v: '2.2.13', date: '2026-12-31', title: 'Fitness Assessments cleanup', desc: 'Removed duplicate Fitness progress card at the top of Fitness Assessments.', features: ['Removed injected Fitness progress table (Starting/Previous/Current/Change) from the top of Fitness Assessments', 'Moved PHYSICAL FITNESS ASSESSMENT banner, LATEST FITNESS ASSESSMENT card, tabs, and Starting • Current • Change card cleanly to the top with no empty space'] }, { v: '2.2.12', date: '2026-12-31', title: 'Body Measurements cleanup & banner', desc: 'Added BODY MEASUREMENTS orange banner and removed duplicate cards and Previous column.', features: ['Added orange BODY MEASUREMENTS banner at top matching Body Composition', 'Removed Previous column from progress tables (Metric | Starting | Current | Change only, keeping Normal/Risky/High Risk labels)', 'Removed LATEST MEASUREMENTS peach card and duplicate Starting • Current • Change card with cm/in toggle', 'Moved Progress Graph directly below the Progress / Take New Assessment tabs', 'Removed duplicate injected progress card on Body Composition'] }, { v: '2.2.11', date: '2026-12-31', title: 'Body Composition redesign & TDEE fix', desc: 'Clean Body Composition layout matching the reference screen, with calculated TDEE everywhere.', features: ['2-column saved Body Composition cards (BMI, Body Fat %, Lean Body Mass, Fat Mass, WHR, BMR, TDEE) with badges, icons, and Last calculated text', 'Removed LATEST BODY COMPOSITION peach card, Previous column, duplicate Starting/Current/Change table, and Progress trend card', 'Body Composition progress table with Metric | Starting | Current | Change, lower is green / higher is red, and Risky / High Risk badges under Current', 'Saved Assessments list with inline Download and Share buttons plus full detail view on tap', 'Fixed TDEE showing — in saved records by computing fallback from BMR and activity level when missing'] }, { v: '2.2.10', date: '2026-12-30', title: 'Basic Update manual-save fix', desc: 'Fitness Goal now saves only when tapping Save Changes, consistent with all other Basic Update fields.', features: ['Selecting a Fitness Goal holds it as a draft until you tap Save Changes', 'Removed automatic Saved ✓ banner on goal selection', 'Navigating away without saving preserves your previously saved Fitness Goal'] }, { v: '2.2.9', date: '2026-12-30', title: 'Fast Sign-In, A–Z Nutrition list & simplified Assessments', desc: 'Much faster login, alphabetical Nutrition Monitoring clients, and cleaner Progress / Take New Assessment tabs.', features: ['Nutrition Monitoring: client list now sorts automatically A–Z', 'Sign-In speed: Home screen loads immediately after authentication while profile, history, links, and notifications sync in parallel in the background', 'Body Composition, Body Measurements & Fitness Assessment: main screen now shows only the latest status plus two clean tabs — Progress and Take New Assessment', 'Removed Previous option across all three assessments; Progress displays Starting, Current, and Change automatically'] }, { v: '2.2.8', date: '2026-12-28', title: 'Redesigned Sign In & Sign Up screens', desc: 'Modern dark & light mode authentication screens with inline validation and password reset.', features: ['New BT FitTrack bold italic wordmark and curved glow backgrounds for Sign In (orange/peach) and Sign Up (teal+orange/mint)', 'Full Dark (#0E0E10) and Light (#F8F8F8) mode support following system theme', 'Rounded inputs with outline icons, orange lock badge on Sign In, and show/hide password eye toggles', 'Sign Up adds Phone Number (saved to profile) and Confirm Password with inline validation', 'Segmented Trainer (default, orange) / Client (teal icon) role selector', 'Remember me checkbox, Forgot Password Supabase email reset, loading spinner states, and Terms/Privacy modal'] }, { v: '2.2.7', date: '2026-12-28', title: 'Accent gradients, crop fix & profile save improvements', desc: '7 Client App bug fixes and appearance upgrades.', features: ['Basic Update: tapping a Fitness Goal now saves immediately and closes the popup', 'Body Transformation: fixed photo cropper bottom navigation overlap with clear Done / Save, Crop Again, and Cancel buttons', 'Nutrition Log: buttons, tabs, rings, progress bars, and charts now follow your selected accent colour or gradient', 'Assessments: consistent accent colour & gradient across Body Composition, Body Measurements, and Fitness Assessments', 'Appearance Settings: added Solid Colour / Gradient toggle with 6 curated gradients', 'Lifestyle Profile: removed Working Hours field', 'Profile sections (Basic Update, Lifestyle, Health, Daily Goal Set): always refresh saved data on open and show green Saved ✓ confirmation'] }, { v: '2.2.6', date: '2026-12-28', title: 'Poster photo size options (1:1, 3:4, 9:16)', desc: 'Choose your ideal transformation poster size before saving or sharing.', features: ['Added 1:1 (Square), 3:4 (Portrait), and 9:16 (Story) size options for Body Transformation posters', 'Available on Live Preview, Saved view, Detail screen, and Before vs After comparison', 'Seamless template backgrounds with zero black bars or cropping across all 6 templates'] }, { v: '2.2.5', date: '2026-12-28', title: 'Body Transformation Poster Templates', desc: 'Choose from 6 clean poster designs with live photo & weight previews.', features: ['6 plain transformation poster templates (Crimson Impact, Charcoal Blaze, Neon Cyber, Midnight Flame, Clean Studio, Teal & Orange)', 'Zero sample people, competitor brands or leftover text — only clean layouts, colours and accents', 'Live poster preview updates automatically as you change photos, weights, units, months or templates', 'Auto-calculates total weight lost, gained or maintained with transparent BT FitTrack footer branding', 'Switch templates anytime on saved transformations and save (PNG/JPEG) or share directly'] }, { v: '2.2.4', date: '2026-12-28', title: 'Body Transformation overhaul & 5-tab nav', desc: 'Interactive photo cropper, weight/length units, month selection, transparent branded posters, and permanent Supabase sync.', features: ['Body Transformation: drag-and-zoom cropping for Before & After photos', 'Only Weight is required; Body fat, waist, chest, arms, thighs and hips are optional, with kg/lbs and cm/in conversion', 'Replaced date pickers with Before Month and After Month selectors', 'Removed PDF export; fixed Save Poster (PNG/JPEG) and Share Poster on Android & Web with auto-saved posters inside history', 'Added transparent BT FitTrack logo branding on the poster footer', 'Permanent Supabase Storage & database sync for transformations and saved posters across devices'] }, { v: '2.2.3', date: '2026-12-27', title: 'Permanent history, daily deduplication & reviews', desc: 'Reliable permanent Supabase history, permanent review status, and one latest entry per day.', features: ['Trainer App → Progress Tracking now has a Review button directly below the latest submission for Today’s Log, Lifestyle Profile, Health Profile, Body Composition, Body Measurements and Fitness Assessments', 'Historical Records are now view-only (status badge & expandable details without duplicate Review buttons)', 'Body Composition colour indicators: green for normal range, red for above or below normal range', 'Permanent Supabase storage for all historical records and trainer review statuses across restarts, logout/login and devices', 'One latest entry per day across all 6 tracking sections — same-day updates replace that day’s displayed entry cleanly'], improvements: ['Sequential versioning updated to 2.2.3 across app and Android build'], fixes: ['Fixed review statuses reverting to Pending after syncing or restarting', 'Fixed historical records disappearing on new logins or devices'] }, { v: '2.2.1', date: '2026-12-27', title: 'Cloud profile sync & name updates', desc: 'Permanent Supabase storage for profiles, goals and settings with automatic name sync.', features: ['Client Basic Update, Lifestyle Profile, Health Profile, Daily Goal Set and Settings now save permanently to Supabase and restore on any device', 'Trainer profile and settings stay synced across phones and browsers without overwriting cloud data', 'Updating your full name in Basic Update automatically updates your name in Trainer App → My Clients', 'Clear offline and sync-error messages so changes are never silently lost'], improvements: ['Preserved existing client IDs, links and history on profile updates'], fixes: ['Fixed Client App About screen displaying an outdated version number', 'Fixed Basic Update dropping account role metadata when saving'] }, { v: '2.2.0', date: '2026-12-26', title: 'Achievements, challenges & rewards', desc: 'Earn points and badges, join challenges and redeem rewards.', features: ['Nutrition Log: offline food DB, macros, diet streak, Water/Supplements/Habits, AI Assistant, Meal Planner, Reports & PDF diet plans', 'Trainer Nutrition Monitoring with targets, feedback and review', 'Achievements & Rewards: automatic badges, points and trainer awards (badges, certificates, rewards, bonus points)', 'Challenges from your trainer, a Reward Store with approval-based redemption and weekly / monthly / all-time leaderboards', 'New Weekly Goal Champion badge (50 points per completed weekly goal); Goal Crusher now needs 3 weekly goals', 'Home 6-card dashboard and redesigned Assessment hub'] }, { v: '2.0.0', date: '2026-12-17', title: 'Version 2', desc: 'Weekly schedules, a 700+ exercise library and simpler workout logging.', features: ['Workout Management redesigned into four sections: Weekly Schedule, Exercise Library, Assigned Workouts, Progress & Performance', 'Weekly Mon–Sun schedules with copy-day, reuse and publish, shown in the client app', 'Exercise Library imported with 700+ exercises, images, muscles, equipment and instructions (data by RepDB)', 'Reminder 3 days before a schedule expires'] }, { v: '1.0.0', date: '2026-11-12', title: 'First release', desc: 'The first version of BT Fit Track.', features: ['Home dashboard with Today\u2019s Log, daily goals and a progress chart', 'Body Composition (BMI, body fat, muscle mass, visceral fat) and Body Measurements', 'Physical Fitness Assessment with scoring, history and comparison', 'Body Transformation with photo comparison, PDF report and poster', 'Profile: Basic Update with photo, Lifestyle, Health and Daily Goals', 'Support & About section'], improvements: [], fixes: [] }],
   help: [
     { id: 'h1', cat: 'Profile & goals', title: 'Update your profile', body: ['Open the Profile tab and tap Basic Update.', 'Tap any card, such as Full Name or Height, change the value and tap Done.', 'Tap Save Changes at the bottom. Only the fields you changed are updated, and blank optional fields never erase saved information.', 'To change your photo, tap the camera or Change Profile Photo, pick or take a photo, adjust it and save.'] },
     { id: 'h2', cat: 'Profile & goals', title: 'Set daily goals and log your day', body: ['Profile, then Daily Goal Set, lets you set targets for steps, calories burned, workout minutes, water and sleep.', 'On Home, tap Update log to enter today\u2019s numbers. The tiles fill toward your goals, and the bell lists the goals you have not met yet.'] },
@@ -10821,18 +10821,120 @@ function prevEntry(te, s, r, name){
   var cur = r && r.ct ? r.ct : Infinity, l = hist(te, s.cid, name).filter(function(x){ return x.sid !== s.id && (x.date < s.date || (x.date === s.date && x.ct < cur)); });
   return l.length ? l[l.length - 1] : null;
 }
+/* ---- workout timer, estimated calories & Today's Log sync ---- */
+function dsWeightInfo(email){
+  var best = null;
+  var wc = (load('fit_wchk', {})[email] || []).filter(function(x){ return x && +x.weight > 0; }).sort(function(a, b){ return a.d < b.d ? -1 : a.d > b.d ? 1 : (a.t || 0) - (b.t || 0); });
+  if (wc.length) best = { kg: +wc[wc.length - 1].weight, fallback: false, src: 'Weekly Check-in' };
+  if (!best) {
+    var c2 = (load('fit_comp2', {})[email] || []).filter(function(x){ return x && x.in && +x.in.w > 0; }).sort(function(a, b){ return String(a.d || '') < String(b.d || '') ? -1 : String(a.d || '') > String(b.d || '') ? 1 : (a.t || 0) - (b.t || 0); });
+    if (c2.length) best = { kg: +c2[c2.length - 1].in.w, fallback: false, src: 'Body Composition' };
+  }
+  if (!best) {
+    var tc = (load('fit_trk_comp', {})[email] || []).filter(function(x){ return x && +x.w > 0; }).sort(function(a, b){ return String(a.d || '') < String(b.d || '') ? -1 : String(a.d || '') > String(b.d || '') ? 1 : (a.t || 0) - (b.t || 0); });
+    if (tc.length) best = { kg: +tc[tc.length - 1].w, fallback: false, src: 'Body Composition' };
+  }
+  if (!best) {
+    var pf = (load('fit_profiles', {})[email]) || {};
+    var pw = +pf.weight || +pf.startW || 0;
+    if (pw > 0) best = { kg: pw, fallback: false, src: 'Profile' };
+  }
+  return best || { kg: 70, fallback: true, src: 'Default (70 kg)' };
+}
+function dsMetOf(s){
+  var iv = String((s && s.intensity) || '').toLowerCase();
+  if (iv === 'low') return { met: 3.5, label: 'Low · Light/Core' };
+  if (iv === 'moderate') return { met: 5.0, label: 'Moderate Strength' };
+  if (iv === 'high') return { met: 6.0, label: 'High · Heavy/Circuit' };
+  var items = (s && s.items) || [];
+  var txt = String((s && s.title) || '') + ' ' + items.map(function(it){ return (it.name || '') + ' ' + (it.mg || ''); }).join(' ');
+  var cardioN = items.filter(function(it){ return it.sec === 'cardio' || it.mg === 'Cardio'; }).length;
+  var circN = items.filter(function(it){ return it.sec === 'circuit' || it.ty === 'Circuit' || it.ty === 'AMRAP' || it.ty === 'EMOM'; }).length;
+  var strN = items.filter(function(it){ return it.sec === 'stretch' || it.mg === 'Mobility'; }).length;
+  var coreN = items.filter(function(it){ return it.mg === 'Core'; }).length;
+  if (/hiit|cardio|tabata|sprint|run|treadmill|cycling|jump rope|burpee|rowing|stair/i.test(txt) || (items.length && cardioN >= items.length / 2)) return { met: 8.0, label: 'HIIT / Cardio' };
+  if (/circuit|heavy|power|deadlift|leg day|full body|kettlebell|thruster/i.test(txt) || circN > 0) return { met: 6.0, label: 'Heavy / Circuit' };
+  if (/stretch|yoga|mobility|flex/i.test(txt) || (items.length && strN >= items.length / 2)) return { met: 2.5, label: 'Stretching' };
+  if (/core|abs|plank|light|recovery/i.test(txt) || (items.length && coreN >= items.length / 2)) return { met: 3.5, label: 'Light / Core' };
+  return { met: 5.0, label: 'Moderate Strength' };
+}
+function dsEstCals(sec, met, kg){ return Math.max(0, (num(met) * 3.5 * (num(kg) || 70) / 200) * (Math.max(0, num(sec)) / 60)); }
+function dsFmtDur(sec){ sec = Math.max(0, Math.floor(num(sec))); var h = Math.floor(sec / 3600), m = Math.floor((sec % 3600) / 60), s = sec % 60; return h ? (h + ':' + pad(m) + ':' + pad(s)) : (pad(m) + ':' + pad(s)); }
+function dsFmtMin(sec){ sec = Math.max(0, Math.floor(num(sec))); if (!sec) return '—'; return sec >= 3600 ? Math.floor(sec / 3600) + 'h ' + Math.round((sec % 3600) / 60) + 'm' : Math.max(1, Math.round(sec / 60)) + 'm'; }
+function dsTimerElapsed(r){
+  if (!r) return 0;
+  if (r.ct) return r.dur != null && r.dur >= 0 ? Math.floor(r.dur) : Math.max(0, Math.round((r.ct - (r.st || r.ct)) / 1000));
+  var t = r.timer;
+  if (t && t.st) {
+    var end = t.paused ? (t.pausedAt || Date.now()) : Date.now();
+    return Math.max(0, Math.floor((end - t.st - (t.pausedMs || 0)) / 1000));
+  }
+  return 0;
+}
+function dsSyncTodayLog(email, dateStr, addSec, addCal){
+  if (!email || !okDate(dateStr)) return;
+  var addMin = addSec > 0 ? Math.max(1, Math.round(addSec / 60)) : 0;
+  var addKcal = Math.max(0, Math.round(num(addCal)));
+  if (!addMin && !addKcal) return;
+  var all = load('fit_log', {});
+  all[email] = all[email] || {};
+  var cur = Object.assign({}, all[email][dateStr] || {});
+  cur.wmin = Math.round(num(cur.wmin)) + addMin;
+  cur.burn = Math.round(num(cur.burn)) + addKcal;
+  cur.t = Date.now();
+  all[email][dateStr] = cur;
+  save('fit_log', all);
+  if (window.FT_PROGRESS_SYNC && window.FT_PROGRESS_SYNC.saveRecord) {
+    window.FT_PROGRESS_SYNC.saveRecord('log', dateStr, 'd_log_' + dateStr, cur);
+  }
+  try {
+    var su = load('fit_session', null);
+    if (su && su.email === email && typeof renderHome === 'function') renderHome(su);
+  } catch (e) {}
+}
+function dsPct(cur, prev){ return prev > 0 ? r1((cur - prev) / prev * 100) : null; }
+function dsSetSum(sets){
+  var vol = 0; (sets || []).forEach(function(x){ vol += num(x.w) * num(x.r); });
+  return { n: (sets || []).length, vol: vol, best: topSet(sets || []) };
+}
 function dInfo(cw, pw, cr, pr, U){
-  var z = !num(cw) && !num(pw), d = z ? num(cr) - num(pr) : r1(cvw(cw, U) - cvw(pw, U)), un = z ? 'reps' : U, k = d > 0 ? 'up' : d < 0 ? 'dn' : 'eq';
-  return { k: k, d: d, t: d > 0 ? '▲ +' + d + ' ' + un : d < 0 ? '▼ -' + Math.abs(d) + ' ' + un : '0 ' + un };
+  var z = !num(cw) && !num(pw), cv = z ? num(cr) : cvw(cw, U), pv = z ? num(pr) : cvw(pw, U), d = z ? cv - pv : r1(cv - pv), un = z ? 'reps' : U, k = d > 0 ? 'up' : d < 0 ? 'dn' : 'eq';
+  var pc = pv > 0 ? r1((cv - pv) / pv * 100) : null, pcs = pc !== null ? ' (' + (pc > 0 ? '+' : '') + pc + '%)' : '';
+  return { k: k, d: d, pc: pc, t: d > 0 ? '▲ +' + d + ' ' + un + pcs : d < 0 ? '▼ -' + Math.abs(d) + ' ' + un + pcs : '0 ' + un + (pv > 0 ? ' (0%)' : '') };
+}
+function dsOvCmp(curSets, pv, U){
+  var cs = dsSetSum(curSets), ps = pv ? { n: pv.sets.length, vol: pv.vol, best: pv.best } : null;
+  if (!ps || !cs.best || !ps.best) return { cs: cs, ps: ps, d: null, vd: 0, vp: null, k: 'eq' };
+  var d = dInfo(cs.best.w, ps.best.w, cs.best.r, ps.best.r, U);
+  var cv = vdU(cs.vol, U), pvV = vdU(ps.vol, U), vdiff = cv - pvV, vp = pvV > 0 ? r1((cv - pvV) / pvV * 100) : null;
+  var k = d.k !== 'eq' ? d.k : (vdiff > 0 ? 'up' : vdiff < 0 ? 'dn' : 'eq');
+  return { cs: cs, ps: ps, d: d, cv: cv, pvV: pvV, vd: vdiff, vp: vp, k: k };
 }
 function ovBox(te, s, it, r, U){
-  var e = r && r.ex && r.ex[it.id], done = ((e && e.sets) || []).filter(function(x){ return x && x.done; }), cur = topSet(done), pv = prevEntry(te, s, r, it.name), pb = pv ? pv.best : null;
-  var h = '<div class="dsov"><div class="dsovr"><span>Now:</span> <b>' + (cur ? esc(setTxt(cur.w, cur.r, U)) : '—') + '</b></div>';
-  if (pb) h += '<div class="dsovr"><span>Prev:</span> <b>' + esc(setTxt(pb.w, pb.r, U)) + '</b> <small>' + esc(fDS(pv.date)) + '</small></div>';
+  var e = r && r.ex && r.ex[it.id], done = ((e && e.sets) || []).filter(function(x){ return x && x.done; }), pv = prevEntry(te, s, r, it.name);
+  var cmp = dsOvCmp(done, pv, U), cur = cmp.cs.best, pb = pv ? pv.best : null;
+  var h = '<div class="dsov">';
+  if (pb) h += '<div class="dsovr"><span>Prev:</span> <b>' + esc(setTxt(pb.w, pb.r, U)) + '</b> <small>' + esc(fDS(pv.date)) + ' · Vol ' + cmp.pvV.toLocaleString('en-US') + ' ' + U + '</small></div>';
+  h += '<div class="dsovr"><span>Now:</span> <b>' + (cur ? esc(setTxt(cur.w, cur.r, U)) : '—') + '</b>' + (cur && cmp.cs.vol > 0 ? ' <small>Vol ' + vdU(cmp.cs.vol, U).toLocaleString('en-US') + ' ' + U + ' (' + cmp.cs.n + ' set' + (cmp.cs.n === 1 ? '' : 's') + ')</small>' : '') + '</div>';
   if (!pb) h += '<div class="dsovfirst">First time logged</div>';
-  else if (cur) { var d = dInfo(cur.w, pb.w, cur.r, pb.r, U); h += '<div class="dsovd ' + d.k + '">' + d.t + '</div>'; }
-  else h += '<div class="dsmut">Complete a set to compare.</div>';
+  else if (cur) {
+    var d = cmp.d, volLine = '';
+    if (cmp.pvV > 0 || cmp.cv > 0) {
+      var vk = cmp.vd > 0 ? 'up' : cmp.vd < 0 ? 'dn' : 'eq';
+      volLine = '<div class="dsovvol ' + vk + '">Volume: ' + cmp.pvV.toLocaleString('en-US') + ' → ' + cmp.cv.toLocaleString('en-US') + ' ' + U + ' (' + (cmp.vd > 0 ? '+' : '') + cmp.vd.toLocaleString('en-US') + ' ' + U + (cmp.vp !== null ? ', ' + (cmp.vp > 0 ? '+' : '') + cmp.vp + '%' : '') + ')</div>';
+    }
+    h += '<div class="dsovd ' + cmp.k + '">' + (d.k === 'eq' && cmp.k !== 'eq' ? (cmp.k === 'up' ? '▲ ' : '▼ ') + d.t + ' · vol ' + (cmp.vd > 0 ? '+' : '') + cmp.vd + ' ' + U : d.t) + '</div>' + volLine;
+  } else h += '<div class="dsmut">Complete a set to compare.</div>';
   return h + '</div>';
+}
+function dsOvLine(te, s, r, it, U){
+  var done = setsDone(r, it.id), pv = prevEntry(te, s, r, it.name);
+  if (!pv && !done.length) return '';
+  if (!done.length) return '<small class="wsprev">Prev: ' + esc(setTxt(pv.best.w, pv.best.r, U)) + '</small>';
+  var cmp = dsOvCmp(done, pv, U);
+  if (!pv) return '<small class="wsprev">Now: ' + esc(setTxt(cmp.cs.best.w, cmp.cs.best.r, U)) + (cmp.cs.vol > 0 ? ' · Vol ' + vdU(cmp.cs.vol, U).toLocaleString('en-US') + ' ' + U : '') + '</small>';
+  var chg = cmp.d.k !== 'eq' ? cmp.d.t : (cmp.vd ? (cmp.vd > 0 ? '▲ +' : '▼ -') + Math.abs(cmp.vd) + ' ' + U + ' vol' + (cmp.vp !== null ? ' (' + (cmp.vp > 0 ? '+' : '') + cmp.vp + '%)' : '') : '0 ' + U + ' (0%)');
+  return '<small class="wsprev">Prev ' + esc(setTxt(pv.best.w, pv.best.r, U)) + ' → ' + esc(setTxt(cmp.cs.best.w, cmp.cs.best.r, U)) + ' <span class="dsd ' + cmp.k + '">' + esc(chg) + '</span></small>';
 }
 function series(te, cid, name){ return hist(te, cid, name).map(function(x){ return { date: x.date, w: x.best.w, r: x.best.r, vol: x.vol, n: x.sets.length, sid: x.sid }; }); }
 function namesLogged(te, cid, cl){
@@ -10925,7 +11027,8 @@ function editV(u){
   var d = DS.d, cl = clientsOf(u.email), isNew = !d.id;
   var h = '<div class="dsx"><button class="back2" data-ds="cancel">‹ Schedule</button><h3 style="font-size:22px;margin:0 0 10px">' + (isNew ? 'Assign workout' : 'Edit workout') + '</h3>' + (DS.err ? '<div class="wmerr" role="alert">' + esc(DS.err) + '</div>' : '');
   h += '<div class="tcard"><div class="dsh" style="padding:0">Select client' + (isNew ? '(s)' : '') + '</div>' + (isNew ? (window.tPick.on('ds', function(ids){ DS.d.cids = ids; }), window.tPick.html('ds', cl, d.cids, { label: 'Clients' })) : '<div style="padding:6px 0"><b>' + esc(cname(u.email, d.cids[0])) + '</b></div>') +
-    '<div class="dsg2"><label class="dslab">Date<input type="date" data-dsf="date" value="' + esc(d.date) + '"></label>' + fld('Workout title', 'title', d.title, 'maxlength="60" placeholder="e.g. Chest &amp; Triceps"') + '</div></div>';
+    '<div class="dsg2"><label class="dslab">Date<input type="date" data-dsf="date" value="' + esc(d.date) + '"></label>' + fld('Workout title', 'title', d.title, 'maxlength="60" placeholder="e.g. Chest &amp; Triceps"') + '</div>' +
+    '<label class="dslab">Workout intensity (for estimated calories)<select data-dsf="intensity"><option value=""' + (!d.intensity ? ' selected' : '') + '>Auto (detect from workout)</option><option value="Low"' + (d.intensity === 'Low' ? ' selected' : '') + '>Low (3.5 MET · Light / Core)</option><option value="Moderate"' + (d.intensity === 'Moderate' ? ' selected' : '') + '>Moderate (5.0 MET · Strength)</option><option value="High"' + (d.intensity === 'High' ? ' selected' : '') + '>High (6.0 MET · Heavy / Circuit)</option></select></label></div>';
   SECS.forEach(function(s){
     var its = d.items.map(function(it, i){ return [it, i]; }).filter(function(x){ return x[0].sec === s[0]; });
     h += '<div class="tcard"><div class="tsec"><h3>' + s[2] + ' ' + s[1] + ' <small style="color:var(--muted);font-weight:500">(' + its.length + ')</small></h3><button class="va" data-ds="add:' + s[0] + '">+ Add exercise</button></div>' + (its.length ? its.map(function(x){ return itemH(x[0], x[1], u.email); }).join('') : '<div class="dsmut">No exercises in this section.</div>') + '</div>';
@@ -10960,10 +11063,10 @@ function assign(u){
   if (d.id) {
     var s = all.filter(function(x){ return x.id === d.id; })[0]; if (!s) { DS.mode = ''; redraw(); return; }
     if (rec(s.id) && rec(s.id).ct) { DS.err = 'This workout is already completed and can’t be edited. Use Copy to schedule it again.'; redraw(true); return; }
-    s.date = d.date; s.title = d.title.trim(); s.items = items; s.rev = (s.rev || 1) + 1; s.at = Date.now(); setSch(u.email, all);
+    s.date = d.date; s.title = d.title.trim(); s.intensity = d.intensity || ''; s.items = items; s.rev = (s.rev || 1) + 1; s.at = Date.now(); setSch(u.email, all);
     DS.flash = 'Workout updated for ' + cname(u.email, s.cid) + ' ✓'; DS.mode = ''; DS.d = null; redraw(); return;
   }
-  d.cids.forEach(function(cid){ var ni = cp(items).map(function(it){ it.id = uid('i'); return it; }); all.push({ id: uid('s'), cid: cid, date: d.date, title: d.title.trim(), rev: 1, at: Date.now(), items: ni, fb: [] }); names.push(cname(u.email, cid)); });
+  d.cids.forEach(function(cid){ var ni = cp(items).map(function(it){ it.id = uid('i'); return it; }); all.push({ id: uid('s'), cid: cid, date: d.date, title: d.title.trim(), intensity: d.intensity || '', rev: 1, at: Date.now(), items: ni, fb: [] }); names.push(cname(u.email, cid)); });
   setSch(u.email, all);
   DS.done = { n: names.length, names: names, date: d.date, ex: items.length, sets: items.reduce(function(n, it){ return n + nSets(it); }, 0) }; DS.mode = 'done'; DS.d = null; redraw();
 }
@@ -10981,13 +11084,16 @@ function perfV(u){
   if (multi) h += '<div class="tcard"><div class="tsec"><h3 style="margin:0">Progressive overload</h3></div><div class="dsmut">Select a single client to see their progressive overload graph.</div></div>'; else
   h += '<div class="tcard"><div class="tsec"><h3 style="margin:0">Progressive overload</h3>' + unitTog('ds', U) + '</div>' + (nm.length ? '<select data-dspx="1" aria-label="Exercise">' + nm.map(function(n){ return '<option' + (n === px ? ' selected' : '') + '>' + esc(n) + '</option>'; }).join('') + '</select>' + overload(pts, U) + graphH(pts, DS.gm, U, 'ds') : '<div class="dsmut" style="margin-top:6px">Graphs appear after this client completes a workout.</div>') + '</div>';
   if (!multi) h += recV(u.email, cid, nm, {}, U, 'tcard');
-  h += '<div class="tcard" style="padding:4px 16px"><div class="dsh">Workouts</div>' + (all.length ? all.map(function(s){ var st = stOf(u.email, s), r = rec(s.id); return '<button class="trw dsrow" data-ds="res:' + esc(s.id) + '"><span class="rt"><b>' + (multi ? esc(cname(u.email, s.cid)) + ' — ' : '') + esc(s.title) + '</b><small>' + esc(fD(s.date)) + (r && r.ct ? ' · ' + vdU(volume(r, itemsOf(s, r)), U) + ' ' + U + ' lifted' : '') + '</small></span>' + chipH(st) + '<span class="chv">›</span></button>'; }).join('') : '<div class="tempty">No workouts assigned to this client yet.</div>') + '</div>';
+  h += '<div class="tcard" style="padding:4px 16px"><div class="dsh">Workouts</div>' + (all.length ? all.map(function(s){ var st = stOf(u.email, s), r = rec(s.id); return '<button class="trw dsrow" data-ds="res:' + esc(s.id) + '"><span class="rt"><b>' + (multi ? esc(cname(u.email, s.cid)) + ' — ' : '') + esc(s.title) + '</b><small>' + esc(fD(s.date)) + (r && r.ct ? ' · ' + dsFmtMin(dsTimerElapsed(r)) + (r.cal ? ' · ' + Math.round(r.cal) + ' kcal est.' : '') + ' · ' + vdU(volume(r, itemsOf(s, r)), U) + ' ' + U + ' lifted' : '') + '</small></span>' + chipH(st) + '<span class="chv">›</span></button>'; }).join('') : '<div class="tempty">No workouts assigned to this client yet.</div>') + '</div>';
   return h;
 }
 function detailV(u){
   var s = sch(u.email).filter(function(x){ return x.id === DS.sel; })[0]; if (!s) { DS.sel = ''; return perfV(u); }
-  var U = uFor(u.email), r = rec(s.id), st = stOf(u.email, s), items = itemsOf(s, r), h = '<button class="back2" data-ds="rback">‹ Performance</button><div class="tcard"><div class="tsec"><h3>' + esc(s.title) + '</h3>' + chipH(st) + '</div><div class="dsmut">' + esc(cname(u.email, s.cid)) + ' · ' + esc(fD(s.date)) + '</div><div class="dsurow"><span>Weight unit</span>' + unitTog('ds', U) + '</div>';
-  if (r && r.st) h += '<div class="dsstat" style="margin-top:10px"><div><b>' + items.filter(function(it){ return setsDone(r, it.id).length; }).length + '/' + items.length + '</b><span>Exercises</span></div><div><b>' + vdU(volume(r, items), U) + '</b><span>' + U + ' lifted</span></div><div><b>' + (r.ct ? Math.max(1, Math.round((r.ct - r.st) / 60000)) + 'm' : '—') + '</b><span>Duration</span></div></div><div class="dsmut" style="margin-top:6px">' + (r.ct ? 'Completed ' + esc(fT(r.ct)) : 'Started ' + esc(fT(r.st))) + '</div>'; else h += '<div class="dsmut" style="margin-top:8px">' + (st === 'missed' ? 'This workout was not completed.' : 'Not started yet.') + '</div>';
+  var U = uFor(u.email), r = rec(s.id), st = stOf(u.email, s), items = itemsOf(s, r), h = '<button class="back2" data-ds="rback">‹ Performance</button><div class="tcard"><div class="tsec"><h3>' + esc(s.title) + '</h3>' + chipH(st) + '</div><div class="dsmut">' + esc(cname(u.email, s.cid)) + ' · ' + esc(fD(s.date)) + (s.intensity ? ' · ' + esc(s.intensity) + ' intensity' : '') + '</div><div class="dsurow"><span>Weight unit</span>' + unitTog('ds', U) + '</div>';
+  if (r && r.st) {
+    var dSec = dsTimerElapsed(r), dSets = items.reduce(function(n, it){ return n + setsDone(r, it.id).length; }, 0), dTot = items.reduce(function(n, it){ return n + nSets(it); }, 0);
+    h += '<div class="dsstat" style="margin-top:10px;grid-template-columns:repeat(2,1fr)"><div><b>' + items.filter(function(it){ return setsDone(r, it.id).length; }).length + '/' + items.length + ' (' + dSets + '/' + dTot + ' sets)</b><span>Exercises / Sets</span></div><div><b>' + vdU(volume(r, items), U) + ' ' + U + '</b><span>Volume lifted</span></div><div><b>' + (r.ct ? dsFmtMin(dSec) : (dSec ? dsFmtDur(dSec) : '—')) + '</b><span>Duration</span></div><div><b>' + (r.cal != null ? Math.round(r.cal) + ' kcal' : '—') + '</b><span>Estimated Calories</span></div></div><div class="dsmut" style="margin-top:6px">' + (r.ct ? 'Completed ' + esc(fT(r.ct)) + (r.logSynced ? ' · Synced to Today’s Log ✓' : '') : 'Started ' + esc(fT(r.st))) + '</div>';
+  } else h += '<div class="dsmut" style="margin-top:8px">' + (st === 'missed' ? 'This workout was not completed.' : 'Not started yet.') + '</div>';
   h += '</div>';
   SECS.forEach(function(sc){
     var its = items.filter(function(it){ return it.sec === sc[0]; }); if (!its.length) return;
@@ -11008,9 +11114,9 @@ function tclick(e){
   var b = e.target.closest && e.target.closest('[data-ds]'); if (!b || !b.closest('#trainer')) return; var u = tr(); if (!u) return;
   var a = b.dataset.ds.split(':'), k = a[0], v = a.slice(1).join(':'), d = DS.d;
   if (k === 'sec') { DS.sec = v; DS.sel = ''; redraw(); return; }
-  if (k === 'new') { DS.d = { id: '', cids: [], date: today(), title: '', items: [] }; DS.open = {}; DS.err = ''; DS.mode = 'edit'; redraw(); return; }
-  if (k === 'edit') { var s = sch(u.email).filter(function(x){ return x.id === v; })[0]; if (!s) return; DS.d = { id: s.id, cids: [s.cid], date: s.date, title: s.title, items: cp(s.items) }; DS.open = {}; DS.err = ''; DS.mode = 'edit'; redraw(); return; }
-  if (k === 'dup') { var s2 = sch(u.email).filter(function(x){ return x.id === v; })[0]; if (!s2) return; DS.d = { id: '', cids: [s2.cid], date: today() > s2.date ? today() : addD(s2.date, 1), title: s2.title, items: cp(s2.items).map(function(it){ it.id = uid('i'); return it; }) }; DS.open = {}; DS.err = ''; DS.mode = 'edit'; redraw(); return; }
+  if (k === 'new') { DS.d = { id: '', cids: [], date: today(), title: '', intensity: '', items: [] }; DS.open = {}; DS.err = ''; DS.mode = 'edit'; redraw(); return; }
+  if (k === 'edit') { var s = sch(u.email).filter(function(x){ return x.id === v; })[0]; if (!s) return; DS.d = { id: s.id, cids: [s.cid], date: s.date, title: s.title, intensity: s.intensity || '', items: cp(s.items) }; DS.open = {}; DS.err = ''; DS.mode = 'edit'; redraw(); return; }
+  if (k === 'dup') { var s2 = sch(u.email).filter(function(x){ return x.id === v; })[0]; if (!s2) return; DS.d = { id: '', cids: [s2.cid], date: today() > s2.date ? today() : addD(s2.date, 1), title: s2.title, intensity: s2.intensity || '', items: cp(s2.items).map(function(it){ it.id = uid('i'); return it; }) }; DS.open = {}; DS.err = ''; DS.mode = 'edit'; redraw(); return; }
   if (k === 'del') { var s3 = sch(u.email).filter(function(x){ return x.id === v; })[0]; if (!s3) return; var r3 = rec(s3.id); if (!confirm('Delete “' + s3.title + '”' + (r3 && r3.st ? ' and the sets the client logged' : '') + '?')) return; setSch(u.email, sch(u.email).filter(function(x){ return x.id !== v; })); if (r3) { var l = LG(); delete l[v]; save('fit_dslog', l); } DS.flash = 'Workout deleted'; redraw(true); return; }
   if (k === 'cancel') { DS.mode = ''; DS.d = null; DS.err = ''; redraw(); return; }
   if (k === 'finish') { DS.mode = ''; DS.done = null; redraw(); return; }
@@ -11042,6 +11148,7 @@ function tchange(e){
   if (DS.d && t.dataset.dsc) { var i = DS.d.cids.indexOf(t.dataset.dsc); if (t.checked && i < 0) DS.d.cids.push(t.dataset.dsc); if (!t.checked && i >= 0) DS.d.cids.splice(i, 1); return; }
   if (DS.d && t.dataset.dsx !== undefined) { var it = DS.d.items[+t.dataset.dsx]; if (!it || !t.value) return; it.name = t.value; var lx = libEx(u.email).filter(function(x){ return x.name === t.value; })[0]; if (lx) { if (lx.vid && ytId(lx.vid) && !it.vid) it.vid = lx.vid; if (!it.mg && lx.muscle) it.mg = lx.muscle; } else if (!it.mg) { Object.keys(CAT).some(function(m){ if (CAT[m].indexOf(t.value) >= 0) { it.mg = m; return true; } }); } redraw(true); }
   if (DS.d && t.dataset.dsf && t.dataset.dsr) { setPath(DS.d, t.dataset.dsf, t.value); redraw(true); }
+  if (DS.d && t.dataset.dsf === 'intensity') { DS.d.intensity = t.value; }
 }
 document.addEventListener('click', function(e){ var g = e.target.closest && e.target.closest('.dsdotg'); if (!g) return; var bx = g.closest('.dsgraph'), tp = bx && bx.querySelector('.dstip'); if (tp) tp.textContent = g.dataset.tip; if (bx) Array.prototype.forEach.call(bx.querySelectorAll('.dsdotg'), function(x){ x.classList.toggle('sel', x === g); }); });
 document.addEventListener('keydown', function(e){ if ((e.key === 'Enter' || e.key === ' ') && e.target.classList && e.target.classList.contains('dsdotg')) { e.preventDefault(); e.target.dispatchEvent(new MouseEvent('click', { bubbles: true })); } });
@@ -11049,7 +11156,99 @@ document.addEventListener('click', tclick);
 document.addEventListener('input', tinput);
 document.addEventListener('change', tchange);
 /* ---------- client ---------- */
-var DC = { gm: 'w', date: '', view: 'today', sid: '', ex: '', sum: '', px: '', draft: {}, rt: null, flash: '', err: '', vid: '' }, rtTimer = 0;
+var DC = { gm: 'w', date: '', view: 'today', hflt: 'all', sid: '', ex: '', sum: '', px: '', draft: {}, gx: {}, rt: null, flash: '', err: '', vid: '' }, rtTimer = 0, wtTimer = 0;
+function stopWtTimer(){ if (wtTimer) { clearInterval(wtTimer); wtTimer = 0; } }
+function startWorkoutTimer(f, s){
+  var r = rec(s.id); if (r && r.ct) return r;
+  r = recFor(f, s);
+  if (r.timer && r.timer.st) return r; // prevent starting same workout twice
+  var wi = dsWeightInfo(f.c.email), mi = dsMetOf(s), now = Date.now();
+  r.st = r.st || now;
+  r.timer = { st: now, paused: false, pausedAt: 0, pausedMs: 0, met: mi.met, label: mi.label, intensity: s.intensity || '', wtKg: wi.kg, wtFallback: wi.fallback };
+  setRec(s.id, r);
+  return r;
+}
+function togglePauseTimer(f, s){
+  var r = rec(s.id); if (!r || r.ct || !r.timer || !r.timer.st) return;
+  var now = Date.now();
+  if (r.timer.paused) {
+    r.timer.pausedMs = (r.timer.pausedMs || 0) + Math.max(0, now - (r.timer.pausedAt || now));
+    r.timer.paused = false; r.timer.pausedAt = 0;
+  } else {
+    r.timer.paused = true; r.timer.pausedAt = now;
+  }
+  setRec(s.id, r);
+}
+function tickWtTimer(){
+  var f = cl1(); if (!f) { stopWtTimer(); return; }
+  var sid = DC.sid, r = sid ? rec(sid) : null;
+  if (!r || r.ct || !r.timer || !r.timer.st || r.timer.paused) {
+    var bn = document.getElementById('dsDayDur');
+    if (bn && bn.dataset.sid) {
+      var sr = rec(bn.dataset.sid);
+      if (sr && !sr.ct && sr.timer && sr.timer.st && !sr.timer.paused) {
+        var el0 = dsTimerElapsed(sr), cal0 = Math.round(dsEstCals(el0, sr.timer.met || 5, sr.timer.wtKg || 70));
+        bn.textContent = dsFmtDur(el0);
+        var bc0 = document.getElementById('dsDayCal'); if (bc0) bc0.textContent = cal0 + ' kcal';
+        return;
+      }
+    }
+    stopWtTimer(); return;
+  }
+  var el = dsTimerElapsed(r), cal = Math.round(dsEstCals(el, r.timer.met || 5, r.timer.wtKg || 70));
+  var dEl = document.getElementById('dsWtDur'), cEl = document.getElementById('dsWtCal');
+  if (dEl) dEl.textContent = dsFmtDur(el);
+  if (cEl) cEl.textContent = cal + ' kcal';
+  if (!dEl && !document.getElementById('dsDayDur')) stopWtTimer();
+}
+function ensureWtTimer(active){
+  if (!active) { stopWtTimer(); return; }
+  if (!wtTimer) wtTimer = setInterval(tickWtTimer, 1000);
+}
+function openFinishModal(f, s){
+  if (document.getElementById('dsfin')) return;
+  var r = recFor(f, s), tot = s.items.reduce(function(n, it){ return n + nSets(it); }, 0), dn = s.items.reduce(function(n, it){ return n + setsDone(r, it.id).length; }, 0);
+  var wi = dsWeightInfo(f.c.email), mi = dsMetOf(s);
+  var t = r.timer || {}, met = num(t.met) || mi.met, wtKg = num(t.wtKg) || wi.kg;
+  var el = dsTimerElapsed(r), cal = Math.round(dsEstCals(el, met, wtKg));
+  var m = document.createElement('div');
+  m.id = 'dsfin'; m.className = 'dsmodal'; m.setAttribute('role', 'dialog'); m.setAttribute('aria-modal', 'true');
+  m.dataset.sid = s.id;
+  m.innerHTML = '<div class="dsmbox"><h3>Finish workout?</h3>' +
+    '<p class="dsmut" style="margin:6px 0 12px">' + esc(s.title) + (dn < tot ? '<br><span style="color:#f59e0b;font-weight:600">' + dn + ' of ' + tot + ' sets completed</span>' : '<br><span style="color:#10b981;font-weight:600">All ' + tot + ' sets completed!</span>') + '</p>' +
+    '<div class="dsfsum"><div><b>' + dsFmtDur(el) + '</b><span>Duration</span></div><div><b>' + cal + ' kcal</b><span>Estimated Calories</span></div></div>' +
+    '<div class="dsmut" style="margin:8px 0 14px;font-size:12px">Duration and Estimated Calories will be added to Today’s Log.</div>' +
+    '<div class="dsfbtns"><button type="button" data-dsfin="cancel">Cancel</button><button type="button" class="ok" data-dsfin="ok">Finish</button></div></div>';
+  document.body.appendChild(m);
+}
+function completeWorkoutNow(f, s){
+  var r = rec(s.id); if (r && r.ct) return;
+  r = recFor(f, s);
+  var wi = dsWeightInfo(f.c.email), mi = dsMetOf(s), now = Date.now();
+  var t = r.timer || {}, met = num(t.met) || mi.met, wtKg = num(t.wtKg) || wi.kg, label = t.label || mi.label;
+  var elapsed = t.st ? dsTimerElapsed(r) : Math.max(0, Math.round((now - (r.st || now)) / 1000));
+  var estCal = Math.round(dsEstCals(elapsed, met, wtKg));
+  r.ct = now;
+  r.st = r.st || now;
+  if (r.timer) { r.timer.paused = false; r.timer.pausedAt = 0; }
+  r.dur = elapsed;
+  r.cal = estCal;
+  r.met = met;
+  r.metLabel = label;
+  r.wtKg = wtKg;
+  r.intensity = s.intensity || '';
+  r.snap = cp(s.items);
+  var logDate = dk(now);
+  if (!r.logSynced) {
+    dsSyncTodayLog(f.c.email, logDate, elapsed, estCal);
+    r.logSynced = true;
+    r.logDate = logDate;
+  }
+  setRec(s.id, r);
+  stopRt(); stopWtTimer();
+  DC.sum = s.id; DC.ex = ''; DC.err = '';
+  cr(); window.scrollTo(0, 0);
+}
 function cl1(){
   var u = sess(); if (!u || u.role === 'trainer') return null; var all = load('fit_tclients', {}), f = null;
   Object.keys(all).forEach(function(te){ (all[te] || []).forEach(function(c){ if (!f && c.email === u.email) f = { te: te, c: c }; }); });
@@ -11085,28 +11284,64 @@ function pill(ok){ return ok ? '<span class="dschip" style="background:rgba(16,1
 function dayV(f, all, c){
   var t = today(), tod = all.filter(function(s){ return s.date === t; }), list = tod.filter(function(s){ return !(rec(s.id) || {}).ct; }), dn = tod.length - list.length;
   var h = '<div class="dsh" style="padding-top:0">Today · ' + esc(fD(t)) + '</div>';
-  if (!list.length && window.tWMExtra && window.tWMExtra(f)) return h;
+  var hasActiveRunning = false;
+  if (!list.length && window.tWMExtra && window.tWMExtra(f)) {
+    if (c.history) h += '<button class="dsbtn ghost dshistbtn" data-dc="view:history" style="margin-top:12px">📜 History</button>';
+    ensureWtTimer(false);
+    return h;
+  }
   if (!list.length) {
     h += dn ? '<div class="dsmut" style="padding:14px 0"><b style="color:#10b981">✓ Today’s workout is completed.</b><br>You can find it in History. Your next workout will appear here once your trainer assigns it.</div>'
       : '<div style="padding:14px 0"><b>No workout assigned for today.</b><div class="dsmut" style="margin-top:6px">Your trainer has not assigned any workouts yet. Please check back soon or contact your trainer.</div></div>';
+    if (c.history) h += '<button class="dsbtn ghost dshistbtn" data-dc="view:history" style="margin-top:8px">📜 History</button>';
+    ensureWtTimer(false);
     return h;
   }
-  list.forEach(function(s){ var st = stOf(f.te, s), r = rec(s.id), tot = s.items.reduce(function(n, it){ return n + nSets(it); }, 0), dd = r ? s.items.reduce(function(n, it){ return n + setsDone(r, it.id).length; }, 0) : 0;
-    h += '<button class="dswo" data-dc="open:' + esc(s.id) + '"><span class="rt"><b>' + esc(s.title) + '</b><small>' + esc(fD(s.date)) + ' · ' + s.items.length + ' exercises · ' + tot + ' sets' + (dd ? ' · ' + dd + ' done' : '') + '</small></span>' + chipC(st) + '<span class="chv">›</span></button>' +
-      '<div class="dsxl">' + s.items.map(function(it){ return '<div><b>' + esc(it.name) + '</b><small>' + esc(exSum(it, c)) + '</small></div>'; }).join('') + '</div>'; });
+  list.forEach(function(s){
+    var st = stOf(f.te, s), r = rec(s.id), tot = s.items.reduce(function(n, it){ return n + nSets(it); }, 0), dd = r ? s.items.reduce(function(n, it){ return n + setsDone(r, it.id).length; }, 0) : 0;
+    var hasTm = !!(r && r.timer && r.timer.st), running = hasTm && !r.timer.paused, el = hasTm ? dsTimerElapsed(r) : 0, cal = hasTm ? Math.round(dsEstCals(el, r.timer.met || 5, r.timer.wtKg || 70)) : 0;
+    if (running) hasActiveRunning = true;
+    h += '<div class="dswocard"><button class="dswo" style="margin:0;background:transparent;padding:0" data-dc="open:' + esc(s.id) + '"><span class="rt"><b>' + esc(s.title) + '</b><small>' + esc(fD(s.date)) + ' · ' + s.items.length + ' exercises · ' + tot + ' sets' + (dd ? ' · ' + dd + ' done' : '') + '</small></span>' + chipC(st) + '<span class="chv">›</span></button>';
+    if (hasTm) {
+      h += '<div class="dswtmini"><span>' + (running ? '⏱ Running' : '⏸ Paused') + ': <b id="' + (running ? 'dsDayDur' : '') + '" data-sid="' + esc(s.id) + '">' + dsFmtDur(el) + '</b></span><span><b id="' + (running ? 'dsDayCal' : '') + '">' + cal + ' kcal</b> <small>Estimated Calories</small></span></div>' +
+        '<button class="dsbtn" style="margin-top:8px;padding:11px" data-dc="open:' + esc(s.id) + '">' + (running ? 'Return to live workout' : 'Resume workout') + '</button>';
+    } else {
+      h += '<button class="dsbtn" style="margin-top:8px;padding:11px" data-dc="start:' + esc(s.id) + '">▶ Start Workout</button>';
+    }
+    h += '</div><div class="dsxl">' + s.items.map(function(it){ return '<div><b>' + esc(it.name) + '</b><small>' + esc(exSum(it, c)) + '</small></div>'; }).join('') + '</div>';
+  });
+  if (c.history) h += '<button class="dsbtn ghost dshistbtn" data-dc="view:history" style="margin-top:12px">📜 History</button>';
+  ensureWtTimer(hasActiveRunning);
   return h;
 }
 function histList(f, all){
   var t = today(), cl = clrSet(f), out = [];
-  visAll(f, all).filter(function(s){ return (rec(s.id) || {}).ct || s.date < t; }).forEach(function(s){ var r = rec(s.id); out.push({ id: s.id, date: s.date, ts: (r && r.ct) || 0, title: s.title, n: itemsOf(s, r).length, ok: !!(r && r.ct), attr: 'data-dc="open:' + esc(s.id) + '"' }); });
+  visAll(f, all).filter(function(s){ return (rec(s.id) || {}).ct || s.date < t; }).forEach(function(s){
+    var r = rec(s.id), items = itemsOf(s, r), exTot = items.length, exDone = r ? items.filter(function(it){ return setsDone(r, it.id).length; }).length : 0;
+    var setsTot = items.reduce(function(n, it){ return n + nSets(it); }, 0), setsDoneN = r ? items.reduce(function(n, it){ return n + setsDone(r, it.id).length; }, 0) : 0;
+    var ok = !!(r && r.ct), dur = ok ? dsTimerElapsed(r) : 0, cal = ok && r.cal != null ? Math.round(r.cal) : null;
+    out.push({ id: s.id, date: s.date, ts: (r && r.ct) || 0, title: s.title, n: exTot, exDone: exDone, setsTot: setsTot, setsDone: setsDoneN, dur: dur, cal: cal, ok: ok, attr: 'data-dc="open:' + esc(s.id) + '"' });
+  });
   if (window.tWMEntries) window.tWMEntries(f).hist.forEach(function(e){ if (!cl[e.id]) out.push(e); });
-  return out.sort(function(a, b){ return a.date < b.date ? 1 : a.date > b.date ? -1 : 0; });
+  return out.sort(function(a, b){ return a.date < b.date ? 1 : a.date > b.date ? -1 : (b.ts || 0) - (a.ts || 0); });
 }
 function mineHasPlan(f){ return !!(f && load('fit_wplans', {})[f.te] && load('fit_wplans', {})[f.te].some(function(p){ return p.cid === f.c.id && p.status === 'assigned'; })); }
 function histV(f, all, c){
-  var l = histList(f, all), h = (window.tWMUnit && mineHasPlan(f) ? window.tWMUnit() : '') + '<button class="dsbtn ghost" data-dc="clr" style="margin:0 0 10px"' + (l.length ? '' : ' disabled') + '>Clear History</button>';
-  if (!l.length) return h + '<div class="dsmut" style="padding:14px 0">No workout history yet.</div>';
-  return h + l.map(function(s){ return '<button class="dswo" ' + s.attr + '><span class="rt"><b>' + esc(s.title) + '</b><small>' + esc(fD(s.date)) + ' · ' + s.n + (s.n === 1 ? ' exercise' : ' exercises') + '</small></span>' + pill(s.ok) + '<span class="chv">›</span></button>'; }).join('');
+  ensureWtTimer(false);
+  var flt = DC.hflt || 'all', t = today(), cut = flt === 'week' ? addD(t, -6) : flt === 'month' ? addD(t, -29) : '';
+  var allL = histList(f, all), l = cut ? allL.filter(function(x){ return x.date >= cut; }) : allL;
+  var h = (window.tWMUnit && mineHasPlan(f) ? window.tWMUnit() : '') +
+    '<div class="dshflt" role="group" aria-label="History filter">' + [['week', 'Week'], ['month', 'Month'], ['all', 'All']].map(function(x){ return '<button type="button" class="tchip' + (flt === x[0] ? ' on' : '') + '" aria-pressed="' + (flt === x[0]) + '" data-dc="hflt:' + x[0] + '">' + x[1] + '</button>'; }).join('') + '</div>';
+  if (!l.length) return h + '<div class="dsmut" style="padding:14px 0">' + (allL.length ? 'No workouts found in this period. Tap All to view permanent history.' : 'No workout history yet.') + '</div>';
+  return h + l.map(function(s){
+    var meta = esc(fD(s.date));
+    if (s.ok && s.dur != null && s.setsTot != null) {
+      meta += ' · ' + dsFmtMin(s.dur) + (s.cal != null ? ' · ' + s.cal + ' kcal est.' : '') + ' · ' + s.exDone + '/' + s.n + ' ex · ' + s.setsDone + '/' + s.setsTot + ' sets';
+    } else {
+      meta += ' · ' + s.n + (s.n === 1 ? ' exercise' : ' exercises');
+    }
+    return '<button class="dswo" ' + s.attr + '><span class="rt"><b>' + esc(s.title) + '</b><small>' + meta + '</small></span>' + pill(s.ok) + '<span class="chv">›</span></button>';
+  }).join('') + (allL.length ? '<button class="dsbtn ghost" data-dc="clr" style="margin:14px 0 0">Clear History</button>' : '');
 }
 function progV(f, c){
   var U = unitOf(), all = mySch(f), cl = clrSet(f), t = today(), vis = visAll(f, all).filter(function(s){ return s.date <= t || (rec(s.id) || {}).ct; });
@@ -11132,15 +11367,45 @@ function progV(f, c){
 function setOf(r, iid, i){ var e = r && r.ex && r.ex[iid]; return e && e.sets && e.sets[i] || null; }
 function woV(f, s, c){
   var r = rec(s.id), st = stOf(f.te, s), locked = !!(r && r.ct), items = locked ? itemsOf(s, r) : s.items, tot = items.reduce(function(n, it){ return n + nSets(it); }, 0), dn = items.reduce(function(n, it){ return n + setsDone(r, it.id).length; }, 0), pc = tot ? Math.round(dn / tot * 100) : 0;
-  var h = '<button class="cwback" data-dc="back">‹ Daily workouts</button><div class="card"><div class="tsec"><h2 style="margin:0">' + esc(s.title) + '</h2>' + chipC(st) + '</div><div class="dsmut">' + esc(fD(s.date)) + ' · ' + items.length + ' exercises</div><div class="wmbar" style="margin-top:10px"><i style="width:' + pc + '%"></i></div><div class="dsmut">' + dn + ' of ' + tot + ' sets completed</div></div>';
+  var U = DC.unit || unitOf(), hasTm = !!(r && r.timer && r.timer.st), running = hasTm && !r.timer.paused && !locked;
+  var wi = dsWeightInfo(f.c.email), mi = dsMetOf(s), met = (r && r.timer && num(r.timer.met)) || (r && num(r.met)) || mi.met, wtKg = (r && r.timer && num(r.timer.wtKg)) || (r && num(r.wtKg)) || wi.kg;
+  var elSec = dsTimerElapsed(r), estCal = locked && r.cal != null ? Math.round(r.cal) : Math.round(dsEstCals(elSec, met, wtKg));
+  var h = '<button class="cwback" data-dc="back">‹ ' + (locked ? 'Workout history' : 'Daily workouts') + '</button><div class="card"><div class="tsec"><h2 style="margin:0">' + esc(s.title) + '</h2>' + chipC(st) + '</div><div class="dsmut">' + esc(fD(s.date)) + ' · ' + items.length + ' exercises' + (s.intensity ? ' · ' + esc(s.intensity) + ' intensity' : '') + '</div><div class="wmbar" style="margin-top:10px"><i style="width:' + pc + '%"></i></div><div class="dsmut">' + dn + ' of ' + tot + ' sets completed</div>';
+  if (locked) {
+    var exDoneN = items.filter(function(it){ return setsDone(r, it.id).length; }).length;
+    h += '<div class="dsstat" style="grid-template-columns:repeat(2,1fr);margin-top:10px"><div><b>' + dsFmtDur(elSec) + '</b><span>Duration</span></div><div><b>' + estCal + ' kcal</b><span>Estimated Calories</span></div><div><b>' + exDoneN + '/' + items.length + ' · ' + dn + '/' + tot + ' sets</b><span>Completed</span></div><div><b>' + vdU(volume(r, items), U) + ' ' + U + '</b><span>Total volume</span></div></div>' + (r.logSynced ? '<div class="dsmut" style="color:#10b981;margin-top:8px;font-weight:600">✓ Synced to Today’s Log</div>' : '');
+  }
+  h += '</div>';
+  if (!locked) {
+    if (hasTm) {
+      h += '<div class="card dswtcard' + (running ? ' run' : ' psd') + '">' +
+        '<div class="dswthead"><span>' + (running ? '🔴 Live Workout Timer' : '⏸ Workout Paused') + '</span><small>' + esc((r.timer && r.timer.label) || mi.label) + ' · ' + r1(wtKg) + ' kg</small></div>' +
+        '<div class="dswtvals"><div><b id="dsWtDur">' + dsFmtDur(elSec) + '</b><span>Duration</span></div><div><b id="dsWtCal">' + estCal + ' kcal</b><span>Estimated Calories</span></div></div>' +
+        '<div class="dswtbtns"><button type="button" class="dsbtn ghost" data-dc="tpause">' + (running ? '⏸ Pause' : '▶ Resume') + '</button><button type="button" class="dsbtn" data-dc="finish:' + esc(s.id) + '">✓ Finish</button></div>' +
+        '</div>';
+    } else {
+      h += '<div class="card dswtcard"><div class="dswthead"><span>⏱ Ready to begin?</span><small>' + esc(mi.label) + ' · ' + r1(wtKg) + ' kg</small></div><button type="button" class="dsbtn" style="margin-top:8px" data-dc="start:' + esc(s.id) + '">▶ Start Workout</button><div class="dsmut" style="margin-top:6px;text-align:center">Tracks live Duration &amp; Estimated Calories and syncs to Today’s Log.</div></div>';
+    }
+  }
   if (c.feedback && (s.fb || []).length) h += '<div class="card dsfbk"><h2>💬 Trainer feedback</h2>' + s.fb.map(function(x){ return '<div class="dsfb"><div>' + esc(x.text) + '</div><small class="dsmut">' + esc(fT(x.t)) + '</small></div>'; }).join('') + '</div>';
   SECS.forEach(function(sc){
     var its = items.filter(function(it){ return it.sec === sc[0]; }); if (!its.length) return;
-    h += '<div class="card"><h2>' + sc[2] + ' ' + sc[1] + '</h2>' + its.map(function(it){ var n = nSets(it), k = setsDone(r, it.id).length, ok = k >= n;
-      return '<button class="dsex' + (ok ? ' ok' : '') + '" data-dc="ex:' + esc(it.id) + '"><span class="dsck">' + (ok ? '✓' : k ? k + '/' + n : '') + '</span>' + exImg(f.te, it.name, it.mg) + '<span class="rt"><b>' + esc(it.name) + '</b><small>' + esc(exSum(it, c)) + '</small>' + wsPrevLn(f, s, r, it) + '</span><span class="chv">›</span></button>'; }).join('') + '</div>';
+    h += '<div class="card"><h2>' + sc[2] + ' ' + sc[1] + '</h2>' + its.map(function(it){
+      var n = nSets(it), doneSets = setsDone(r, it.id), k = doneSets.length, ok = k >= n, gOpen = !!DC.gx[it.id];
+      if (locked) {
+        var rowsH = doneSets.length ? '<div class="dshsets">' + doneSets.map(function(x, idx){ return '<span><b>Set ' + (idx + 1) + ':</b> ' + esc(setTxt(x.w, x.r, U)) + '</span>'; }).join('') + '</div>' : '<div class="dsmut" style="margin-top:4px">No sets logged.</div>';
+        return '<div class="dsexcard' + (ok ? ' ok' : '') + '"><div class="dsexch">' + exImg(f.te, it.name, it.mg) + '<button type="button" class="dsexnm" data-dc="gx:' + esc(it.id) + '" aria-expanded="' + gOpen + '"><b>' + esc(it.name) + '</b><small>' + esc(exSum(it, c)) + ' · Tap for graph ' + (gOpen ? '▲' : '▼') + '</small></button><button type="button" class="dsdetb" data-dc="ex:' + esc(it.id) + '">Details ›</button></div>' +
+          rowsH + ovBox(f.te, s, it, r, U) +
+          (gOpen ? '<div class="dsgwrap">' + graphH(series(f.te, f.c.id, it.name), DC.gm, U, 'dc') + '</div>' : '') + '</div>';
+      }
+      return '<div class="dsexwrap"><div class="dsexrow2"><button class="dsex' + (ok ? ' ok' : '') + '" data-dc="ex:' + esc(it.id) + '" style="margin:0;flex:1"><span class="dsck">' + (ok ? '✓' : k ? k + '/' + n : '') + '</span>' + exImg(f.te, it.name, it.mg) + '<span class="rt"><b>' + esc(it.name) + '</b><small>' + esc(exSum(it, c)) + '</small>' + dsOvLine(f.te, s, r, it, U) + '</span><span class="chv">›</span></button>' +
+        (c.graphs ? '<button type="button" class="dsgtog' + (gOpen ? ' on' : '') + '" data-dc="gx:' + esc(it.id) + '" aria-label="Progress graph for ' + esc(it.name) + '" aria-expanded="' + gOpen + '">📈</button>' : '') + '</div>' +
+        (gOpen ? '<div class="dsgwrap">' + graphH(series(f.te, f.c.id, it.name), DC.gm, U, 'dc') + '</div>' : '') + '</div>';
+    }).join('') + '</div>';
   });
+  ensureWtTimer(running);
   if (locked) h += '<div class="cwok">✅ Completed ' + esc(fT(r.ct)) + '</div><button class="dsbtn ghost" data-dc="sum:' + esc(s.id) + '">View summary</button>';
-  else h += (DC.err ? '<div class="cwerr" role="alert">' + esc(DC.err) + '</div>' : '') + '<button class="dsbtn" data-dc="finish:' + esc(s.id) + '">Complete workout</button>';
+  else h += (DC.err ? '<div class="cwerr" role="alert">' + esc(DC.err) + '</div>' : '') + '<button class="dsbtn" data-dc="finish:' + esc(s.id) + '">Finish Workout</button>';
   return h;
 }
 function unitOf(){ var f = cl1(); return f ? uFor(f.c.email) : 'kg'; }
@@ -11181,9 +11446,14 @@ function exV(f, s, c){
 }
 function fm(t){ return Math.floor(t / 60) + ':' + pad(t % 60); }
 function sumV(f, s, c){
-  var r = rec(s.id) || {}, items = itemsOf(s, r), vol = Math.round(volume(r, items)), ex = items.filter(function(it){ return setsDone(r, it.id).length; }).length, mins = r.ct ? Math.max(1, Math.round((r.ct - (r.st || r.ct)) / 60000)) : 0, sets = items.reduce(function(n, it){ return n + setsDone(r, it.id).length; }, 0);
+  var r = rec(s.id) || {}, items = itemsOf(s, r), vol = Math.round(volume(r, items)), ex = items.filter(function(it){ return setsDone(r, it.id).length; }).length;
+  var durSec = dsTimerElapsed(r), estCal = r.cal != null ? Math.round(r.cal) : Math.round(dsEstCals(durSec, dsMetOf(s).met, dsWeightInfo(f.c.email).kg));
+  var sets = items.reduce(function(n, it){ return n + setsDone(r, it.id).length; }, 0), totSets = items.reduce(function(n, it){ return n + nSets(it); }, 0);
   var pv = null; mySch(f).forEach(function(o){ var q = rec(o.id); if (o.id !== s.id && q && q.ct && o.date <= s.date && (!pv || o.date > pv.d)) pv = { d: o.date, v: Math.round(volume(q, itemsOf(o, q))) }; });
-  var h = '<div class="card" style="text-align:center"><div class="dscheck">✓</div><h2 style="margin:8px 0 2px">Workout complete!</h2><div class="dsmut">' + esc(s.title) + ' · ' + esc(fD(s.date)) + '</div><div class="dsstat"><div><b>' + ex + '/' + items.length + '</b><span>Exercises</span></div><div><b>' + sets + '</b><span>Sets</span></div><div><b>' + mins + 'm</b><span>Time</span></div></div><div class="dsstat" style="grid-template-columns:1fr"><div><b>' + vd(vol) + ' ' + DC.unit + '</b><span>Total volume' + (pv ? ' · last time ' + vd(pv.v) + ' ' + DC.unit : '') + '</span></div></div></div>';
+  var h = '<div class="card" style="text-align:center"><div class="dscheck">✓</div><h2 style="margin:8px 0 2px">Workout complete!</h2><div class="dsmut">' + esc(s.title) + ' · ' + esc(fD(s.date)) + '</div>' +
+    '<div class="dsstat" style="grid-template-columns:repeat(2,1fr)"><div><b>' + dsFmtDur(durSec) + '</b><span>Duration</span></div><div><b>' + estCal + ' kcal</b><span>Estimated Calories</span></div><div><b>' + ex + '/' + items.length + '</b><span>Exercises</span></div><div><b>' + sets + '/' + totSets + '</b><span>Sets completed</span></div></div>' +
+    '<div class="dsstat" style="grid-template-columns:1fr"><div><b>' + vd(vol) + ' ' + DC.unit + '</b><span>Total volume' + (pv ? ' · last time ' + vd(pv.v) + ' ' + DC.unit : '') + '</span></div></div>' +
+    (r.logSynced ? '<div class="dsmut" style="color:#10b981;font-weight:700;margin-top:10px">✓ Duration &amp; Estimated Calories synced to Today’s Log</div>' : '') + '</div>';
   if (c.feedback && (s.fb || []).length) h += '<div class="card dsfbk"><h2>💬 Trainer feedback</h2>' + s.fb.map(function(x){ return '<div class="dsfb"><div>' + esc(x.text) + '</div></div>'; }).join('') + '</div>';
   return h + '<button class="dsbtn" data-dc="sumdone">Done</button>';
 }
@@ -11200,14 +11470,22 @@ function cclick(e){
     DC.unit = nu; cr(); return;
   }
   if (k === 'gm') { DC.gm = a[1] === 'v' ? 'v' : 'w'; cr(); return; }
-  if (k === 'view') { DC.view = a[1]; cr(); return; }
+  if (k === 'hflt') { DC.hflt = a[1] || 'all'; cr(); return; }
+  if (k === 'view') { DC.view = a[1]; cr(); window.scrollTo(0, 0); return; }
   if (k === 'clr') { if (document.getElementById('dsclr')) return; var m = document.createElement('div'); m.id = 'dsclr'; m.className = 'dsmodal'; m.setAttribute('role', 'dialog'); m.setAttribute('aria-modal', 'true'); m.innerHTML = '<div class="dsmbox"><p>Are you sure you want to clear workout history?</p><div><button type="button" data-dcm="cancel">Cancel</button><button type="button" class="red" data-dcm="ok">Clear</button></div></div>'; document.body.appendChild(m); return; }
   if (k === 'day') { DC.date = a[1] === '0' ? today() : addD(DC.date || today(), +a[1]); cr(); return; }
   if (k === 'goto') { DC.date = a[1]; DC.view = 'today'; cr(); return; }
+  if (k === 'start') {
+    var sSt = all.filter(function(x){ return x.id === a[1]; })[0]; if (!sSt) return;
+    startWorkoutTimer(f, sSt);
+    DC.sid = a[1]; DC.ex = ''; DC.sum = ''; DC.err = ''; DC.draft = wsLoadDraft(a[1]); cr(); window.scrollTo(0, 0); return;
+  }
   if (k === 'open') { if (!all.some(function(x){ return x.id === a[1]; })) return; DC.sid = a[1]; DC.ex = ''; DC.sum = ''; DC.err = ''; DC.draft = wsLoadDraft(a[1]); cr(); window.scrollTo(0, 0); return; }
-  if (k === 'back') { DC.sid = ''; DC.ex = ''; DC.sum = ''; stopRt(); cr(); window.scrollTo(0, 0); return; }
-  if (k === 'sumdone') { DC.sum = ''; DC.sid = ''; DC.flash = 'Great work! Your trainer can see this workout ✓'; cr(); window.scrollTo(0, 0); return; }
+  if (k === 'back') { DC.sid = ''; DC.ex = ''; DC.sum = ''; stopRt(); stopWtTimer(); cr(); window.scrollTo(0, 0); return; }
+  if (k === 'sumdone') { DC.sum = ''; DC.sid = ''; DC.flash = 'Great work! Synced to Today’s Log & your trainer ✓'; cr(); window.scrollTo(0, 0); return; }
   if (!s) return;
+  if (k === 'tpause') { togglePauseTimer(f, s); cr(); return; }
+  if (k === 'gx') { DC.gx[a[1]] = !DC.gx[a[1]]; cr(); return; }
   if (k === 'ex') { var rr0 = rec(s.id), its0 = rr0 && rr0.ct ? itemsOf(s, rr0) : s.items; if (!its0.some(function(x){ return x.id === a[1]; })) return; DC.ex = a[1]; DC.vid = ''; cr(); window.scrollTo(0, 0); return; }
   if (k === 'exback') { DC.ex = ''; DC.vid = ''; stopRt(); cr(); window.scrollTo(0, 0); return; }
   if (k === 'vid') { DC.vid = DC.vid === a[1] ? '' : a[1]; cr(); return; }
@@ -11228,12 +11506,20 @@ function cclick(e){
   if (k === 'undo') { var r2 = rec(s.id); if (!r2 || r2.ct) return; var e2 = r2.ex && r2.ex[a[1]]; if (!e2 || !e2.sets[+a[2]]) return; e2.sets[+a[2]].done = false; e2.done = false; setRec(s.id, r2); stopRt(); cr(); return; }
   if (k === 'rt') { if (!DC.rt) return; if (a[1] === '0') { stopRt(); } else DC.rt.end += 15000; cr(); return; }
   if (k === 'finish') {
-    var r3 = rec(s.id); if (r3 && r3.ct) return; r3 = recFor(f, s); var tot = s.items.reduce(function(n, it){ return n + nSets(it); }, 0), dn = s.items.reduce(function(n, it){ return n + setsDone(r3, it.id).length; }, 0);
-    if (!dn) { DC.err = 'Complete at least one set before finishing the workout.'; cr(); return; } DC.err = '';
-    if (dn < tot && !confirm('You completed ' + dn + ' of ' + tot + ' sets. Finish the workout anyway?')) return;
-    r3.ct = Date.now(); r3.st = r3.st || r3.ct; r3.dur = Math.round((r3.ct - r3.st) / 1000); r3.snap = cp(s.items); setRec(s.id, r3); stopRt(); DC.sum = s.id; DC.ex = ''; cr(); window.scrollTo(0, 0); return;
+    var r3 = rec(s.id); if (r3 && r3.ct) return; r3 = recFor(f, s);
+    openFinishModal(f, s); return;
   }
 }
+document.addEventListener('click', function(e){
+  var b = e.target.closest && e.target.closest('[data-dsfin]'); var m = document.getElementById('dsfin'); if (!m) return;
+  if (!b) { if (e.target === m) m.remove(); return; }
+  var sid = m.dataset.sid; m.remove();
+  if (b.dataset.dsfin === 'ok') {
+    var f = cl1(); if (!f) return;
+    var s = mySch(f).filter(function(x){ return x.id === sid; })[0]; if (!s) return;
+    completeWorkoutNow(f, s);
+  }
+});
 function startRt(sec){
   stopRt(); DC.rt = { end: Date.now() + sec * 1000 };
   rtTimer = setInterval(function(){
@@ -11291,6 +11577,9 @@ st.textContent = '#trainer{--dsa:var(--tacc)}#tbody{--dsa:var(--accent)}' +
 '.dsx .dstb{width:100%;border-collapse:collapse;font-size:13px;margin:8px 0}.dsx .dstb th,.dsx .dstb td{padding:5px 4px;text-align:center;border-bottom:1px solid var(--dsb)}.dsx .dstb th{color:var(--muted);font-weight:600;font-size:11px}.dsx .dstb tr.dsno{opacity:.5}.dsx .dsex{padding:10px 0;border-bottom:1px solid var(--dsb)}.dsx .dscmp{display:flex;flex-direction:column;gap:2px;font-size:13px;background:var(--dsb);border-radius:10px;padding:8px 10px}.dsx .dsarr.up{color:#10b981;font-weight:700}.dsx .dsarr.dn{color:#ef4444;font-weight:700}' +
 '.dsx .dsfb{background:var(--dsb);border-radius:10px;padding:8px 10px;margin:6px 0}.dsx .dsimp{display:flex;justify-content:space-between;align-items:center;background:var(--dsb);border-radius:10px;padding:8px 12px;margin:8px 0}.dsx .dsimp.up span{color:#10b981;font-weight:700}.dsx .dsimp.dn span{color:#ef4444}.dsx .dschart{width:100%;height:auto;color:inherit}.dsx .dsdot{fill:var(--dsa)}' +
 '.dsx .dsnav{display:flex;align-items:center;gap:8px}.dsx .dsnav button{width:44px;height:44px;margin:0;padding:0;border-radius:12px;background:var(--dsb);color:inherit;box-shadow:none;font-size:22px}.dsx .dsdate{flex:1;position:relative;text-align:center;font-weight:700;background:var(--dsb);border-radius:12px;padding:12px 8px;margin:0;cursor:pointer}.dsx .dsdate input{position:absolute;inset:0;opacity:0;width:100%;height:100%;margin:0;cursor:pointer}.dsx .dstoday{width:auto;margin:8px 0 0;padding:6px 12px;border-radius:10px;background:transparent;color:var(--dsa);box-shadow:none;font-weight:600}' +
+'.dsx .dswocard{background:var(--dsb);border-radius:14px;padding:12px;margin:8px 0 0}.dsx .dswtmini{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:8px;padding:8px 10px;border-radius:10px;background:rgba(16,185,129,.12);font-size:13px}.dsx .dswtmini small{color:var(--muted);font-size:11px}.dsx .dswtcard{border:1px solid var(--dsb)}.dsx .dswtcard.run{border-color:#10b981}.dsx .dswtcard.psd{border-color:#f59e0b}.dsx .dswthead{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:13px;font-weight:700}.dsx .dswthead small{color:var(--muted);font-weight:500}.dsx .dswtvals{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:10px 0;text-align:center}.dsx .dswtvals div{background:var(--dsb);border-radius:12px;padding:12px 6px}.dsx .dswtvals b{display:block;font-size:24px;font-variant-numeric:tabular-nums}.dsx .dswtvals span{font-size:12px;color:var(--muted)}.dsx .dswtbtns{display:flex;gap:8px}.dsx .dswtbtns .dsbtn{margin:0;flex:1;padding:12px}' +
+'.dsx .dshflt{display:flex;gap:6px;margin:0 0 10px}.dsx .dshflt button{flex:1;width:auto;margin:0;padding:8px 10px;border-radius:14px;background:var(--dsb);color:inherit;box-shadow:none;font-size:13px;font-weight:700}.dsx .dshflt button.on{background:var(--dsa);color:#fff}' +
+'.dsx .dsexwrap{margin-top:8px}.dsx .dsexrow2{display:flex;align-items:stretch;gap:6px}.dsx .dsgtog{flex:none;width:44px;margin:0;padding:0;border-radius:12px;background:var(--dsb);color:inherit;box-shadow:none;font-size:18px}.dsx .dsgtog.on{background:var(--dsa);color:#fff}.dsx .dsgwrap{margin-top:8px;padding:10px;border-radius:12px;background:var(--dsb)}.dsx .dsexcard{border-bottom:1px solid var(--dsb);padding:10px 0}.dsx .dsexcard:last-child{border-bottom:0}.dsx .dsexch{display:flex;align-items:center;gap:8px}.dsx .dsexnm{flex:1;min-width:0;text-align:left;background:transparent;color:inherit;box-shadow:none;padding:2px 0;margin:0;display:flex;flex-direction:column}.dsx .dsexnm small{color:var(--muted);font-weight:400}.dsx .dsdetb{flex:none;width:auto;margin:0;padding:6px 10px;border-radius:10px;background:var(--dsb);color:inherit;box-shadow:none;font-size:12px;font-weight:600}.dsx .dshsets{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}.dsx .dshsets span{background:var(--dsb);padding:4px 8px;border-radius:8px;font-size:12px}.dsx .dsovvol{font-size:12px;font-weight:700}.dsfsum{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:10px 0}.dsfsum div{background:rgba(128,128,128,.14);border-radius:12px;padding:10px 6px}.dsfsum b{display:block;font-size:20px;font-variant-numeric:tabular-nums}.dsfsum span{font-size:11px;color:var(--muted)}.dsmbox h3{margin:0 0 4px;font-size:18px}.dsmbox .dsfbtns{display:flex;gap:10px}.dsmbox button.ok{background:#10b981;color:#fff}' +
 '.dsx .dswo,.dsx .dsup,.dsx .dsex.ok,.dsx button.dsex{display:flex;align-items:center;gap:10px;width:100%;text-align:left;margin:8px 0 0;padding:12px;border-radius:12px;background:var(--dsb);color:inherit;box-shadow:none}.dsx .dswo .rt,.dsx button.dsex .rt{flex:1;display:flex;flex-direction:column;min-width:0}.dsx .dswo small,.dsx button.dsex small,.dsx .dsup small{color:var(--muted);font-weight:400}.dsx .dsup{justify-content:space-between;padding:10px 12px}.dsx .dsck{flex:none;width:30px;height:30px;border-radius:50%;border:2px solid var(--dsb);display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700}.dsx button.dsex.ok .dsck{background:var(--dsa);border-color:var(--dsa);color:#fff}' +
 '.dsx .dsbtn{display:block;width:100%;margin:10px 0 0;padding:14px;border-radius:14px;background:var(--dsa);color:#fff;font-weight:700;box-shadow:none}.dsx .dsbtn.ghost{background:var(--dsb);color:inherit}.dsx .dsbtn:disabled,.dsx .dsstp button:disabled{opacity:.45}' +
 '.dsx .dsset{border:1px solid var(--dsb);border-radius:14px;padding:10px 12px;margin:10px 0}.dsx .dsset.done{border-color:#10b981;background:rgba(16,185,129,.07)}.dsx .dssh{display:flex;justify-content:space-between;margin-bottom:4px}.dsx .dssh span{color:#10b981;font-size:13px;font-weight:700}.dsx .dsstp{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:6px 0}.dsx .dsstp>span{font-size:13px;color:var(--muted)}.dsx .dsstp div{display:flex;align-items:center;gap:6px}.dsx .dsstp button{width:40px;height:40px;margin:0;padding:0;border-radius:10px;background:var(--dsb);color:inherit;box-shadow:none;font-size:20px}.dsx .dsstp input{width:76px;margin:0;text-align:center;font-size:17px;font-weight:700}' +
@@ -11332,9 +11621,9 @@ function wsGen(te, sc){
   all.forEach(function(s){ if (s.wid === sc.id) mine[s.date] = s; });
   Object.keys(want).forEach(function(date){
     var di = want[date], ex = mine[date];
-    if (ex) { var r = rec(ex.id); if ((r && r.st) || ex.rev !== ex.wrev) return; ex.title = wsTitle(sc, di); ex.items = wsFresh(sc.days[di]); ex.rev = (ex.rev || 1) + 1; ex.wrev = ex.rev; ex.at = Date.now(); return; }
+    if (ex) { var r = rec(ex.id); if ((r && r.st) || ex.rev !== ex.wrev) return; ex.title = wsTitle(sc, di); ex.intensity = sc.intensity || ''; ex.items = wsFresh(sc.days[di]); ex.rev = (ex.rev || 1) + 1; ex.wrev = ex.rev; ex.at = Date.now(); return; }
     if (date < t) return;
-    all.push({ id: uid('s'), cid: sc.cid, date: date, title: wsTitle(sc, di), rev: 1, wrev: 1, at: Date.now(), items: wsFresh(sc.days[di]), fb: [], wid: sc.id });
+    all.push({ id: uid('s'), cid: sc.cid, date: date, title: wsTitle(sc, di), intensity: sc.intensity || '', rev: 1, wrev: 1, at: Date.now(), items: wsFresh(sc.days[di]), fb: [], wid: sc.id });
   });
   setSch(te, all.filter(function(s){ if (s.wid !== sc.id || s.date in want) return true; var r = rec(s.id); return (r && r.st) || s.rev !== s.wrev; }));
 }
@@ -11359,7 +11648,7 @@ window.tWSOpen = function(id){ window.tWMOpen('daily'); DS.sec = 'week'; DS.mode
 /* ---- trainer: list ---- */
 function newDraft(te){
   var t = today(), st = addD(t, (7 - dowOf(t)) % 7);
-  return { id: '', cids: [], title: '', start: st, end: addD(st, 27), days: [[], [], [], [], [], [], []], dl: ['', '', '', '', '', '', ''] };
+  return { id: '', cids: [], title: '', intensity: '', start: st, end: addD(st, 27), days: [[], [], [], [], [], [], []], dl: ['', '', '', '', '', '', ''] };
 }
 function dayRow(cur, d, cnt, pre, extra){
   return '<div class="wsrow" role="tablist">' + WDAYS.map(function(n, i){ var c = cnt(i); return '<button role="tab" aria-selected="' + (cur === i) + '" class="wsd' + (cur === i ? ' on' : '') + (c ? ' has' : '') + '" data-' + pre + '="day:' + i + '"><i>' + n + '</i><b>' + (c || '–') + '</b><small>' + (c ? (c === 1 ? 'ex' : 'ex') : 'rest') + '</small></button>'; }).join('') + '</div>';
@@ -11414,7 +11703,7 @@ function wsEdit(u){
   h += '<div class="tcard">' + (isTpl
     ? '<div style="font-size:12px;color:var(--muted);margin-bottom:6px">Changes update only this saved template. Previously assigned schedules stay unchanged.</div>'
     : '<div class="dsh" style="padding:0">Client' + (isNew ? '(s)' : '') + '</div>' + (isNew ? (window.tPick.on('wsc', function(ids){ WS.d.cids = ids; }), window.tPick.html('wsc', cl, d.cids, { label: 'Clients' })) : '<div style="padding:6px 0"><b>' + esc(cname(te, d.cids[0])) + '</b></div>')) +
-    wsIn('Schedule name', 'data-wsf="title" maxlength="40" placeholder="e.g. 4-week Strength Block"', d.title) + (isTpl ? '' : '<div class="dsg2"><label class="dslab">Start date<input type="date" data-wsf="start" value="' + esc(d.start) + '"></label><label class="dslab">End date<input type="date" data-wsf="end" value="' + esc(d.end) + '"></label></div><div class="dsmut" id="ws_len">' + wsLenTxt(d) + '</div>') + '</div>';
+    wsIn('Schedule name', 'data-wsf="title" maxlength="40" placeholder="e.g. 4-week Strength Block"', d.title) + '<label class="dslab">Workout intensity (for estimated calories)<select data-wsf="intensity"><option value=""' + (!d.intensity ? ' selected' : '') + '>Auto (detect from workout)</option><option value="Low"' + (d.intensity === 'Low' ? ' selected' : '') + '>Low (3.5 MET · Light / Core)</option><option value="Moderate"' + (d.intensity === 'Moderate' ? ' selected' : '') + '>Moderate (5.0 MET · Strength)</option><option value="High"' + (d.intensity === 'High' ? ' selected' : '') + '>High (6.0 MET · Heavy / Circuit)</option></select></label>' + (isTpl ? '' : '<div class="dsg2"><label class="dslab">Start date<input type="date" data-wsf="start" value="' + esc(d.start) + '"></label><label class="dslab">End date<input type="date" data-wsf="end" value="' + esc(d.end) + '"></label></div><div class="dsmut" id="ws_len">' + wsLenTxt(d) + '</div>') + '</div>';
   h += '<div class="tcard"><div class="dsh" style="padding:0 0 8px">Weekly plan · tap a day</div>' + dayRow(di, d, function(i){ return d.days[i].length; }, 'ws') +
     '<div class="wsdh"><h3 style="margin:0">' + WFULL[di] + '</h3><span class="dsmut">' + (its.length ? its.length + ' exercise' + (its.length === 1 ? '' : 's') : 'Rest day') + '</span></div>' + wsIn('Day focus (optional)', 'data-wsf="dl:' + di + '" maxlength="40" placeholder="e.g. Chest &amp; Triceps"', d.dl[di]);
   h += its.map(function(it, i){ return wsCard(te, it, i, di, its.length); }).join('') + (its.length ? '' : '<div class="tempty">No exercises — this will be a rest day.</div>');
@@ -11457,8 +11746,8 @@ function wsSave(u){
   var d = WS.d, err = wsValidate(u, d); if (err) { WS.err = err; redraw(true); return; } WS.err = '';
   var l = wsAll(u.email), clean = function(days){ return days.map(function(a){ return a.map(function(it){ var o = {}; Object.keys(it).forEach(function(k){ o[k] = typeof it[k] === 'string' ? it[k].trim() : it[k]; }); return o; }); }); };
   var names = [];
-  if (d.id) { var sc = l.filter(function(x){ return x.id === d.id; })[0]; if (!sc) { WS.mode = ''; redraw(); return; } sc.title = d.title.trim(); sc.start = d.start; sc.end = d.end; sc.days = clean(d.days); sc.dl = d.dl.map(function(x){ return x.trim(); }); sc.rev = (sc.rev || 1) + 1; sc.nt = false; wsSet(u.email, l); wsGen(u.email, sc); names.push(cname(u.email, sc.cid)); }
-  else d.cids.forEach(function(cid){ var sc = { id: uid('w'), cid: cid, title: d.title.trim(), start: d.start, end: d.end, days: clean(d.days), dl: d.dl.map(function(x){ return x.trim(); }), at: Date.now(), rev: 1, nt: false }; sc.days = sc.days.map(function(a){ return wsFresh(a); }); l.push(sc); wsSet(u.email, l); wsGen(u.email, sc); names.push(cname(u.email, cid)); });
+  if (d.id) { var sc = l.filter(function(x){ return x.id === d.id; })[0]; if (!sc) { WS.mode = ''; redraw(); return; } sc.title = d.title.trim(); sc.intensity = d.intensity || ''; sc.start = d.start; sc.end = d.end; sc.days = clean(d.days); sc.dl = d.dl.map(function(x){ return x.trim(); }); sc.rev = (sc.rev || 1) + 1; sc.nt = false; wsSet(u.email, l); wsGen(u.email, sc); names.push(cname(u.email, sc.cid)); }
+  else d.cids.forEach(function(cid){ var sc = { id: uid('w'), cid: cid, title: d.title.trim(), intensity: d.intensity || '', start: d.start, end: d.end, days: clean(d.days), dl: d.dl.map(function(x){ return x.trim(); }), at: Date.now(), rev: 1, nt: false }; sc.days = sc.days.map(function(a){ return wsFresh(a); }); l.push(sc); wsSet(u.email, l); wsGen(u.email, sc); names.push(cname(u.email, cid)); });
   WS.flash = (d.id ? 'Schedule updated for ' : 'Weekly plan published to ') + names.join(', ') + ' ✓'; WS.mode = ''; WS.d = null; WS.pick = false; wsChk(); redraw();
 }
 window.tWSEditTemplate = function(tpl){
@@ -11501,8 +11790,8 @@ function wsClick(e){
     WS.err = sr0.ok ? '' : sr0.err;
     redraw(true); return;
   }
-  if (k === 'edit') { WS.tplId = ''; var sc = wsAll(te).filter(function(x){ return x.id === v; })[0]; if (!sc) return; WS.d = { id: sc.id, cids: [sc.cid], title: sc.title, start: sc.start, end: sc.end, days: cp(sc.days), dl: (sc.dl || ['', '', '', '', '', '', '']).slice() }; WS.day = Math.max(0, WS.d.days.findIndex(function(x){ return x.length; })); WS.pick = false; WS.err = ''; WS.cpto = []; WS.more = {}; WS.mode = 'edit'; redraw(); window.scrollTo(0, 0); return; }
-  if (k === 'next') { WS.tplId = ''; var s0 = wsAll(te).filter(function(x){ return x.id === v; })[0]; if (!s0) return; var len = dayDiff(s0.start, s0.end), st = addD(s0.end, 1); WS.d = { id: '', cids: [s0.cid], title: s0.title, start: st, end: addD(st, len), days: wsFreshDays(s0.days), dl: (s0.dl || ['', '', '', '', '', '', '']).slice() }; WS.day = Math.max(0, WS.d.days.findIndex(function(x){ return x.length; })); WS.pick = false; WS.err = ''; WS.cpto = []; WS.more = {}; WS.mode = 'edit'; DS.sec = 'week'; redraw(); window.scrollTo(0, 0); return; }
+  if (k === 'edit') { WS.tplId = ''; var sc = wsAll(te).filter(function(x){ return x.id === v; })[0]; if (!sc) return; WS.d = { id: sc.id, cids: [sc.cid], title: sc.title, intensity: sc.intensity || '', start: sc.start, end: sc.end, days: cp(sc.days), dl: (sc.dl || ['', '', '', '', '', '', '']).slice() }; WS.day = Math.max(0, WS.d.days.findIndex(function(x){ return x.length; })); WS.pick = false; WS.err = ''; WS.cpto = []; WS.more = {}; WS.mode = 'edit'; redraw(); window.scrollTo(0, 0); return; }
+  if (k === 'next') { WS.tplId = ''; var s0 = wsAll(te).filter(function(x){ return x.id === v; })[0]; if (!s0) return; var len = dayDiff(s0.start, s0.end), st = addD(s0.end, 1); WS.d = { id: '', cids: [s0.cid], title: s0.title, intensity: s0.intensity || '', start: st, end: addD(st, len), days: wsFreshDays(s0.days), dl: (s0.dl || ['', '', '', '', '', '', '']).slice() }; WS.day = Math.max(0, WS.d.days.findIndex(function(x){ return x.length; })); WS.pick = false; WS.err = ''; WS.cpto = []; WS.more = {}; WS.mode = 'edit'; DS.sec = 'week'; redraw(); window.scrollTo(0, 0); return; }
   if (k === 'del') { var s1 = wsAll(te).filter(function(x){ return x.id === v; })[0]; if (!s1) return; if (!confirm('Delete “' + s1.title + '”? Upcoming workouts that were not started will be removed. Logged workouts stay in history.')) return; var S = wsStats(te, s1); wsSet(te, wsAll(te).filter(function(x){ return x.id !== v; })); s1.start = '9999-01-01'; s1.end = '9999-01-02'; s1.days = [[], [], [], [], [], [], []]; wsGen(te, s1); WS.flash = 'Schedule deleted.'; redraw(); return; }
   if (!d) return;
   if (k === 'savetpl_draft' || k === 'savetpl_update') {
@@ -11535,12 +11824,13 @@ function wsFreshDays(days){ return days.map(function(a){ return wsFresh(a); }); 
 function wsInput(e){
   var t = e.target; if (!t || !t.dataset || !t.closest || !t.closest('#trainer')) return; var d = WS.d; if (t.dataset.wsq !== undefined) { WS.q = t.value; clearTimeout(wsInput.t); wsInput.t = setTimeout(function(){ var y = window.scrollY; redraw(true); var q = document.querySelector('#trainer [data-wsq]'); if (q) { q.focus(); var l = q.value.length; try { q.setSelectionRange(l, l); } catch (x) {} } window.scrollTo(0, y); }, 250); return; }
   if (!d || t.dataset.wsf === undefined) return; var p = t.dataset.wsf.split(':');
-  if (p[0] === 'title') d.title = t.value; else if (p[0] === 'start' || p[0] === 'end') { d[p[0]] = t.value; var ln = document.getElementById('ws_len'); if (ln) ln.textContent = wsLenTxt(d); }
+  if (p[0] === 'title' || p[0] === 'intensity') d[p[0]] = t.value; else if (p[0] === 'start' || p[0] === 'end') { d[p[0]] = t.value; var ln = document.getElementById('ws_len'); if (ln) ln.textContent = wsLenTxt(d); }
   else if (p[0] === 'dl') d.dl[+p[1]] = t.value;
   else if (p[0] === 'it') { var it = d.days[+p[1]][+p[2]]; if (it) it[p[3]] = t.value; }
 }
 function wsChange(e){
   var t = e.target; if (!t || !t.dataset || !t.closest || !t.closest('#trainer')) return; var u = tr(); if (!u) return; var d = WS.d;
+  if (t.dataset.wsf === 'intensity' && d) { d.intensity = t.value; return; }
   if (t.dataset.wsx && d) {
     if (!t.value) return;
     if (t.dataset.wsx === 'prevwo') { var s = sch(u.email).filter(function(x){ return x.id === t.value; })[0]; if (s) { d.days[WS.day] = d.days[WS.day].concat(wsFresh(s.items)); WS.flash = ''; } redraw(true); }
@@ -11582,7 +11872,7 @@ function wcView(f, c){
     var items = itemsOf(s, r), tot = items.reduce(function(n, it){ return n + nSets(it); }, 0), dn = items.reduce(function(n, it){ return n + setsDone(r, it.id).length; }, 0);
     h += items.map(function(it){ var k = setsDone(r, it.id).length, n = nSets(it), pv = prevEntry(f.te, s, r, it.name);
       return '<div class="wsex cl' + (k >= n ? ' ok' : '') + '">' + exImg(f.te, it.name, it.mg) + '<div class="wsname"><b>' + esc(it.name) + '</b><small>' + esc(exSum(it, c)) + '</small>' + (pv ? '<small class="wsprev">Last: ' + esc(setTxt(pv.best.w, pv.best.r, DC.unit || uFor(f.c.email))) + '</small>' : '') + '</div><span class="wsck">' + (k >= n ? '✓' : k ? k + '/' + n : '') + '</span></div>'; }).join('');
-    h += '<button class="dsbtn" data-dc="open:' + esc(s.id) + '">' + (r && r.ct ? 'View completed workout' : dn ? 'Continue workout (' + dn + '/' + tot + ' sets)' : 'Start workout') + '</button>';
+    h += '<button class="dsbtn" data-dc="' + (r && r.ct ? 'open:' : (r && r.timer && r.timer.st ? 'open:' : 'start:')) + esc(s.id) + '">' + (r && r.ct ? 'View completed workout' : (r && r.timer && r.timer.st) ? (r.timer.paused ? 'Resume workout' : 'Return to live workout') : dn ? 'Continue workout (' + dn + '/' + tot + ' sets)' : 'Start Workout') + '</button>';
   }
   return h + '</div>';
 }
@@ -12214,7 +12504,7 @@ function main(){
     '<div class="csr csstack" style="margin-top:2px"><div class="csl"><b>' + (isGrad ? 'Gradient theme' : 'Accent colour') + '</b></div></div><div class="csacc">' + swatches + '</div>');
   h += card('Notifications', row('Workout reminders', '', sw('nWorkout', p.nWorkout)) + row('Weekly Check-in reminders', '', sw('nCheckin', p.nCheckin)) + row('Trainer updates', '', sw('nTrainer', p.nTrainer)) + row('Follow Requests', '', sw('nFollow', p.nFollow)) +
     row('Sound', '', sw('sound', p.sound)) + sndH(p) + row('Vibration', '', sw('vib', p.vib)));
-  h += card('About', row('App Version', '', '<span class="csv">v' + esc((typeof SUP !== 'undefined' && SUP.appVersion) || '2.2.20') + '</span>') + '<div class="csr csstack">' + window.tRdb.credit('') + '</div>');
+  h += card('About', row('App Version', '', '<span class="csv">v' + esc((typeof SUP !== 'undefined' && SUP.appVersion) || '2.2.21') + '</span>') + '<div class="csr csstack">' + window.tRdb.credit('') + '</div>');
   h += '<button type="button" class="cslo" id="sp_lo">Logout</button>';
   return h;
 }

@@ -1,6 +1,6 @@
 {
   "name": "fittrack-app",
-  "version": "2.2.20",
+  "version": "2.2.21",
   "private": true,
   "description": "BT Fit Track: the FitTrack HTML app wrapped as an Android app with Capacitor",
   "scripts": {
