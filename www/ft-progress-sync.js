@@ -405,6 +405,31 @@
     }
   }
 
+  async function deleteRecord(sec, d) {
+    var s = sess(), a = API.authGet();
+    if (!s || !s.email || !a || !a.uid || !sec || !d) return { ok: false };
+    var dateStr = String(d).slice(0, 10);
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(dateStr)) return { ok: false };
+    // Clear cached review locally so UI stays consistent.
+    var rm = getStoredRevs(s.email), rk = sec + ':' + dateStr;
+    if (rm[rk]) { delete rm[rk]; jset(revCacheKey(s.email), rm); }
+    if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+      enqueue(a.uid, { kind: 'del', sec: sec, d: dateStr, t: Date.now() });
+      return { ok: false, offline: true };
+    }
+    try {
+      var r = await API.rpc('delete_progress_record', { p_section: sec, p_record_date: dateStr });
+      if (!r.ok || !r.json || r.json.ok === false) {
+        if (!isRpcMissing(r)) enqueue(a.uid, { kind: 'del', sec: sec, d: dateStr, t: Date.now() });
+        return { ok: false, missing: isRpcMissing(r) };
+      }
+      return { ok: true };
+    } catch (e) {
+      enqueue(a.uid, { kind: 'del', sec: sec, d: dateStr, t: Date.now() });
+      return { ok: false, offline: true };
+    }
+  }
+
   async function markReviewed(cEmail, sec, d, submissionSig, note) {
     var s = sess(), a = API.authGet();
     if (!s || s.role !== 'trainer' || !a || !a.uid) return { ok: false };
@@ -466,6 +491,9 @@
             p_section: it.sec, p_record_date: it.d, p_record_id: it.recId, p_payload: it.payload, p_submitted_at: null
           });
           if (!r.ok || !r.json || r.json.ok === false) { if (!isRpcMissing(r)) left.push(it); }
+        } else if (it.kind === 'del') {
+          var rd = await API.rpc('delete_progress_record', { p_section: it.sec, p_record_date: it.d });
+          if (!rd.ok || !rd.json || rd.json.ok === false) { if (!isRpcMissing(rd)) left.push(it); }
         } else if (it.kind === 'rev') {
           var uid = await resolveClientUuid(it.cid);
           if (!uid) { left.push(it); continue; }
@@ -491,6 +519,7 @@
     pullMine: pullMine,
     pullClient: pullClient,
     saveRecord: saveRecord,
+    deleteRecord: deleteRecord,
     markReviewed: markReviewed,
     flushQueue: flushQueue,
     onePerDay: onePerDay,

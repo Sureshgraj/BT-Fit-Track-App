@@ -368,7 +368,16 @@ button.bu-save{background:var(--grad);box-shadow:0 6px 16px color-mix(in srgb,va
 .bc-svmain span.txt{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .bc-svact{flex:none;width:42px;height:42px;margin:0;padding:0;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--text);display:flex;align-items:center;justify-content:center;box-shadow:none;cursor:pointer}
 .bc-svact svg{width:19px;height:19px;display:block}
+.bc-svact.del{color:#dc2626}
 .bc-svact:active{opacity:.7}
+.ft-cdel-bg{position:fixed;inset:0;z-index:9999;background:rgba(0,0,0,.5);display:flex;align-items:center;justify-content:center;padding:20px}
+.ft-cdel{width:100%;max-width:340px;background:var(--card);color:var(--text);border-radius:20px;padding:20px;box-shadow:0 12px 36px rgba(0,0,0,.3);text-align:center}
+.ft-cdel h3{margin:0 0 6px;font-size:18px}
+.ft-cdel p{margin:0 0 18px;color:var(--muted);font-size:13.5px}
+.ft-cdel-b{display:flex;gap:10px}
+.ft-cdel-b button{flex:1;margin:0;padding:12px;border-radius:12px;font-size:15px;font-weight:600;box-shadow:none}
+.ft-cdel-b .cn{background:var(--bg);color:var(--text);border:1px solid var(--line)}
+.ft-cdel-b .dl{background:#dc2626;color:#fff;border:0}
 .bc-tabs{display:flex;gap:4px;background:var(--card);border:1px solid var(--line);border-radius:999px;padding:3px;margin:8px 0 12px}
 .bc-tabs button{flex:1;margin:0;padding:9px 8px;font-size:13.5px;font-weight:600;border-radius:999px;background:transparent;color:var(--muted);box-shadow:none;border:0}
 .bc-tabs button.on{background:var(--card);color:var(--accent);box-shadow:0 2px 8px rgba(0,0,0,.09)}
@@ -2079,7 +2088,9 @@ function mTable(){
   if (!H.length) { $('m_tbl').innerHTML = '<span class="mut">No entries yet.</span>'; return; }
   $('m_tbl').innerHTML = H.map(function(e, i){
     var key = measKey(e, H.length - 1 - i), open = !!mm.exp[key];
-    var head = '<button type="button" data-mexp="' + esc(key) + '" aria-expanded="' + open + '" style="display:flex;justify-content:space-between;align-items:center;gap:8px;width:100%;margin:0;padding:12px 0;background:none;border:0;color:var(--text);font-size:15px;font-weight:600;text-align:left;box-shadow:none"><span>' + (open ? '▾ ' : '▸ ') + mFmt(e.d) + '</span>' + (i === 0 ? '<span class="badge">Latest</span>' : '<span class="mut" style="font-size:12px">' + (open ? 'Hide' : 'View') + '</span>') + '</button>';
+    var head = '<div style="display:flex;align-items:center;gap:8px">' +
+      '<button type="button" data-mexp="' + esc(key) + '" aria-expanded="' + open + '" style="flex:1;min-width:0;display:flex;justify-content:space-between;align-items:center;gap:8px;margin:0;padding:12px 0;background:none;border:0;color:var(--text);font-size:15px;font-weight:600;text-align:left;box-shadow:none"><span>' + (open ? '▾ ' : '▸ ') + mFmt(e.d) + '</span>' + (i === 0 ? '<span class="badge">Latest</span>' : '<span class="mut" style="font-size:12px">' + (open ? 'Hide' : 'View') + '</span>') + '</button>' +
+      '<button type="button" class="bc-svact del" data-mdel="' + esc(e.d) + '" aria-label="Delete measurement" style="width:36px;height:36px">' + FT_TRASH_IC + '</button></div>';
     var body = '';
     if (open) {
       var rows = cols.map(function(f){
@@ -2178,7 +2189,7 @@ function mSave(){
 }
 $('tbody').addEventListener('click', function(e){
   if (tool !== 'meas') return;
-  var btn = e.target.closest && e.target.closest('[data-mg],[data-mexp],[data-mu],[data-mpt],[data-mv]');
+  var btn = e.target.closest && e.target.closest('[data-mdel],[data-mg],[data-mexp],[data-mu],[data-mpt],[data-mv]');
   var t = e.target;
   if (t.id === 'm_save') { mSave(); return; }
   if (t.id === 'm_copy') {
@@ -2190,6 +2201,14 @@ $('tbody').addEventListener('click', function(e){
   if (t.id === 'm_guide') { $('m_guidebox').classList.toggle('hidden'); return; }
   if (!btn) return;
   var d = btn.dataset;
+  if (d.mdel) {
+    ftConfirmDelete(function(){
+      ftDeleteAssessEntry('meas', d.mdel, d.mdel);
+      mm.gPt = -1; mShow();
+      var tm = $('m_topmsg'); if (tm) { tm.style.color = 'var(--good, #16a34a)'; tm.textContent = 'Deleted ✓'; setTimeout(function(){ tm.textContent = ''; }, 2500); }
+    });
+    return;
+  }
   if (d.mv) { mm.view = d.mv; mShow(); window.scrollTo(0, 0); }
   else if (d.mu) { var cur = mm.view === 'assess' ? mRead() : {}; mm.unit = d.mu; var su = load('fit_session', null); if (su) mLatest(su); mTabs(); if (mm.view === 'assess') mRender(cur); else { if (su) mScc(su); mGraph(); mTable(); } }
   else if (d.mg) { mm.gKey = d.mg; mm.gPt = -1; mGraph(); }
@@ -2375,6 +2394,15 @@ $('tbody').addEventListener('click', function(e){
   if (tool !== 'assess' || !AS) return;
   var t = e.target, b = t.closest('button'), row = t.closest('.hrow2');
   if (b && b.dataset.av) { AS.view = b.dataset.av; asShow(); window.scrollTo(0, 0); }
+  else if (b && b.dataset.asdel) {
+    var ad = b.dataset.asdel, ar = b.dataset.asrid || ad;
+    ftConfirmDelete(function(){
+      ftDeleteAssessEntry('assess', ar, ad);
+      AS.view = 'progress'; asShow();
+      var su = load('fit_session', null); if (su) renderHome(su);
+      var tm = $('as_topmsg'); if (tm) { tm.style.color = 'var(--good, #16a34a)'; tm.textContent = 'Deleted ✓'; setTimeout(function(){ tm.textContent = ''; }, 2500); }
+    });
+  }
   else if (b && b.dataset.et) { AS.endType = b.dataset.et; AS.vals.end = ''; asEnd(); asUpdate(); }
   else if (b && b.id === 'as_save') asSave();
   else if (b && b.id === 'as_back') { AS.view = 'progress'; asShow(); }
@@ -3196,7 +3224,7 @@ var SUP = {
   supportEmail: '',
   storeUrl: { android: '', ios: '' },
   appLink: '',
-  appVersion: '2.2.18',
+  appVersion: '2.2.19',
   cats: ['Account Problem', 'Workout Related', 'Nutrition Related', 'Fitness Assessment', 'Body Transformation', 'App Technical Issue', 'Other'],
   about: {
     intro: 'BT Fit Track is a fitness management platform designed to help individuals and fitness trainers manage workouts, nutrition, fitness assessments and transformation journeys in one place.',
@@ -3207,7 +3235,7 @@ var SUP = {
   },
   terms: { updated: '', sections: [] },
   privacy: { updated: '', sections: [] },
-  releases: [{ v: '2.2.18', date: '2027-01-02', title: 'Collapsible Progress list on Home', desc: 'Step breakdown list in Progress Overview is now hidden by default under a Progress button.', features: ['Hidden Day, Week, Month, and Year breakdown lists below the graph by default with clean reflow', 'Added Progress button above History matching the History card style', 'Tapping Progress expands/collapses the active tab breakdown list between Progress and History and updates live on tab switch'] }, { v: '2.2.17', date: '2026-12-31', title: 'Trainer client lists sorted A–Z', desc: 'All Trainer app client lists, dropdowns, and pickers now sort strictly alphabetically A–Z (case-insensitive).', features: ['Sorted My Clients, Weekly Check-ins, Weekly Fitness Goals, Reports, Workout/Goal assignment pickers, Challenges, and dropdowns strictly A–Z by client name', 'Removed Overdue/Pending priority sorting from Weekly Check-ins while preserving all status badges, dates, and notification pills'] }, { v: '2.2.16', date: '2026-12-31', title: 'Trainer Profile & Settings cleanup', desc: 'Simplified Trainer Profile and Settings screens with clean reflow and full Logout visibility.', features: ['Removed Privacy & Security row from Trainer Profile', 'Removed Client App features (Community toggle), Your data backup card, App version card, and duplicate Logout from Trainer Settings', 'Kept Logout fully visible above the bottom tab bar'] }, { v: '2.2.15', date: '2026-12-31', title: 'Trainer unread badge fix', desc: 'Reviewed and opened Progress Tracking updates stay permanently marked as read across restarts and devices.', features: ['Opening or reviewing a client Progress Tracking card marks that section read permanently in Supabase (without clearing other unread cards)', 'Client list blue pill total matches the exact sum of unread red badges inside Progress Tracking', 'Badges only reappear when the client submits genuinely new or updated data'] }, { v: '2.2.14', date: '2026-12-31', title: 'Today’s Log auto-save, History & Steps totals', desc: 'Daily auto-save, current-month History screen, and true step-sum Progress Overview charts.', features: ['Today’s Log saves all 7 fields date-wise with debounced auto-save and instant sync to Supabase and Trainer App (same-day overwrite, no duplicates)', 'Replaced Keep logging message in Progress Overview with a History button opening a current-month date-wise log history (auto-resets display on the 1st of every month without deleting older data)', 'Progress Overview graphs now show total summed Steps across Day (date-wise), Week (Week 1, Week 2…), Month (January, February…), and Year (2026, 2027…) with exact totals below the chart'] }, { v: '2.2.13', date: '2026-12-31', title: 'Fitness Assessments cleanup', desc: 'Removed duplicate Fitness progress card at the top of Fitness Assessments.', features: ['Removed injected Fitness progress table (Starting/Previous/Current/Change) from the top of Fitness Assessments', 'Moved PHYSICAL FITNESS ASSESSMENT banner, LATEST FITNESS ASSESSMENT card, tabs, and Starting • Current • Change card cleanly to the top with no empty space'] }, { v: '2.2.12', date: '2026-12-31', title: 'Body Measurements cleanup & banner', desc: 'Added BODY MEASUREMENTS orange banner and removed duplicate cards and Previous column.', features: ['Added orange BODY MEASUREMENTS banner at top matching Body Composition', 'Removed Previous column from progress tables (Metric | Starting | Current | Change only, keeping Normal/Risky/High Risk labels)', 'Removed LATEST MEASUREMENTS peach card and duplicate Starting • Current • Change card with cm/in toggle', 'Moved Progress Graph directly below the Progress / Take New Assessment tabs', 'Removed duplicate injected progress card on Body Composition'] }, { v: '2.2.11', date: '2026-12-31', title: 'Body Composition redesign & TDEE fix', desc: 'Clean Body Composition layout matching the reference screen, with calculated TDEE everywhere.', features: ['2-column saved Body Composition cards (BMI, Body Fat %, Lean Body Mass, Fat Mass, WHR, BMR, TDEE) with badges, icons, and Last calculated text', 'Removed LATEST BODY COMPOSITION peach card, Previous column, duplicate Starting/Current/Change table, and Progress trend card', 'Body Composition progress table with Metric | Starting | Current | Change, lower is green / higher is red, and Risky / High Risk badges under Current', 'Saved Assessments list with inline Download and Share buttons plus full detail view on tap', 'Fixed TDEE showing — in saved records by computing fallback from BMR and activity level when missing'] }, { v: '2.2.10', date: '2026-12-30', title: 'Basic Update manual-save fix', desc: 'Fitness Goal now saves only when tapping Save Changes, consistent with all other Basic Update fields.', features: ['Selecting a Fitness Goal holds it as a draft until you tap Save Changes', 'Removed automatic Saved ✓ banner on goal selection', 'Navigating away without saving preserves your previously saved Fitness Goal'] }, { v: '2.2.9', date: '2026-12-30', title: 'Fast Sign-In, A–Z Nutrition list & simplified Assessments', desc: 'Much faster login, alphabetical Nutrition Monitoring clients, and cleaner Progress / Take New Assessment tabs.', features: ['Nutrition Monitoring: client list now sorts automatically A–Z', 'Sign-In speed: Home screen loads immediately after authentication while profile, history, links, and notifications sync in parallel in the background', 'Body Composition, Body Measurements & Fitness Assessment: main screen now shows only the latest status plus two clean tabs — Progress and Take New Assessment', 'Removed Previous option across all three assessments; Progress displays Starting, Current, and Change automatically'] }, { v: '2.2.8', date: '2026-12-28', title: 'Redesigned Sign In & Sign Up screens', desc: 'Modern dark & light mode authentication screens with inline validation and password reset.', features: ['New BT FitTrack bold italic wordmark and curved glow backgrounds for Sign In (orange/peach) and Sign Up (teal+orange/mint)', 'Full Dark (#0E0E10) and Light (#F8F8F8) mode support following system theme', 'Rounded inputs with outline icons, orange lock badge on Sign In, and show/hide password eye toggles', 'Sign Up adds Phone Number (saved to profile) and Confirm Password with inline validation', 'Segmented Trainer (default, orange) / Client (teal icon) role selector', 'Remember me checkbox, Forgot Password Supabase email reset, loading spinner states, and Terms/Privacy modal'] }, { v: '2.2.7', date: '2026-12-28', title: 'Accent gradients, crop fix & profile save improvements', desc: '7 Client App bug fixes and appearance upgrades.', features: ['Basic Update: tapping a Fitness Goal now saves immediately and closes the popup', 'Body Transformation: fixed photo cropper bottom navigation overlap with clear Done / Save, Crop Again, and Cancel buttons', 'Nutrition Log: buttons, tabs, rings, progress bars, and charts now follow your selected accent colour or gradient', 'Assessments: consistent accent colour & gradient across Body Composition, Body Measurements, and Fitness Assessments', 'Appearance Settings: added Solid Colour / Gradient toggle with 6 curated gradients', 'Lifestyle Profile: removed Working Hours field', 'Profile sections (Basic Update, Lifestyle, Health, Daily Goal Set): always refresh saved data on open and show green Saved ✓ confirmation'] }, { v: '2.2.6', date: '2026-12-28', title: 'Poster photo size options (1:1, 3:4, 9:16)', desc: 'Choose your ideal transformation poster size before saving or sharing.', features: ['Added 1:1 (Square), 3:4 (Portrait), and 9:16 (Story) size options for Body Transformation posters', 'Available on Live Preview, Saved view, Detail screen, and Before vs After comparison', 'Seamless template backgrounds with zero black bars or cropping across all 6 templates'] }, { v: '2.2.5', date: '2026-12-28', title: 'Body Transformation Poster Templates', desc: 'Choose from 6 clean poster designs with live photo & weight previews.', features: ['6 plain transformation poster templates (Crimson Impact, Charcoal Blaze, Neon Cyber, Midnight Flame, Clean Studio, Teal & Orange)', 'Zero sample people, competitor brands or leftover text — only clean layouts, colours and accents', 'Live poster preview updates automatically as you change photos, weights, units, months or templates', 'Auto-calculates total weight lost, gained or maintained with transparent BT FitTrack footer branding', 'Switch templates anytime on saved transformations and save (PNG/JPEG) or share directly'] }, { v: '2.2.4', date: '2026-12-28', title: 'Body Transformation overhaul & 5-tab nav', desc: 'Interactive photo cropper, weight/length units, month selection, transparent branded posters, and permanent Supabase sync.', features: ['Body Transformation: drag-and-zoom cropping for Before & After photos', 'Only Weight is required; Body fat, waist, chest, arms, thighs and hips are optional, with kg/lbs and cm/in conversion', 'Replaced date pickers with Before Month and After Month selectors', 'Removed PDF export; fixed Save Poster (PNG/JPEG) and Share Poster on Android & Web with auto-saved posters inside history', 'Added transparent BT FitTrack logo branding on the poster footer', 'Permanent Supabase Storage & database sync for transformations and saved posters across devices'] }, { v: '2.2.3', date: '2026-12-27', title: 'Permanent history, daily deduplication & reviews', desc: 'Reliable permanent Supabase history, permanent review status, and one latest entry per day.', features: ['Trainer App → Progress Tracking now has a Review button directly below the latest submission for Today’s Log, Lifestyle Profile, Health Profile, Body Composition, Body Measurements and Fitness Assessments', 'Historical Records are now view-only (status badge & expandable details without duplicate Review buttons)', 'Body Composition colour indicators: green for normal range, red for above or below normal range', 'Permanent Supabase storage for all historical records and trainer review statuses across restarts, logout/login and devices', 'One latest entry per day across all 6 tracking sections — same-day updates replace that day’s displayed entry cleanly'], improvements: ['Sequential versioning updated to 2.2.3 across app and Android build'], fixes: ['Fixed review statuses reverting to Pending after syncing or restarting', 'Fixed historical records disappearing on new logins or devices'] }, { v: '2.2.1', date: '2026-12-27', title: 'Cloud profile sync & name updates', desc: 'Permanent Supabase storage for profiles, goals and settings with automatic name sync.', features: ['Client Basic Update, Lifestyle Profile, Health Profile, Daily Goal Set and Settings now save permanently to Supabase and restore on any device', 'Trainer profile and settings stay synced across phones and browsers without overwriting cloud data', 'Updating your full name in Basic Update automatically updates your name in Trainer App → My Clients', 'Clear offline and sync-error messages so changes are never silently lost'], improvements: ['Preserved existing client IDs, links and history on profile updates'], fixes: ['Fixed Client App About screen displaying an outdated version number', 'Fixed Basic Update dropping account role metadata when saving'] }, { v: '2.2.0', date: '2026-12-26', title: 'Achievements, challenges & rewards', desc: 'Earn points and badges, join challenges and redeem rewards.', features: ['Nutrition Log: offline food DB, macros, diet streak, Water/Supplements/Habits, AI Assistant, Meal Planner, Reports & PDF diet plans', 'Trainer Nutrition Monitoring with targets, feedback and review', 'Achievements & Rewards: automatic badges, points and trainer awards (badges, certificates, rewards, bonus points)', 'Challenges from your trainer, a Reward Store with approval-based redemption and weekly / monthly / all-time leaderboards', 'New Weekly Goal Champion badge (50 points per completed weekly goal); Goal Crusher now needs 3 weekly goals', 'Home 6-card dashboard and redesigned Assessment hub'] }, { v: '2.0.0', date: '2026-12-17', title: 'Version 2', desc: 'Weekly schedules, a 700+ exercise library and simpler workout logging.', features: ['Workout Management redesigned into four sections: Weekly Schedule, Exercise Library, Assigned Workouts, Progress & Performance', 'Weekly Mon–Sun schedules with copy-day, reuse and publish, shown in the client app', 'Exercise Library imported with 700+ exercises, images, muscles, equipment and instructions (data by RepDB)', 'Reminder 3 days before a schedule expires'] }, { v: '1.0.0', date: '2026-11-12', title: 'First release', desc: 'The first version of BT Fit Track.', features: ['Home dashboard with Today\u2019s Log, daily goals and a progress chart', 'Body Composition (BMI, body fat, muscle mass, visceral fat) and Body Measurements', 'Physical Fitness Assessment with scoring, history and comparison', 'Body Transformation with photo comparison, PDF report and poster', 'Profile: Basic Update with photo, Lifestyle, Health and Daily Goals', 'Support & About section'], improvements: [], fixes: [] }],
+  releases: [{ v: '2.2.19', date: '2027-01-02', title: 'Assessment Progress toggle & Delete saved entries', desc: 'Hide Body Composition progress table by default and add permanent Delete for saved entries in all 3 Assessment sections.', features: ['Body Composition progress table is now hidden by default with clean reflow; tap Progress to show/hide it', 'Added Delete icon button with confirm popup (Cancel / Delete) for saved entries across Body Composition, Body Measurements, and Fitness Assessment', 'Deleting removes only that entry permanently from Client App, Supabase, and Trainer App and recalculates latest values, progress, and graphs'] }, { v: '2.2.18', date: '2027-01-02', title: 'Collapsible Progress list on Home', desc: 'Step breakdown list in Progress Overview is now hidden by default under a Progress button.', features: ['Hidden Day, Week, Month, and Year breakdown lists below the graph by default with clean reflow', 'Added Progress button above History matching the History card style', 'Tapping Progress expands/collapses the active tab breakdown list between Progress and History and updates live on tab switch'] }, { v: '2.2.17', date: '2026-12-31', title: 'Trainer client lists sorted A–Z', desc: 'All Trainer app client lists, dropdowns, and pickers now sort strictly alphabetically A–Z (case-insensitive).', features: ['Sorted My Clients, Weekly Check-ins, Weekly Fitness Goals, Reports, Workout/Goal assignment pickers, Challenges, and dropdowns strictly A–Z by client name', 'Removed Overdue/Pending priority sorting from Weekly Check-ins while preserving all status badges, dates, and notification pills'] }, { v: '2.2.16', date: '2026-12-31', title: 'Trainer Profile & Settings cleanup', desc: 'Simplified Trainer Profile and Settings screens with clean reflow and full Logout visibility.', features: ['Removed Privacy & Security row from Trainer Profile', 'Removed Client App features (Community toggle), Your data backup card, App version card, and duplicate Logout from Trainer Settings', 'Kept Logout fully visible above the bottom tab bar'] }, { v: '2.2.15', date: '2026-12-31', title: 'Trainer unread badge fix', desc: 'Reviewed and opened Progress Tracking updates stay permanently marked as read across restarts and devices.', features: ['Opening or reviewing a client Progress Tracking card marks that section read permanently in Supabase (without clearing other unread cards)', 'Client list blue pill total matches the exact sum of unread red badges inside Progress Tracking', 'Badges only reappear when the client submits genuinely new or updated data'] }, { v: '2.2.14', date: '2026-12-31', title: 'Today’s Log auto-save, History & Steps totals', desc: 'Daily auto-save, current-month History screen, and true step-sum Progress Overview charts.', features: ['Today’s Log saves all 7 fields date-wise with debounced auto-save and instant sync to Supabase and Trainer App (same-day overwrite, no duplicates)', 'Replaced Keep logging message in Progress Overview with a History button opening a current-month date-wise log history (auto-resets display on the 1st of every month without deleting older data)', 'Progress Overview graphs now show total summed Steps across Day (date-wise), Week (Week 1, Week 2…), Month (January, February…), and Year (2026, 2027…) with exact totals below the chart'] }, { v: '2.2.13', date: '2026-12-31', title: 'Fitness Assessments cleanup', desc: 'Removed duplicate Fitness progress card at the top of Fitness Assessments.', features: ['Removed injected Fitness progress table (Starting/Previous/Current/Change) from the top of Fitness Assessments', 'Moved PHYSICAL FITNESS ASSESSMENT banner, LATEST FITNESS ASSESSMENT card, tabs, and Starting • Current • Change card cleanly to the top with no empty space'] }, { v: '2.2.12', date: '2026-12-31', title: 'Body Measurements cleanup & banner', desc: 'Added BODY MEASUREMENTS orange banner and removed duplicate cards and Previous column.', features: ['Added orange BODY MEASUREMENTS banner at top matching Body Composition', 'Removed Previous column from progress tables (Metric | Starting | Current | Change only, keeping Normal/Risky/High Risk labels)', 'Removed LATEST MEASUREMENTS peach card and duplicate Starting • Current • Change card with cm/in toggle', 'Moved Progress Graph directly below the Progress / Take New Assessment tabs', 'Removed duplicate injected progress card on Body Composition'] }, { v: '2.2.11', date: '2026-12-31', title: 'Body Composition redesign & TDEE fix', desc: 'Clean Body Composition layout matching the reference screen, with calculated TDEE everywhere.', features: ['2-column saved Body Composition cards (BMI, Body Fat %, Lean Body Mass, Fat Mass, WHR, BMR, TDEE) with badges, icons, and Last calculated text', 'Removed LATEST BODY COMPOSITION peach card, Previous column, duplicate Starting/Current/Change table, and Progress trend card', 'Body Composition progress table with Metric | Starting | Current | Change, lower is green / higher is red, and Risky / High Risk badges under Current', 'Saved Assessments list with inline Download and Share buttons plus full detail view on tap', 'Fixed TDEE showing — in saved records by computing fallback from BMR and activity level when missing'] }, { v: '2.2.10', date: '2026-12-30', title: 'Basic Update manual-save fix', desc: 'Fitness Goal now saves only when tapping Save Changes, consistent with all other Basic Update fields.', features: ['Selecting a Fitness Goal holds it as a draft until you tap Save Changes', 'Removed automatic Saved ✓ banner on goal selection', 'Navigating away without saving preserves your previously saved Fitness Goal'] }, { v: '2.2.9', date: '2026-12-30', title: 'Fast Sign-In, A–Z Nutrition list & simplified Assessments', desc: 'Much faster login, alphabetical Nutrition Monitoring clients, and cleaner Progress / Take New Assessment tabs.', features: ['Nutrition Monitoring: client list now sorts automatically A–Z', 'Sign-In speed: Home screen loads immediately after authentication while profile, history, links, and notifications sync in parallel in the background', 'Body Composition, Body Measurements & Fitness Assessment: main screen now shows only the latest status plus two clean tabs — Progress and Take New Assessment', 'Removed Previous option across all three assessments; Progress displays Starting, Current, and Change automatically'] }, { v: '2.2.8', date: '2026-12-28', title: 'Redesigned Sign In & Sign Up screens', desc: 'Modern dark & light mode authentication screens with inline validation and password reset.', features: ['New BT FitTrack bold italic wordmark and curved glow backgrounds for Sign In (orange/peach) and Sign Up (teal+orange/mint)', 'Full Dark (#0E0E10) and Light (#F8F8F8) mode support following system theme', 'Rounded inputs with outline icons, orange lock badge on Sign In, and show/hide password eye toggles', 'Sign Up adds Phone Number (saved to profile) and Confirm Password with inline validation', 'Segmented Trainer (default, orange) / Client (teal icon) role selector', 'Remember me checkbox, Forgot Password Supabase email reset, loading spinner states, and Terms/Privacy modal'] }, { v: '2.2.7', date: '2026-12-28', title: 'Accent gradients, crop fix & profile save improvements', desc: '7 Client App bug fixes and appearance upgrades.', features: ['Basic Update: tapping a Fitness Goal now saves immediately and closes the popup', 'Body Transformation: fixed photo cropper bottom navigation overlap with clear Done / Save, Crop Again, and Cancel buttons', 'Nutrition Log: buttons, tabs, rings, progress bars, and charts now follow your selected accent colour or gradient', 'Assessments: consistent accent colour & gradient across Body Composition, Body Measurements, and Fitness Assessments', 'Appearance Settings: added Solid Colour / Gradient toggle with 6 curated gradients', 'Lifestyle Profile: removed Working Hours field', 'Profile sections (Basic Update, Lifestyle, Health, Daily Goal Set): always refresh saved data on open and show green Saved ✓ confirmation'] }, { v: '2.2.6', date: '2026-12-28', title: 'Poster photo size options (1:1, 3:4, 9:16)', desc: 'Choose your ideal transformation poster size before saving or sharing.', features: ['Added 1:1 (Square), 3:4 (Portrait), and 9:16 (Story) size options for Body Transformation posters', 'Available on Live Preview, Saved view, Detail screen, and Before vs After comparison', 'Seamless template backgrounds with zero black bars or cropping across all 6 templates'] }, { v: '2.2.5', date: '2026-12-28', title: 'Body Transformation Poster Templates', desc: 'Choose from 6 clean poster designs with live photo & weight previews.', features: ['6 plain transformation poster templates (Crimson Impact, Charcoal Blaze, Neon Cyber, Midnight Flame, Clean Studio, Teal & Orange)', 'Zero sample people, competitor brands or leftover text — only clean layouts, colours and accents', 'Live poster preview updates automatically as you change photos, weights, units, months or templates', 'Auto-calculates total weight lost, gained or maintained with transparent BT FitTrack footer branding', 'Switch templates anytime on saved transformations and save (PNG/JPEG) or share directly'] }, { v: '2.2.4', date: '2026-12-28', title: 'Body Transformation overhaul & 5-tab nav', desc: 'Interactive photo cropper, weight/length units, month selection, transparent branded posters, and permanent Supabase sync.', features: ['Body Transformation: drag-and-zoom cropping for Before & After photos', 'Only Weight is required; Body fat, waist, chest, arms, thighs and hips are optional, with kg/lbs and cm/in conversion', 'Replaced date pickers with Before Month and After Month selectors', 'Removed PDF export; fixed Save Poster (PNG/JPEG) and Share Poster on Android & Web with auto-saved posters inside history', 'Added transparent BT FitTrack logo branding on the poster footer', 'Permanent Supabase Storage & database sync for transformations and saved posters across devices'] }, { v: '2.2.3', date: '2026-12-27', title: 'Permanent history, daily deduplication & reviews', desc: 'Reliable permanent Supabase history, permanent review status, and one latest entry per day.', features: ['Trainer App → Progress Tracking now has a Review button directly below the latest submission for Today’s Log, Lifestyle Profile, Health Profile, Body Composition, Body Measurements and Fitness Assessments', 'Historical Records are now view-only (status badge & expandable details without duplicate Review buttons)', 'Body Composition colour indicators: green for normal range, red for above or below normal range', 'Permanent Supabase storage for all historical records and trainer review statuses across restarts, logout/login and devices', 'One latest entry per day across all 6 tracking sections — same-day updates replace that day’s displayed entry cleanly'], improvements: ['Sequential versioning updated to 2.2.3 across app and Android build'], fixes: ['Fixed review statuses reverting to Pending after syncing or restarting', 'Fixed historical records disappearing on new logins or devices'] }, { v: '2.2.1', date: '2026-12-27', title: 'Cloud profile sync & name updates', desc: 'Permanent Supabase storage for profiles, goals and settings with automatic name sync.', features: ['Client Basic Update, Lifestyle Profile, Health Profile, Daily Goal Set and Settings now save permanently to Supabase and restore on any device', 'Trainer profile and settings stay synced across phones and browsers without overwriting cloud data', 'Updating your full name in Basic Update automatically updates your name in Trainer App → My Clients', 'Clear offline and sync-error messages so changes are never silently lost'], improvements: ['Preserved existing client IDs, links and history on profile updates'], fixes: ['Fixed Client App About screen displaying an outdated version number', 'Fixed Basic Update dropping account role metadata when saving'] }, { v: '2.2.0', date: '2026-12-26', title: 'Achievements, challenges & rewards', desc: 'Earn points and badges, join challenges and redeem rewards.', features: ['Nutrition Log: offline food DB, macros, diet streak, Water/Supplements/Habits, AI Assistant, Meal Planner, Reports & PDF diet plans', 'Trainer Nutrition Monitoring with targets, feedback and review', 'Achievements & Rewards: automatic badges, points and trainer awards (badges, certificates, rewards, bonus points)', 'Challenges from your trainer, a Reward Store with approval-based redemption and weekly / monthly / all-time leaderboards', 'New Weekly Goal Champion badge (50 points per completed weekly goal); Goal Crusher now needs 3 weekly goals', 'Home 6-card dashboard and redesigned Assessment hub'] }, { v: '2.0.0', date: '2026-12-17', title: 'Version 2', desc: 'Weekly schedules, a 700+ exercise library and simpler workout logging.', features: ['Workout Management redesigned into four sections: Weekly Schedule, Exercise Library, Assigned Workouts, Progress & Performance', 'Weekly Mon–Sun schedules with copy-day, reuse and publish, shown in the client app', 'Exercise Library imported with 700+ exercises, images, muscles, equipment and instructions (data by RepDB)', 'Reminder 3 days before a schedule expires'] }, { v: '1.0.0', date: '2026-11-12', title: 'First release', desc: 'The first version of BT Fit Track.', features: ['Home dashboard with Today\u2019s Log, daily goals and a progress chart', 'Body Composition (BMI, body fat, muscle mass, visceral fat) and Body Measurements', 'Physical Fitness Assessment with scoring, history and comparison', 'Body Transformation with photo comparison, PDF report and poster', 'Profile: Basic Update with photo, Lifestyle, Health and Daily Goals', 'Support & About section'], improvements: [], fixes: [] }],
   help: [
     { id: 'h1', cat: 'Profile & goals', title: 'Update your profile', body: ['Open the Profile tab and tap Basic Update.', 'Tap any card, such as Full Name or Height, change the value and tap Done.', 'Tap Save Changes at the bottom. Only the fields you changed are updated, and blank optional fields never erase saved information.', 'To change your photo, tap the camera or Change Profile Photo, pick or take a photo, adjust it and save.'] },
     { id: 'h2', cat: 'Profile & goals', title: 'Set daily goals and log your day', body: ['Profile, then Daily Goal Set, lets you set targets for steps, calories burned, workout minutes, water and sleep.', 'On Home, tap Update log to enter today\u2019s numbers. The tiles fill toward your goals, and the bell lists the goals you have not met yet.'] },
@@ -3564,7 +3592,7 @@ function asHist(){
   }
   o += '</div>';
   o += '<div class="card"><h2>Progress: total score</h2>' + asChart(a) + '</div>';
-  o += '<div class="card"><h2>Saved assessments</h2>' + a.slice().reverse().map(function(x){ var L = NLV[nLevel(x.total)]; return '<div class="hrow2" data-rid="' + x.id + '"><div style="flex:1"><b>' + mFmt(x.d) + '</b><div class="mut" style="font-size:12px">' + (x.ver === 2 ? x.g + ' chart' : 'Earlier test format') + ' \u00b7 ' + L.n + '</div></div><div style="text-align:right"><b>' + x.total + '/20</b><div>' + nStars(L.st, 12) + '</div></div></div>'; }).join('') + '</div>';
+  o += '<div class="card"><h2>Saved assessments</h2>' + a.slice().reverse().map(function(x){ var L = NLV[nLevel(x.total)]; return '<div class="bc-svrow" style="margin-top:8px"><button type="button" class="bc-svmain hrow2" data-rid="' + x.id + '" style="flex:1;min-width:0;margin:0;padding:10px 12px;border:0;display:flex;align-items:center;justify-content:space-between;gap:10px;text-align:left"><div style="flex:1;min-width:0"><b>' + mFmt(x.d) + '</b><div class="mut" style="font-size:12px">' + (x.ver === 2 ? x.g + ' chart' : 'Earlier test format') + ' \u00b7 ' + L.n + '</div></div><div style="text-align:right"><b>' + x.total + '/20</b><div>' + nStars(L.st, 12) + '</div></div></button><button type="button" class="bc-svact del" data-asdel="' + esc(x.d) + '" data-asrid="' + esc(x.id) + '" aria-label="Delete assessment">' + FT_TRASH_IC + '</button></div>'; }).join('') + '</div>';
   m.innerHTML = o;
 }
 function asReportView(){
@@ -3572,7 +3600,7 @@ function asReportView(){
   var a = (load('fit_assess', {}))[u.email] || [], r = a.filter(function(x){ return String(x.id) === String(AS.rid); })[0];
   if (!r) { AS.view = 'progress'; asHist(); return; }
   var tm = r.at ? ' \u00b7 ' + new Date(r.at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : '';
-  $('as_main').innerHTML = '<button class="link" id="as_back" style="width:auto;margin:0 0 8px">\u2039 Back to Progress</button><div class="card"><b>' + mFmt(r.d) + tm + '</b><div class="mut">' + (r.ver === 2 ? r.g + ' scoring chart' : esc(r.client || '') + ' \u00b7 Earlier test format') + '</div></div>' + (r.ver === 2 ? dashNew(r) : dashHtml(r));
+  $('as_main').innerHTML = '<button class="link" id="as_back" style="width:auto;margin:0 0 8px">\u2039 Back to Progress</button><div class="card"><div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px"><div><b>' + mFmt(r.d) + tm + '</b><div class="mut">' + (r.ver === 2 ? r.g + ' scoring chart' : esc(r.client || '') + ' \u00b7 Earlier test format') + '</div></div><button type="button" class="bc-svact del" data-asdel="' + esc(r.d) + '" data-asrid="' + esc(r.id) + '" aria-label="Delete assessment">' + FT_TRASH_IC + '</button></div></div>' + (r.ver === 2 ? dashNew(r) : dashHtml(r));
 }
 function renderFit(u){
   var el = $('hfit'); if (!el) return;
@@ -3892,6 +3920,60 @@ function bcCardHtml(s, ro){
   var lg = s.legend ? '<div class="bcl">' + s.legend.map(function(x){ return '<span><i style="background:' + x[1] + '"></i>' + esc(x[0]) + '</span>'; }).join('') + '</div>' : '';
   return '<div class="bcc"><div class="bch"><span>Result</span>' + (ro ? '' : '<button class="bcs" data-bc="save" aria-label="Save assessment"><b>\ud83d\udcbe</b><small>save</small></button>') + '</div><div class="bcb"><div class="bcv">' + esc(s.head) + (s.cat ? ' <span style="color:' + s.catc + ';font-size:16px">(' + esc(s.cat) + ')</span>' : '') + '</div>' + bcGauge(s.gauge, false) + lg + '<div class="bcp">' + (s.prevh || '') + '</div></div></div>';
 }
+var FT_TRASH_IC = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="M19 6l-1 14H6L5 6"/><path d="M10 11v6M14 11v6"/></svg>';
+function ftConfirmDelete(onYes){
+  var old = document.getElementById('ft_cdel_ov'); if (old) old.remove();
+  var ov = document.createElement('div'); ov.id = 'ft_cdel_ov'; ov.className = 'ft-cdel-bg'; ov.setAttribute('role', 'dialog'); ov.setAttribute('aria-modal', 'true');
+  ov.innerHTML = '<div class="ft-cdel"><h3>Delete this assessment?</h3><p>This permanently removes it from your app and your trainer’s view. Other dates are not affected.</p><div class="ft-cdel-b"><button type="button" class="cn" data-cdel="0">Cancel</button><button type="button" class="dl" data-cdel="1">Delete</button></div></div>';
+  ov.onclick = function(ev){
+    var b = ev.target.closest && ev.target.closest('[data-cdel]');
+    if (ev.target === ov || (b && b.dataset.cdel === '0')) { ov.remove(); return; }
+    if (b && b.dataset.cdel === '1') { ov.remove(); if (onYes) onYes(); }
+  };
+  document.body.appendChild(ov);
+}
+function ftDeleteAssessEntry(sec, recId, recDate){
+  var u = load('fit_session', null); if (!u || !u.email) return;
+  var em = u.email, d = String(recDate || '').slice(0, 10), rid = String(recId || '');
+  if (sec === 'comp') {
+    var a1 = load('fit_comp2', {});
+    a1[em] = (a1[em] || []).filter(function(r){ return r && String(r.id) !== rid && (!d || String(r.d || '').slice(0, 10) !== d); });
+    save('fit_comp2', a1);
+    var a2 = load('fit_trk_comp', {});
+    if (Array.isArray(a2[em]) && d) { a2[em] = a2[em].filter(function(r){ return r && String(r.d || '').slice(0, 10) !== d; }); save('fit_trk_comp', a2); }
+  } else if (sec === 'meas') {
+    var m1 = load('fit_trk_meas', {});
+    m1[em] = (m1[em] || []).filter(function(r){ return r && (!d || String(r.d || '').slice(0, 10) !== d); });
+    save('fit_trk_meas', m1);
+  } else if (sec === 'assess') {
+    var f1 = load('fit_assess', {});
+    f1[em] = (f1[em] || []).filter(function(r){ return r && String(r.id) !== rid && (!d || String(r.d || '').slice(0, 10) !== d); });
+    save('fit_assess', f1);
+  }
+  // Remove the matching entry from trainer's mirrored fit_tprog so ft-sync propagates deletion.
+  try {
+    var tc = load('fit_tclients', {}), tp = load('fit_tprog', {}), lcEm = String(em).trim().toLowerCase(), tpCh = false;
+    Object.keys(tc).forEach(function(te){
+      (tc[te] || []).forEach(function(c){
+        if (!c || !c.email || String(c.email).trim().toLowerCase() !== lcEm) return;
+        var rec = tp[te] && tp[te][c.id];
+        if (!rec || !Array.isArray(rec[sec])) return;
+        var before = rec[sec].length;
+        rec[sec] = rec[sec].filter(function(x){
+          if (!x) return false;
+          if (d && String(x.d || '').slice(0, 10) === d) return false;
+          if (rid && (String(x.id) === rid || String(x.id) === 'n_comp2_' + rid)) return false;
+          return true;
+        });
+        if (rec[sec].length !== before) tpCh = true;
+      });
+    });
+    if (tpCh) save('fit_tprog', tp);
+  } catch (e) {}
+  // Permanently delete in Supabase (progress_records + progress_reviews) and sync immediately.
+  if (window.FT_PROGRESS_SYNC && window.FT_PROGRESS_SYNC.deleteRecord && d) window.FT_PROGRESS_SYNC.deleteRecord(sec, d);
+  try { if (window.FT_SYNC && window.FT_SYNC.now) window.FT_SYNC.now(); } catch (e) {}
+}
 function bcHtml(){
   return '<div class="ash"><b>BODY COMPOSITION</b><span>BMI \u00b7 Body fat \u00b7 Lean body mass \u00b7 Fat mass \u00b7 Waist-to-hip ratio \u00b7 BMR \u00b7 TDEE</span></div>' +
     '<div id="bc_cards_wrap"></div>' +
@@ -4049,6 +4131,7 @@ function bcInit(){
   var recs = bcRecs(u), prevR = recs.length ? recs[recs.length - 1] : null;
   BC = {
     view: 'progress',
+    showProg: false,
     unit: (prevR && prevR.unit) || 'metric',
     v: bcPrefill(u),
     client: (prevR && prevR.client) || u.name,
@@ -4063,7 +4146,10 @@ function bcInit(){
 }
 function bcShow(){
   var u = load('fit_session', null); if (u) bcLatest(u);
-  if ($('bc_tabs')) Array.prototype.forEach.call($('bc_tabs').children, function(b){ b.classList.toggle('on', b.dataset.bcv === (BC.view === 'open' ? 'progress' : BC.view)); });
+  if ($('bc_tabs')) Array.prototype.forEach.call($('bc_tabs').children, function(b){
+    var on = b.dataset.bcv === 'assess' ? BC.view === 'assess' : (BC.view === 'progress' && !!BC.showProg);
+    b.classList.toggle('on', on);
+  });
   if ($('bc_saved_wrap')) $('bc_saved_wrap').innerHTML = '';
   if (BC.view === 'assess') bcAssess(); else if (BC.view === 'open') bcOpen(); else bcProgress();
 }
@@ -4188,6 +4274,7 @@ function bcSavedListHtml(recs){
       '<button type="button" class="bc-svmain" data-bcid="' + r.id + '"><span class="txt">' + esc(parts.join(' \u2022 ')) + '</span><span class="mut" style="font-size:18px;line-height:1">\u203a</span></button>' +
       '<button type="button" class="bc-svact" data-bc="pdf" data-id="' + r.id + '" aria-label="Download assessment PDF">' + DL_IC + '</button>' +
       '<button type="button" class="bc-svact" data-bc="spdf" data-id="' + r.id + '" aria-label="Share assessment PDF">' + SH_IC + '</button>' +
+      '<button type="button" class="bc-svact del" data-bc="del" data-id="' + r.id + '" data-d="' + esc(r.d) + '" aria-label="Delete assessment">' + FT_TRASH_IC + '</button>' +
     '</div>';
   }).join('') + '</div>';
 }
@@ -4196,6 +4283,11 @@ function bcProgress(){
   if (!recs.length) {
     m.innerHTML = '<div class="card"><span class="mut">No saved assessments yet. Tap <b>Take New Assessment</b> to get started.</span></div>';
     bcSavedListHtml([]);
+    return;
+  }
+  if (!BC.showProg) {
+    m.innerHTML = '';
+    bcSavedListHtml(recs);
     return;
   }
   var start = recs[0], cur = recs[recs.length - 1];
@@ -4255,7 +4347,7 @@ function bcOpen(){
   var r = recs[i];
   BC.openRec = r; BC.tnote = '';
   BC.S = bcSpecs(bcCalc(r.in, r.sel), r.unit, i > 0 ? recs[0] : null, false); BC.tun = r.unit; BC.ro = true;
-  $('bc_main').innerHTML = '<button class="link" data-bcv="progress" style="width:auto;margin:0 0 8px">\u2039 Back to Progress</button><div class="card"><b>' + mFmt(r.d) + '</b><div class="mut">Client: ' + esc(r.client) + (r.trainer ? ' \u00b7 Trainer: ' + esc(r.trainer) : '') + ' \u00b7 Formula version ' + esc(r.ver) + '</div>' + (r.note ? '<p class="doc">' + esc(r.note) + '</p>' : '') + '<div class="grid"><button class="trbo" data-bc="pdf" data-id="' + r.id + '">Download PDF</button><button class="trbo" data-bc="spdf" data-id="' + r.id + '">Share PDF</button></div><div class="err" id="bc_msg"></div></div><div id="bc_res"></div>';
+  $('bc_main').innerHTML = '<button class="link" data-bcv="progress" style="width:auto;margin:0 0 8px">\u2039 Back to Progress</button><div class="card"><b>' + mFmt(r.d) + '</b><div class="mut">Client: ' + esc(r.client) + (r.trainer ? ' \u00b7 Trainer: ' + esc(r.trainer) : '') + ' \u00b7 Formula version ' + esc(r.ver) + '</div>' + (r.note ? '<p class="doc">' + esc(r.note) + '</p>' : '') + '<div class="grid"><button class="trbo" data-bc="pdf" data-id="' + r.id + '">Download PDF</button><button class="trbo" data-bc="spdf" data-id="' + r.id + '">Share PDF</button></div><button type="button" class="tbtn danger" data-bc="del" data-id="' + r.id + '" data-d="' + esc(r.d) + '" style="margin-top:8px;background:#dc2626;color:#fff">Delete assessment</button><div class="err" id="bc_msg"></div></div><div id="bc_res"></div>';
   $('bc_res').innerHTML = bcTilesHtml(bcSavedTdeeTile(r)); bcDet();
 }
 function bcTrend(recs, key){
@@ -4335,7 +4427,19 @@ $('tbody').addEventListener('click', function(e){
   if (tool !== 'comp' || !BC) return;
   var b = e.target.closest('[data-bcv],[data-bcu],[data-bcg],[data-bcs],[data-bct],[data-bctop],[data-bctr],[data-bc],[data-bcid]'); if (!b) return;
   var d = b.dataset;
-  if (d.bcv) { if (BC.view === 'assess') bcRead(); BC.view = d.bcv; BC.detTop = ''; bcShow(); window.scrollTo(0, 0); }
+  if (d.bcv) {
+    if (BC.view === 'assess') bcRead();
+    if (d.bcv === 'progress') {
+      if (BC.view === 'progress') BC.showProg = !BC.showProg;
+      else { BC.view = 'progress'; BC.showProg = false; }
+    } else {
+      BC.view = d.bcv;
+      BC.showProg = false;
+    }
+    BC.detTop = '';
+    bcShow();
+    if (d.bcv !== 'progress') window.scrollTo(0, 0);
+  }
   else if (d.bctop) { BC.detTop = (d.bctop === 'close' || BC.detTop === d.bctop) ? '' : d.bctop; var su = load('fit_session', null); if (su) bcLatest(su); }
   else if (d.bctr) { BC.tKey = d.bctr; bcProgress(); }
   else if (d.bcu) { bcRead(); BC.unit = d.bcu; bcAssess(); }
@@ -4344,6 +4448,14 @@ $('tbody').addEventListener('click', function(e){
   else if (d.bct) { BC.det = (d.bct === 'close' || BC.det === d.bct) ? '' : d.bct; bcRefresh(); }
   else if (d.bcid) { BC.rid = d.bcid; BC.view = 'open'; BC.det = ''; bcShow(); window.scrollTo(0, 0); }
   else if (d.bc === 'save') bcSave();
+  else if (d.bc === 'del') {
+    var dd = d.d || '', did = d.id || '';
+    ftConfirmDelete(function(){
+      ftDeleteAssessEntry('comp', did, dd);
+      BC.view = 'progress'; BC.rid = ''; bcShow();
+      var tm = $('bc_topmsg'); if (tm) { tm.style.color = 'var(--good, #16a34a)'; tm.textContent = 'Deleted \u2713'; setTimeout(function(){ tm.textContent = ''; }, 2500); }
+    });
+  }
   else if (d.bc === 'pdf' || d.bc === 'spdf') bcAct(d.bc, d.id);
 });
 ['input', 'change'].forEach(function(ev){
@@ -12104,7 +12216,7 @@ function main(){
     '<div class="csr csstack" style="margin-top:2px"><div class="csl"><b>' + (isGrad ? 'Gradient theme' : 'Accent colour') + '</b></div></div><div class="csacc">' + swatches + '</div>');
   h += card('Notifications', row('Workout reminders', '', sw('nWorkout', p.nWorkout)) + row('Weekly Check-in reminders', '', sw('nCheckin', p.nCheckin)) + row('Trainer updates', '', sw('nTrainer', p.nTrainer)) + row('Follow Requests', '', sw('nFollow', p.nFollow)) +
     row('Sound', '', sw('sound', p.sound)) + sndH(p) + row('Vibration', '', sw('vib', p.vib)));
-  h += card('About', row('App Version', '', '<span class="csv">v' + esc((typeof SUP !== 'undefined' && SUP.appVersion) || '2.2.18') + '</span>') + '<div class="csr csstack">' + window.tRdb.credit('') + '</div>');
+  h += card('About', row('App Version', '', '<span class="csv">v' + esc((typeof SUP !== 'undefined' && SUP.appVersion) || '2.2.19') + '</span>') + '<div class="csr csstack">' + window.tRdb.credit('') + '</div>');
   h += '<button type="button" class="cslo" id="sp_lo">Logout</button>';
   return h;
 }
