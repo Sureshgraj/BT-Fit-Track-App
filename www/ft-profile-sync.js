@@ -137,7 +137,7 @@
           return;
         }
 
-        if (remoteHas && (!localHas || remoteAt >= knownAt || (dirty && remoteAt >= dirty.at))) {
+        if (remoteHas && (!localHas || !knownAt || remoteAt >= knownAt || (dirty && remoteAt >= dirty.at))) {
           // Cloud has data and either local is empty (fresh device/reinstall/cache clear) or cloud is newer/equal.
           var merged = sec === 'client_settings' && localRaw.soundFile
             ? Object.assign({}, remote, { soundFile: localRaw.soundFile })

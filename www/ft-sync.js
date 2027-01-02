@@ -218,12 +218,14 @@
   }
   document.addEventListener('focusout', function () { setTimeout(tryRender, 400); });
 
-  // Push soon after the app changes any shared key.
+  // Push immediately after the app changes any shared key (short 350ms debounce to coalesce multi-field saves).
   var origSet = Storage.prototype.setItem;
   Storage.prototype.setItem = function (k, v) {
     origSet.apply(this, arguments);
-    if (!applying && TRACKED[k] && this === window.localStorage && poll) { clearTimeout(timer); timer = setTimeout(cycle, 1500); }
+    if (!applying && TRACKED[k] && this === window.localStorage && poll) { clearTimeout(timer); timer = setTimeout(cycle, 350); }
   };
+  window.addEventListener('pagehide', function () { if (poll && timer) { clearTimeout(timer); timer = null; cycle(); } });
+  window.addEventListener('online', function () { if (poll) setTimeout(cycle, 500); });
 
   window.FT_SYNC_UTIL = { hash: hash, canon: canon };
   window.FT_SYNC = {

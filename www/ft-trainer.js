@@ -107,8 +107,10 @@
     } finally { busy = false; }
   }
   var origSet = Storage.prototype.setItem;
-  Storage.prototype.setItem = function (k) { origSet.apply(this, arguments); if (!applying && k === 'fit_tprofile' && this === window.localStorage && poll) { clearTimeout(timer); timer = setTimeout(function () { profileCycle(false); }, 1500); } };
-  window.addEventListener('online', function () { setTimeout(function () { profileCycle(false); }, 1000); });
+  Storage.prototype.setItem = function (k) { origSet.apply(this, arguments); if (!applying && k === 'fit_tprofile' && this === window.localStorage && poll) { clearTimeout(timer); timer = setTimeout(function () { profileCycle(false); }, 350); } };
+  window.addEventListener('online', function () { setTimeout(function () { profileCycle(false); }, 600); });
+  window.addEventListener('pagehide', function () { if (timer) { clearTimeout(timer); timer = null; profileCycle(false); } });
+  document.addEventListener('visibilitychange', function () { if (!document.hidden && poll) setTimeout(function () { profileCycle(false); }, 500); });
   var s0 = window.FT_SYNC && window.FT_SYNC.start, t0 = window.FT_SYNC && window.FT_SYNC.stop;
   if (s0) window.FT_SYNC.start = function () { s0(); if (!poll) { poll = setInterval(function () { if (!document.hidden) profileCycle(false); }, 60000); } profileCycle(false); };
   if (t0) window.FT_SYNC.stop = function () { t0(); clearInterval(poll); poll = null; clearTimeout(timer); };

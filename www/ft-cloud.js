@@ -407,8 +407,17 @@
       g('pw').value = '';
       if (g('pw2')) g('pw2').value = '';
       if (window.logLogin) window.logLogin(email);
+      var sNow = load('fit_session', null) || { email: email, name: nm, role: st.role };
+      var isFresh = st.role === 'trainer'
+        ? !(load('fit_tprofile', {})[email] && Object.keys(load('fit_tprofile', {})[email]).length)
+        : !(load('fit_profiles', {})[email] && Object.keys(load('fit_profiles', {})[email]).length);
+      var pProf = (window.FT_PROFILE_SYNC && window.FT_PROFILE_SYNC.pull ? window.FT_PROFILE_SYNC.pull({ noRender: true }) : Promise.resolve(null)).catch(function () { return null; });
+      var pFull = (window.FT_FULL_SYNC && window.FT_FULL_SYNC.pull ? window.FT_FULL_SYNC.pull({ noRender: true }) : Promise.resolve(null)).catch(function () { return null; });
+      if (isFresh) {
+        try { await Promise.race([Promise.all([pProf, pFull]), new Promise(function (res) { setTimeout(res, 1800); })]); } catch (e) {}
+      }
       render();
-      // Hydrate profile, history, links, notifications & saved workouts in parallel WITHOUT blocking Home load.
+      // Hydrate all remaining cloud stores in parallel WITHOUT blocking Home load.
       (async function () {
         try {
           if (isSignup && phone && window.FT_PROFILE_SYNC && window.FT_PROFILE_SYNC.saveSection) {
@@ -417,7 +426,7 @@
               if (bpAll[email]) await window.FT_PROFILE_SYNC.saveSection('basic', bpAll[email], { fullName: nm, silent: true });
             } catch (e) {}
           }
-          var sNow = load('fit_session', null) || { email: email, name: nm, role: st.role };
+          if (window.FT_SYNC) window.FT_SYNC.start();
           var tasks = [
             (call('/rest/v1/profiles?select=full_name&id=eq.' + (authGet() && authGet().uid))).then(function (pr) {
               var fn = (first(pr) || {}).full_name;
@@ -430,18 +439,21 @@
               }
               return { changed: false };
             }).catch(function () { return { changed: false }; }),
-            (window.FT_PROFILE_SYNC && window.FT_PROFILE_SYNC.pull ? window.FT_PROFILE_SYNC.pull({ noRender: true }) : Promise.resolve(null)).catch(function () { return null; }),
+            pProf,
             (st.role !== 'trainer' && window.FT_PROGRESS_SYNC && window.FT_PROGRESS_SYNC.pullMine ? window.FT_PROGRESS_SYNC.pullMine({ noRender: true }) : Promise.resolve(null)).catch(function () { return null; }),
             (st.role !== 'trainer' && window.FT_TRANS_SYNC && window.FT_TRANS_SYNC.pullAll ? window.FT_TRANS_SYNC.pullAll() : Promise.resolve(null)).catch(function () { return null; }),
             syncLinks(sNow).catch(function () { return false; }),
             hydrateNotifications(sNow).catch(function () { return false; }),
-            (st.role === 'trainer' ? syncSavedWorkouts(sNow) : Promise.resolve(false)).catch(function () { return false; })
+            (st.role === 'trainer' ? syncSavedWorkouts(sNow) : Promise.resolve(false)).catch(function () { return false; }),
+            pFull,
+            (st.role === 'trainer' && window.FT_TRAINER && window.FT_TRAINER.profileNow ? window.FT_TRAINER.profileNow() : Promise.resolve(null)).catch(function () { return null; }),
+            (window.tSync && window.tSync.now ? window.tSync.now() : Promise.resolve(null)).catch(function () { return null; }),
+            (window.btAwardsSync ? window.btAwardsSync() : Promise.resolve(null)).catch(function () { return null; })
           ];
           var res = await Promise.all(tasks);
           window.FT_NF_HYDRATED = true;
-          if (window.FT_SYNC) window.FT_SYNC.start();
           if ((res[4] || res[5]) && window.tNfPoll) try { window.tNfPoll(); } catch (e) {}
-          var needDraw = !!((res[0] && res[0].changed) || (res[1] && res[1].ok && res[1].changed) || (res[2] && res[2].ok && res[2].changed) || (res[3] && res[3].ok && res[3].changed) || res[4] || res[6]);
+          var needDraw = !!((res[0] && res[0].changed) || (res[1] && res[1].ok && res[1].changed) || (res[2] && res[2].ok && res[2].changed) || (res[3] && res[3].ok && res[3].changed) || res[4] || res[6] || (res[7] && res[7].ok && res[7].changed));
           if (needDraw) {
             var ae = document.activeElement;
             if (!(ae && /^(INPUT|TEXTAREA|SELECT)$/.test(ae.tagName))) render();
@@ -495,17 +507,32 @@
         save('fit_session', s);
         roleChanged = true;
       }
-      if (isBoot) { render(); finishBoot(); }
+      if (window.FT_SYNC) window.FT_SYNC.start();
+      var pProfB = (window.FT_PROFILE_SYNC && window.FT_PROFILE_SYNC.pull ? window.FT_PROFILE_SYNC.pull({ noRender: true }) : Promise.resolve(null)).catch(function () { return null; });
+      var pFullB = (window.FT_FULL_SYNC && window.FT_FULL_SYNC.pull ? window.FT_FULL_SYNC.pull({ noRender: true }) : Promise.resolve(null)).catch(function () { return null; });
+      if (isBoot) {
+        var isFreshB = s.role === 'trainer'
+          ? !(load('fit_tprofile', {})[s.email] && Object.keys(load('fit_tprofile', {})[s.email]).length)
+          : !(load('fit_profiles', {})[s.email] && Object.keys(load('fit_profiles', {})[s.email]).length);
+        if (isFreshB) {
+          try { await Promise.race([Promise.all([pProfB, pFullB]), new Promise(function (res) { setTimeout(res, 1800); })]); } catch (e) {}
+        }
+        render(); finishBoot();
+      }
       var bgTasks = [
-        (window.FT_PROFILE_SYNC && window.FT_PROFILE_SYNC.pull ? window.FT_PROFILE_SYNC.pull({ noRender: true }) : Promise.resolve(null)).catch(function () { return null; }),
+        pProfB,
         (s.role !== 'trainer' && window.FT_PROGRESS_SYNC && window.FT_PROGRESS_SYNC.pullMine ? window.FT_PROGRESS_SYNC.pullMine({ noRender: true }) : Promise.resolve(null)).catch(function () { return null; }),
         (s.role !== 'trainer' && window.FT_TRANS_SYNC && window.FT_TRANS_SYNC.pullAll ? window.FT_TRANS_SYNC.pullAll() : Promise.resolve(null)).catch(function () { return null; }),
         syncLinks(s).catch(function () { return false; }),
         hydrateNotifications(s).catch(function () { return false; }),
-        (s.role === 'trainer' ? syncSavedWorkouts(s) : Promise.resolve(false)).catch(function () { return false; })
+        (s.role === 'trainer' ? syncSavedWorkouts(s) : Promise.resolve(false)).catch(function () { return false; }),
+        pFullB,
+        (s.role === 'trainer' && window.FT_TRAINER && window.FT_TRAINER.profileNow ? window.FT_TRAINER.profileNow() : Promise.resolve(null)).catch(function () { return null; }),
+        (window.tSync && window.tSync.now ? window.tSync.now() : Promise.resolve(null)).catch(function () { return null; }),
+        (window.btAwardsSync ? window.btAwardsSync() : Promise.resolve(null)).catch(function () { return null; })
       ];
       var bg = await Promise.all(bgTasks);
-      var profChanged = !!((bg[0] && bg[0].ok && bg[0].changed) || (bg[1] && bg[1].ok && bg[1].changed) || (bg[2] && bg[2].ok && bg[2].changed));
+      var profChanged = !!((bg[0] && bg[0].ok && bg[0].changed) || (bg[1] && bg[1].ok && bg[1].changed) || (bg[2] && bg[2].ok && bg[2].changed) || (bg[6] && bg[6].ok && bg[6].changed));
       var linksChanged = !!bg[3], nfChanged = !!bg[4], swChanged = !!bg[5];
       window.FT_NF_HYDRATED = true;
       if ((linksChanged || nfChanged) && window.tNfPoll) try { window.tNfPoll(); } catch (e) {}
@@ -513,7 +540,6 @@
         var ae2 = document.activeElement;
         if (!(ae2 && /^(INPUT|TEXTAREA|SELECT)$/.test(ae2.tagName))) render();
       }
-      if (window.FT_SYNC) window.FT_SYNC.start();
     } catch (e) { }
     finally {
       window.FT_NF_HYDRATED = true;
