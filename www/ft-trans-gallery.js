@@ -14,12 +14,14 @@
   ];
   var MON = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
   var TEMPLATES = [
-    { id: 'black_orange', name: 'Black & Orange', ratio: '4:5', w: 1080, h: 1350, bg: '#0c0c0f', fg: '#ffffff', acc: '#ff6a00', acc2: '#ff9033', mut: 'rgba(255,255,255,.72)', card: '#18181d', light: false },
-    { id: 'pro_white',    name: 'Pro White',      ratio: '4:5', w: 1080, h: 1350, bg: '#f8fafc', fg: '#111827', acc: '#ff6a00', acc2: '#ea580c', mut: '#64748b', card: '#ffffff', light: true  },
-    { id: 'minimal',      name: 'Minimal',        ratio: '4:5', w: 1080, h: 1350, bg: '#141518', fg: '#f4f4f5', acc: '#f97316', acc2: '#fb923c', mut: '#a1a1aa', card: '#1e2024', light: false },
-    { id: 'ig_portrait',  name: 'IG Portrait 4:5',ratio: '4:5', w: 1080, h: 1350, bg: '#09090b', fg: '#ffffff', acc: '#ff5722', acc2: '#ff9800', mut: 'rgba(255,255,255,.75)', card: '#16161a', light: false },
-    { id: 'ig_story',     name: 'IG Story 9:16',  ratio: '9:16',w: 1080, h: 1920, bg: '#0b0b0e', fg: '#ffffff', acc: '#ff6a00', acc2: '#ffa040', mut: 'rgba(255,255,255,.75)', card: '#17171c', light: false },
-    { id: 'square',       name: 'Square 1:1',     ratio: '1:1', w: 1080, h: 1080, bg: '#0f1014', fg: '#ffffff', acc: '#ff6a00', acc2: '#ff9436', mut: 'rgba(255,255,255,.75)', card: '#181a20', light: false }
+    { id: 'black_orange', name: 'Premium Black & Orange', bg: '#0c0c0f', fg: '#ffffff', acc: '#ff6a00', acc2: '#ff9033', mut: 'rgba(255,255,255,.72)', card: '#18181d', light: false },
+    { id: 'pro_white',    name: 'Professional White',     bg: '#f8fafc', fg: '#111827', acc: '#ff6a00', acc2: '#ea580c', mut: '#64748b', card: '#ffffff', light: true  },
+    { id: 'minimal',      name: 'Minimal',                bg: '#141518', fg: '#f4f4f5', acc: '#f97316', acc2: '#fb923c', mut: '#a1a1aa', card: '#1e2024', light: false }
+  ];
+  var SIZES = [
+    { id: '4:5',  name: '4:5 Portrait', w: 1080, h: 1350 },
+    { id: '9:16', name: '9:16 Story',   w: 1080, h: 1920 },
+    { id: '1:1',  name: '1:1 Square',   w: 1080, h: 1080 }
   ];
 
   // ---------- IndexedDB (raw Blob storage, zero compression) ----------
@@ -151,30 +153,12 @@
         }
       });
     });
-    return found || '';
+    return found || 'Suresh G';
   }
   function clientOptions() {
-    var u = curUser(), out = [], seen = {};
-    var add = function (key, name) {
-      var k = String(key || '').trim().toLowerCase();
-      if (!k || seen[k]) return;
-      seen[k] = 1;
-      out.push({ key: k, name: String(name || k).trim() });
-    };
-    if (u.role !== 'trainer') {
-      add(u.email, u.name || 'Me');
-    }
-    var tc = jget('fit_tclients', {});
-    if (u.role === 'trainer') {
-      (tc[u.email] || []).forEach(function (c) {
-        if (c && !c.disconnected) add(c.email || c.id, c.name || c.email || 'Client');
-      });
-    }
-    // Include any client records already saved in local fit_trans
-    var tr = (jget('fit_trans', {})[u.email]) || [];
-    tr.forEach(function (r) { if (r && r.client) add(r.cid || r.client, r.client); });
-    if (!out.length) add(u.email || 'client', u.name || 'Client');
-    return out;
+    var u = curUser();
+    // Private gallery is strictly scoped to the signed-in client account.
+    return [{ key: String(u.email || 'local@device').trim().toLowerCase(), name: String(u.name || 'Client').trim() }];
   }
   function missingAnglesOf(rec) {
     var p = (rec && rec.angles) || {};
@@ -209,14 +193,14 @@
 
   // ---------- module state ----------
   var S = {
-    view: '',          // '' | 'gallery' | 'session' | 'compare' | 'poster' | 'timeline'
+    view: '',          // '' | 'gallery' | 'session' | 'compare' | 'poster' | 'timeline' | 'shared'
     clientKey: '',
     clientName: '',
     sessions: [],
     thumbs: {},        // sid -> { front: url, back: url, right: url, left: url }
     edit: null,        // { id, isNew, clientKey, clientName, date, weight, wunit, note, photos: { front:{blob,url,isNew,del,name,size,type}... }, err }
-    cmp: { beforeId: '', afterId: '', mode: 'side', angle: 'front', slider: 50, drag: false },
-    poster: { beforeId: '', afterId: '', tpl: 'black_orange', headline: 'BODY TRANSFORMATION', tagline: 'CONSISTENCY CREATES CHANGE', client: '', trainer: '', wunit: 'kg', editOpen: false, showW: true, showT: true, showBrand: true, customW: '' }
+    cmp: { beforeId: '', afterId: '', mode: 'side', angle: 'front', slider: 50, drag: false, shareMode: 'private', allowSocial: false, sharing: false },
+    poster: { beforeId: '', afterId: '', tpl: 'black_orange', size: '4:5', headline: 'BODY TRANSFORMATION', tagline: 'CONSISTENCY CREATES CHANGE', client: '', trainer: '', wunit: 'kg', editOpen: false, showW: true, showT: true, showBrand: true, customW: '', shareMode: 'private', allowSocial: false, sharing: false }
   };
 
   function ensureClient() {
@@ -420,7 +404,7 @@
       clientPickerHtml() +
       '<div class="tg-actrow"><button type="button" class="tg-pri" data-tg="new">＋ Add 4-Angle Session</button>' +
       (list.length >= 2 ? '<button type="button" class="tg-sec" data-tg="open:compare">⊞ Compare</button>' : '') + '</div>' +
-      '<div class="tg-tabs"><button type="button" class="on" data-tg="open:gallery">Gallery</button><button type="button" data-tg="open:timeline">Timeline</button></div>';
+      '<div class="tg-tabs3"><button type="button" class="on" data-tg="open:gallery">Gallery</button><button type="button" data-tg="open:timeline">Timeline</button><button type="button" data-tg="open:shared">Shared</button></div>';
 
     if (!list.length) {
       h += '<div class="tg-empty"><div style="font-size:36px">📸</div><b>No transformation sessions yet</b><p>Capture Front, Back, Right Side, and Left Side photos. All original photos stay saved offline on this device with zero compression.</p></div>';
@@ -440,7 +424,7 @@
             '<div class="tg-strip">' + ANGLES.map(function (a) {
               var u = th[a.id];
               return '<button type="button" class="tg-th' + (u ? '' : ' miss') + '" data-tg="' + (u ? 'view:' + esc(s.id) + ':' + a.id : 'edit:' + esc(s.id)) + '">' +
-                (u ? '<img src="' + esc(u) + '" alt="' + esc(a.label) + '">' : '<span>Missing</span>') +
+                (u ? '<img src="' + esc(u) + '" alt="' + esc(a.label) + '">' : '<span>Missing Photo</span>') +
                 '<i>' + esc(a.label) + '</i></button>';
             }).join('') + '</div>' +
             (s.note ? '<div class="tg-snote">' + esc(s.note) + '</div>' : '') +
@@ -458,7 +442,7 @@
     var asc = S.sessions.slice().sort(function (a, b) { return a.date < b.date ? -1 : a.date > b.date ? 1 : 0; });
     var h = '<div class="tg-wrap">' +
       '<div class="tg-hdr"><button type="button" class="back2 tg-back" data-tg="open:gallery">‹ Photo Gallery</button><h2>Transformation Progress</h2></div>' +
-      '<div class="tg-tabs"><button type="button" data-tg="open:gallery">Gallery</button><button type="button" class="on" data-tg="open:timeline">Timeline</button></div>';
+      '<div class="tg-tabs3"><button type="button" data-tg="open:gallery">Gallery</button><button type="button" class="on" data-tg="open:timeline">Timeline</button><button type="button" data-tg="open:shared">Shared</button></div>';
     if (!asc.length) {
       h += '<div class="tg-empty"><b>No sessions recorded yet.</b></div>';
     } else {
@@ -507,7 +491,42 @@
     root.innerHTML = h;
   }
 
-  async function renderCompare() {
+  function renderSharedList() {
+    var root = container(); if (!root) return;
+    var u = curUser();
+    var items = (window.FT_SHARED_POSTERS && window.FT_SHARED_POSTERS.listCached(u.email)) || [];
+    var h = '<div class="tg-wrap">' +
+      '<div class="tg-hdr"><button type="button" class="back2 tg-back" data-tg="open:gallery">‹ Photo Gallery</button><h2>Shared Posters</h2></div>' +
+      '<div class="tg-tabs3"><button type="button" data-tg="open:gallery">Gallery</button><button type="button" data-tg="open:timeline">Timeline</button><button type="button" class="on" data-tg="open:shared">Shared</button></div>' +
+      '<div class="tg-off" style="margin:0 0 10px">Only posters you explicitly share appear in your trainer’s app. Your private Photo Gallery is never shared.</div>';
+    if (!items.length) {
+      h += '<div class="tg-empty"><div style="font-size:36px">🔒</div><b>No shared posters yet</b><p>Create a Transformation Poster or 4-Angle Collage and choose “Share with Trainer” to get your trainer’s opinion.</p></div>';
+    } else {
+      h += items.map(function (it) {
+        var allow = !!it.allow_social;
+        return '<div class="tg-scard"><div class="tg-shd"><div><b>' + esc(it.title || 'Body Transformation') + '</b><div class="tg-ssub">' + esc([it.start_date, it.end_date].filter(Boolean).join(' – ')) + (it.duration ? ' · ' + esc(it.duration) : '') + '</div></div><span class="tg-badge ' + (allow ? 'ok' : 'warn') + '">' + (allow ? 'Social: Yes' : 'Social: No') + '</span></div>' +
+          '<button type="button" style="display:block;width:100%;padding:0;margin:0;border:0;border-radius:12px;overflow:hidden;background:#111" data-tg="spview:' + esc(it.id) + '"><img src="' + esc(it.image_data) + '" alt="' + esc(it.title) + '" style="width:100%;max-height:320px;object-fit:contain;display:block"></button>' +
+          (it.opinion_at ? '<div class="tg-opview"><b>Trainer Opinion' + (it.trainer_reaction ? ' · ' + esc(it.trainer_reaction) : '') + '</b>' + (it.trainer_comment ? '<p>' + esc(it.trainer_comment) + '</p>' : '') + '<small>' + esc(new Date(it.opinion_at).toLocaleString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })) + '</small></div>' : '<div class="tg-snote">Waiting for trainer opinion…</div>') +
+          '<div class="tg-srow"><label class="tg-chk"><input type="checkbox" data-tgsoc="' + esc(it.id) + '"' + (allow ? ' checked' : '') + '> Allow Trainer to Post on Social Media</label></div>' +
+          '<div class="tg-sacts"><button type="button" class="red" data-tg="spunshare:' + esc(it.id) + '">Unshare / Delete</button></div></div>';
+      }).join('');
+    }
+    h += '</div>';
+    root.innerHTML = h;
+  }
+  function sharePanelHtml(prefix, stObj, kindLabel) {
+    var sh = stObj.shareMode === 'share';
+    return '<div class="tg-fcard tg-sharebox"><div class="tg-lbl" style="margin-bottom:6px">Share ' + kindLabel + ' with Trainer</div>' +
+      '<div class="tg-modes" style="grid-template-columns:1fr 1fr">' +
+        '<button type="button" class="' + (!sh ? 'on' : '') + '" data-tg="' + prefix + 'sm:private"><span>🔒 Keep Private</span></button>' +
+        '<button type="button" class="' + (sh ? 'on' : '') + '" data-tg="' + prefix + 'sm:share"><span>📤 Share with Trainer</span></button>' +
+      '</div>' +
+      (sh ? '<label class="tg-chk" style="margin-top:10px"><input type="checkbox" data-tg="' + prefix + 'soc"' + (stObj.allowSocial ? ' checked' : '') + '> Allow Trainer to Post on Social Media (Yes/No — default No)</label>' +
+        '<div class="tg-snote" style="margin:4px 0 10px">Sharing for opinion does NOT grant social media or marketing permission unless checked. Your private gallery stays hidden.</div>' +
+        '<button type="button" class="tg-pri" style="width:100%" data-tg="' + prefix + 'sharego"' + (stObj.sharing ? ' disabled' : '') + '>' + (stObj.sharing ? 'Sharing…' : 'Send to Trainer for Opinion') + '</button>' : '') +
+      '</div>';
+  }
+  function renderCompare() {
     var root = container(); if (!root) return;
     var asc = S.sessions.slice().sort(function (a, b) { return a.date < b.date ? -1 : a.date > b.date ? 1 : 0; });
     var h = '<div class="tg-wrap">' +
@@ -551,7 +570,8 @@
       }
     } else {
       h += '<div class="tg-ccard" style="padding:10px"><canvas id="tg_collage_cv" style="width:100%;height:auto;border-radius:12px;display:block;background:#111"></canvas></div>' +
-        '<div class="tg-botrow"><button type="button" class="tg-sec" data-tg="dlcollage:share">↗ Share Collage</button><button type="button" class="tg-pri" data-tg="dlcollage:save">↓ Download Collage</button></div>';
+        '<div class="tg-botrow"><button type="button" class="tg-sec" data-tg="dlcollage:share">↗ Share Collage</button><button type="button" class="tg-pri" data-tg="dlcollage:save">↓ Download Collage</button></div>' +
+        sharePanelHtml('c', S.cmp, '4-Angle Collage');
     }
     h += '<button type="button" class="tg-sec" style="width:100%;margin-top:10px" data-tg="toposter">📝 Create Transformation Poster from these sessions ›</button></div>';
     root.innerHTML = h;
@@ -619,32 +639,36 @@
     if (!S.poster.beforeId || !asc.some(function (s) { return s.id === S.poster.beforeId; })) S.poster.beforeId = asc[0].id;
     if (!S.poster.afterId || !asc.some(function (s) { return s.id === S.poster.afterId; })) S.poster.afterId = asc[asc.length - 1].id;
     if (!S.poster.client) S.poster.client = S.clientName || curUser().name || 'Client';
-    if (!S.poster.trainer) S.poster.trainer = trainerNameFor(curUser()) || '';
+    if (!S.poster.trainer) S.poster.trainer = trainerNameFor(curUser()) || 'Suresh G';
 
     var bS = asc.filter(function (s) { return s.id === S.poster.beforeId; })[0];
     var aS = asc.filter(function (s) { return s.id === S.poster.afterId; })[0];
-    var optsH = function (sel) { return asc.map(function (s) { return '<option value="' + esc(s.id) + '"' + (s.id === sel ? ' selected' : '') + '>' + esc(fmtDate(s.date)) + (s.angles && s.angles.front ? ' · Front ✓' : ' · Front missing') + '</option>'; }).join(''); };
+    var optsH = function (sel) { return asc.map(function (s) { return '<option value="' + esc(s.id) + '"' + (s.id === sel ? ' selected' : '') + '>' + esc(fmtDate(s.date)) + (s.angles && s.angles.front ? ' · Front ✓' : ' · Missing Photo') + '</option>'; }).join(''); };
     var hasBF = !!(S.thumbs[bS.id] && S.thumbs[bS.id].front);
     var hasAF = !!(S.thumbs[aS.id] && S.thumbs[aS.id].front);
 
     h += '<div class="tg-fcard"><div class="tg-g2"><label class="tg-lbl">Before Session<select class="tg-sel" data-tgpos="beforeId">' + optsH(S.poster.beforeId) + '</select></label><label class="tg-lbl">After Session<select class="tg-sel" data-tgpos="afterId">' + optsH(S.poster.afterId) + '</select></label></div>' +
-      (!hasBF || !hasAF ? '<div class="tg-err">Missing Front photo in ' + (!hasBF && !hasAF ? 'both sessions' : !hasBF ? 'Before session' : 'After session') + '. Other angles are never substituted — please add a Front View photo first.</div>' : '') +
+      (!hasBF || !hasAF ? '<div class="tg-err">Missing Photo — Straight / Front View is missing in ' + (!hasBF && !hasAF ? 'both sessions' : !hasBF ? 'Before session' : 'After session') + '. Other angles are never substituted.</div>' : '') +
       '<div class="tg-lbl" style="margin-top:8px">Choose a template</div><div class="tg-tpls">' + TEMPLATES.map(function (t) {
         var on = S.poster.tpl === t.id;
-        return '<button type="button" class="' + (on ? 'on' : '') + '" data-tg="ptpl:' + t.id + '"><span class="tg-tsw" style="background:' + t.bg + ';border-color:' + t.acc + '"><i style="background:' + t.acc + '"></i><em style="color:' + t.fg + '">' + esc(t.ratio) + '</em></span><b>' + esc(t.name) + '</b></button>';
+        return '<button type="button" class="' + (on ? 'on' : '') + '" data-tg="ptpl:' + t.id + '"><span class="tg-tsw" style="background:' + t.bg + ';border-color:' + t.acc + '"><i style="background:' + t.acc + '"></i><em style="color:' + t.fg + '">' + (t.light ? 'LIGHT' : 'DARK') + '</em></span><b>' + esc(t.name) + '</b></button>';
+      }).join('') + '</div>' +
+      '<div class="tg-lbl" style="margin-top:10px">Poster size</div><div class="tg-modes">' + SIZES.map(function (sz) {
+        return '<button type="button" class="' + (S.poster.size === sz.id ? 'on' : '') + '" data-tg="psize:' + sz.id + '"><span>' + esc(sz.name) + '</span></button>';
       }).join('') + '</div></div>';
 
     h += '<div class="tg-ccard" style="padding:10px;text-align:center"><canvas id="tg_poster_cv" style="width:100%;max-height:70vh;object-fit:contain;border-radius:12px;display:block;margin:0 auto"></canvas></div>';
 
     if (S.poster.editOpen) {
-      h += '<div class="tg-fcard"><div class="tg-g2"><label class="tg-lbl">Client Name<input class="tg-in" data-tgp="client" value="' + esc(S.poster.client) + '"></label><label class="tg-lbl">Trainer Name<input class="tg-in" data-tgp="trainer" value="' + esc(S.poster.trainer) + '" placeholder="Coach Name"></label></div>' +
+      h += '<div class="tg-fcard"><div class="tg-g2"><label class="tg-lbl">Client Name<input class="tg-in" data-tgp="client" value="' + esc(S.poster.client) + '"></label><label class="tg-lbl">Trainer Name<input class="tg-in" data-tgp="trainer" value="' + esc(S.poster.trainer) + '" placeholder="Suresh G"></label></div>' +
         '<label class="tg-lbl">Headline<input class="tg-in" data-tgp="headline" value="' + esc(S.poster.headline) + '"></label>' +
         '<label class="tg-lbl">Tagline<input class="tg-in" data-tgp="tagline" value="' + esc(S.poster.tagline) + '"></label>' +
         '<div class="tg-g2"><label class="tg-lbl">Weight Unit<select class="tg-sel" data-tgpos="wunit"><option value="kg"' + (S.poster.wunit === 'kg' ? ' selected' : '') + '>kg</option><option value="lbs"' + (S.poster.wunit === 'lbs' ? ' selected' : '') + '>lbs</option></select></label><label class="tg-lbl">Custom Weight Change<input class="tg-in" data-tgp="customW" value="' + esc(S.poster.customW) + '" placeholder="Auto if left blank"></label></div>' +
         '<button type="button" class="tg-pri" style="width:100%;margin-top:8px" data-tg="pregen">↻ Regenerate Poster</button></div>';
     }
 
-    h += '<div class="tg-botrow3"><button type="button" class="tg-sec" data-tg="pedit">' + (S.poster.editOpen ? 'Done Editing' : '✎ Edit') + '</button><button type="button" class="tg-sec" data-tg="dlp:share">↗ Share</button><button type="button" class="tg-pri" data-tg="dlp:png">↓ PNG</button><button type="button" class="tg-sec" data-tg="dlp:jpg">JPG</button></div></div>';
+    h += '<div class="tg-botrow3"><button type="button" class="tg-sec" data-tg="pedit">' + (S.poster.editOpen ? 'Done' : '✎ Edit') + '</button><button type="button" class="tg-sec" data-tg="dlp:share">↗ Share</button><button type="button" class="tg-pri" data-tg="dlp:png">↓ PNG</button><button type="button" class="tg-sec" data-tg="dlp:jpg">JPG</button></div>' +
+      sharePanelHtml('p', S.poster, 'Poster') + '</div>';
     root.innerHTML = h;
     drawPosterCanvas(bS, aS);
   }
@@ -653,7 +677,8 @@
     var cv = document.getElementById('tg_poster_cv');
     if (!cv || !bS || !aS) return;
     var T = TEMPLATES.filter(function (x) { return x.id === S.poster.tpl; })[0] || TEMPLATES[0];
-    var W = T.w, H = T.h, g = cv.getContext('2d');
+    var SZ = SIZES.filter(function (x) { return x.id === S.poster.size; })[0] || SIZES[0];
+    var W = SZ.w, H = SZ.h, g = cv.getContext('2d');
     cv.width = W; cv.height = H;
     // Background
     g.fillStyle = T.bg; g.fillRect(0, 0, W, H);
@@ -672,7 +697,7 @@
       g.fillRect(0, H - 14, W, 14);
     }
 
-    var isSq = T.ratio === '1:1', isSt = T.ratio === '9:16';
+    var isSq = SZ.id === '1:1', isSt = SZ.id === '9:16';
     var topPad = isSt ? 150 : (isSq ? 58 : 78);
     // Branding header
     g.textAlign = 'center';
@@ -747,6 +772,7 @@
   function renderCurrent() {
     if (S.view === 'gallery') renderGallery();
     else if (S.view === 'timeline') renderTimeline();
+    else if (S.view === 'shared') renderSharedList();
     else if (S.view === 'session') renderSessionEditor();
     else if (S.view === 'compare') renderCompare();
     else if (S.view === 'poster') renderPoster();
@@ -754,7 +780,11 @@
 
   async function openView(v, opts) {
     S.view = v;
-    await refreshSessions(true);
+    if (v === 'shared' && window.FT_SHARED_POSTERS && window.FT_SHARED_POSTERS.pull) {
+      await window.FT_SHARED_POSTERS.pull();
+    } else {
+      await refreshSessions(true);
+    }
     if (opts && opts.beforeId) S.cmp.beforeId = opts.beforeId;
     if (opts && opts.afterId) S.cmp.afterId = opts.afterId;
     if (opts && opts.pBeforeId) S.poster.beforeId = opts.pBeforeId;
@@ -864,8 +894,54 @@
       return;
     }
     if (k === 'ptpl') { S.poster.tpl = v; renderPoster(); return; }
+    if (k === 'psize') { S.poster.size = v; renderPoster(); return; }
     if (k === 'pedit') { S.poster.editOpen = !S.poster.editOpen; renderPoster(); return; }
     if (k === 'pregen') { S.poster.editOpen = false; renderPoster(); return; }
+    if (k === 'psm') { S.poster.shareMode = v; renderPoster(); return; }
+    if (k === 'csm') { S.cmp.shareMode = v; renderCompare(); return; }
+    if (k === 'psharego' || k === 'csharego') {
+      if (!window.FT_SHARED_POSTERS) { toast('Sharing module unavailable.', true); return; }
+      var isP = k === 'psharego', stObj = isP ? S.poster : S.cmp;
+      var cvS = document.getElementById(isP ? 'tg_poster_cv' : 'tg_collage_cv');
+      if (!cvS) { toast('Generate the ' + (isP ? 'poster' : 'collage') + ' first.', true); return; }
+      var bId = isP ? S.poster.beforeId : S.cmp.beforeId, aId = isP ? S.poster.afterId : S.cmp.afterId;
+      var bS2 = S.sessions.filter(function (x) { return x.id === bId; })[0];
+      var aS2 = S.sessions.filter(function (x) { return x.id === aId; })[0];
+      var q = 0.86, dataUrl = cvS.toDataURL('image/jpeg', q);
+      while (dataUrl.length > 1800000 && q > 0.4) { q -= 0.08; dataUrl = cvS.toDataURL('image/jpeg', q); }
+      stObj.sharing = true; renderCurrent();
+      var wCh = '';
+      if (bS2 && aS2 && bS2.weight != null && aS2.weight != null) {
+        var wu2 = S.poster.wunit || 'kg', dw = r1(convW(aS2.weight, aS2.wunit || 'kg', wu2) - convW(bS2.weight, bS2.wunit || 'kg', wu2));
+        wCh = (dw > 0 ? '+' : dw < 0 ? '-' : '') + Math.abs(dw) + ' ' + wu2;
+      }
+      var res = await window.FT_SHARED_POSTERS.share({
+        kind: isP ? 'poster' : 'collage',
+        title: isP ? (S.poster.headline || 'Body Transformation Poster') : '4-Angle Comparison Collage',
+        startDate: bS2 ? fmtDate(bS2.date) : '',
+        endDate: aS2 ? fmtDate(aS2.date) : '',
+        duration: (bS2 && aS2) ? durLabel(bS2.date, aS2.date) : '',
+        weightChange: wCh,
+        templateId: isP ? S.poster.tpl : 'collage',
+        sizeRatio: isP ? S.poster.size : '4:3',
+        imageData: dataUrl,
+        allowSocial: !!stObj.allowSocial
+      });
+      stObj.sharing = false;
+      if (res && res.ok) { stObj.shareMode = 'private'; stObj.allowSocial = false; openView('shared'); }
+      else { toast((res && res.error) || 'Could not share.', true); renderCurrent(); }
+      return;
+    }
+    if (k === 'spview' && window.FT_SHARED_POSTERS) {
+      var u0 = curUser(), spIt = window.FT_SHARED_POSTERS.listCached(u0.email).filter(function (x) { return x.id === v; })[0];
+      if (spIt) window.FT_SHARED_POSTERS.openFullViewer(spIt, false);
+      return;
+    }
+    if (k === 'spunshare' && window.FT_SHARED_POSTERS) {
+      if (!confirm('Remove this shared poster from your trainer’s app?')) return;
+      await window.FT_SHARED_POSTERS.unshare(v);
+      renderSharedList(); return;
+    }
     if (k === 'dlp') {
       var pcv = document.getElementById('tg_poster_cv');
       if (!pcv) return;
@@ -909,6 +985,12 @@
     }
     if (t.dataset && t.dataset.tgcmp) { S.cmp[t.dataset.tgcmp] = t.value; renderCompare(); return; }
     if (t.dataset && t.dataset.tgpos) { S.poster[t.dataset.tgpos] = t.value; renderPoster(); return; }
+    if (t.dataset && t.dataset.tg === 'psoc') { S.poster.allowSocial = !!t.checked; return; }
+    if (t.dataset && t.dataset.tg === 'csoc') { S.cmp.allowSocial = !!t.checked; return; }
+    if (t.dataset && t.dataset.tgsoc && window.FT_SHARED_POSTERS) {
+      await window.FT_SHARED_POSTERS.setSocial(t.dataset.tgsoc, !!t.checked);
+      renderSharedList(); return;
+    }
   });
 
   document.addEventListener('input', function (e) {
@@ -956,6 +1038,9 @@
     '.tg-wrap{padding-bottom:24px}.tg-hdr{display:flex;flex-direction:column;align-items:flex-start;gap:4px;margin-bottom:10px}.tg-hdr h2{margin:0;font-size:22px;font-weight:800}.tg-back{width:auto;margin:0;padding:4px 0;background:none;border:0;box-shadow:none;color:var(--accent,#ff6a00);font-weight:700;font-size:14px;cursor:pointer}' +
     '.tg-stats{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:12px}.tg-stats div{background:var(--card,#fff);border:1px solid var(--line,#eee);border-radius:14px;padding:10px 4px;text-align:center;box-shadow:0 2px 8px rgba(0,0,0,.04)}.tg-stats b{display:block;font-size:16px;color:var(--accent,#ff6a00)}.tg-stats span{font-size:11px;color:var(--mut,#777)}' +
     '.tg-actrow{display:flex;gap:8px;margin-bottom:10px}.tg-pri,.tg-sec{margin:0;padding:12px 14px;border-radius:14px;font-weight:700;font-size:14px;cursor:pointer;box-shadow:none;border:0}.tg-pri{flex:1;background:linear-gradient(135deg,#ff5722,#ff8a24);color:#fff}.tg-sec{background:var(--card,#fff);color:var(--text,#111);border:1.5px solid var(--line,#e2e8f0)}' +
+    '.tg-tabs3{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-bottom:12px}.tg-tabs3 button{margin:0;padding:10px 4px;border-radius:12px;background:var(--card,#fff);border:1px solid var(--line,#e5e7eb);color:var(--text,#111);font-weight:700;font-size:13px;box-shadow:none}.tg-tabs3 button.on{background:linear-gradient(135deg,#ff5722,#ff8a24);color:#fff;border-color:transparent}' +
+    '.tg-opview{margin-top:8px;padding:10px 12px;border-radius:12px;background:rgba(255,106,0,.09);border:1px solid rgba(255,106,0,.3)}.tg-opview b{font-size:13px;color:#ea580c}.tg-opview p{margin:4px 0;font-size:13px}.tg-opview small{color:var(--mut,#666);font-size:11px}' +
+    '.tg-chk{display:flex;align-items:center;gap:8px;font-size:12.5px;font-weight:600;color:var(--text,#111);cursor:pointer}.tg-chk input{width:18px;height:18px;margin:0;accent-color:#ff6a00}.tg-srow{margin-top:8px}' +
     '.tg-tabs{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px}.tg-tabs button{margin:0;padding:10px;border-radius:12px;background:var(--card,#fff);border:1px solid var(--line,#e5e7eb);color:var(--text,#111);font-weight:700;box-shadow:none}.tg-tabs button.on{background:linear-gradient(135deg,#ff5722,#ff8a24);color:#fff;border-color:transparent}' +
     '.tg-mh{font-size:13px;font-weight:800;text-transform:uppercase;letter-spacing:.04em;color:var(--mut,#666);margin:14px 2px 6px}' +
     '.tg-scard,.tg-fcard,.tg-ccard,.tg-sumcard,.tg-tlcard{background:var(--card,#fff);border:1px solid var(--line,#eee);border-radius:16px;padding:12px;margin-bottom:10px;box-shadow:0 4px 12px rgba(0,0,0,.04)}' +

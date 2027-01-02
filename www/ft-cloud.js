@@ -448,7 +448,8 @@
             pFull,
             (st.role === 'trainer' && window.FT_TRAINER && window.FT_TRAINER.profileNow ? window.FT_TRAINER.profileNow() : Promise.resolve(null)).catch(function () { return null; }),
             (window.tSync && window.tSync.now ? window.tSync.now() : Promise.resolve(null)).catch(function () { return null; }),
-            (window.btAwardsSync ? window.btAwardsSync() : Promise.resolve(null)).catch(function () { return null; })
+            (window.btAwardsSync ? window.btAwardsSync() : Promise.resolve(null)).catch(function () { return null; }),
+            (window.FT_SHARED_POSTERS && window.FT_SHARED_POSTERS.pull ? window.FT_SHARED_POSTERS.pull() : Promise.resolve(null)).catch(function () { return null; })
           ];
           var res = await Promise.all(tasks);
           window.FT_NF_HYDRATED = true;
@@ -529,7 +530,8 @@
         pFullB,
         (s.role === 'trainer' && window.FT_TRAINER && window.FT_TRAINER.profileNow ? window.FT_TRAINER.profileNow() : Promise.resolve(null)).catch(function () { return null; }),
         (window.tSync && window.tSync.now ? window.tSync.now() : Promise.resolve(null)).catch(function () { return null; }),
-        (window.btAwardsSync ? window.btAwardsSync() : Promise.resolve(null)).catch(function () { return null; })
+        (window.btAwardsSync ? window.btAwardsSync() : Promise.resolve(null)).catch(function () { return null; }),
+        (window.FT_SHARED_POSTERS && window.FT_SHARED_POSTERS.pull ? window.FT_SHARED_POSTERS.pull() : Promise.resolve(null)).catch(function () { return null; })
       ];
       var bg = await Promise.all(bgTasks);
       var profChanged = !!((bg[0] && bg[0].ok && bg[0].changed) || (bg[1] && bg[1].ok && bg[1].changed) || (bg[2] && bg[2].ok && bg[2].changed) || (bg[6] && bg[6].ok && bg[6].changed));
